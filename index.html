@@ -47,6 +47,18 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(16px);background:#241d10;border:1px solid #f2c14e;color:#fff;border-radius:99px;padding:12px 18px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:92vw;text-align:center}#toast.on{opacity:1;transform:translateX(-50%)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:flex-end;justify-content:center;z-index:40}.modal.on{display:flex}
 .sheet{background:#17130c;border:1px solid #3a3019;border-radius:24px 24px 0 0;padding:22px;width:min(560px,100%);max-height:88vh;overflow:auto}
+
+.connect.gemini{background:linear-gradient(135deg,#1a3a8c,#4285f4 55%,#9b72cb)}
+.connect.claude{background:linear-gradient(135deg,#7a3b1e,#d97757)}
+.connect.openai{background:linear-gradient(135deg,#063b33,#10a37f)}
+.note{border:1px solid #6b571f;background:#1d170b;border-radius:16px;padding:14px 16px;margin-top:14px;line-height:1.55}
+.switchRow{display:flex;align-items:center;gap:12px;background:#0f0d09;border:1px solid #3a3019;border-radius:14px;padding:13px 14px;margin-top:14px}
+.switch{position:relative;width:54px;height:30px;flex:0 0 auto}
+.switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;inset:0;background:#4a3d1e;border-radius:99px;transition:.2s;cursor:pointer}
+.slider:before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.switch input:checked + .slider{background:#10a37f}
+.switch input:checked + .slider:before{transform:translateX(24px)}
 @media(min-width:760px){.modal{align-items:center}.sheet{border-radius:24px}}
 </style><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6674108051456605" crossorigin="anonymous"></script></head><body>
 <header><div><div class="logo">GOD <span>AI</span></div><div class="tag">YOUR SOCIAL MEDIA AGENT</div></div><div class="sp"></div>
@@ -70,6 +82,39 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 <div class="connect fb"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M14 8h3V4h-3c-2.2 0-4 1.8-4 4v2H7v4h3v7h4v-7h3l1-4h-4V8Z"/></svg></div>
 <h3>Facebook</h3><p>Post to your Page, write captions, reply to comments.</p><div class="status" id="st-fb">Not connected</div>
 <button onclick="connectFlow('Facebook','fb')">Connect Facebook</button></div>
+</div>
+
+
+<h2 id="connect-ai">Step 1B — Connect AI (first, before making videos)</h2>
+<p class="muted">Connect at least one AI. GOD AI uses it to write scripts, titles, captions and replies, and to plan your video. You can connect one, two, or all three — if one stops or its limit ends, GOD AI tries the next one.</p>
+<div class="grid">
+<div class="connect gemini"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8L12 2z"/></svg></div>
+<h3>Gemini (Google AI)</h3><p>Google's AI. Good first choice — free API key is available from Google AI Studio.</p><div class="status" id="st-gemini">Not connected</div>
+<button onclick="connectAI('Gemini (Google AI)','gemini')">Connect Gemini</button></div>
+<div class="connect claude"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a7 7 0 0 1 7 7c0 2.4-1.2 4.2-2.6 5.4L17 22h-3.4l-.8-3H11l-.8 3H6.8l.6-7.6C5.9 13.2 5 11.4 5 9a7 7 0 0 1 7-7z"/></svg></div>
+<h3>Claude</h3><p>Anthropic's AI. Very good at scripts, stories and natural writing.</p><div class="status" id="st-claude">Not connected</div>
+<button onclick="connectAI('Claude','claude')">Connect Claude</button></div>
+<div class="connect openai"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/></svg></div>
+<h3>OpenAI</h3><p>ChatGPT's maker. Strong all-round AI for scripts, ideas and replies.</p><div class="status" id="st-openai">Not connected</div>
+<button onclick="connectAI('OpenAI','openai')">Connect OpenAI</button></div>
+</div>
+
+<h3 style="margin-top:22px">How to connect AI — 4 simple steps</h3>
+<div class="steps">
+<div class="step"><div class="shot"><div class="num">1</div><div class="mock g"></div><div class="mock"></div><b>Tap Connect AI</b></div><b>1. Tap Connect</b><p class="muted">Tap Connect Gemini, Connect Claude, or Connect OpenAI above.</p></div>
+<div class="step"><div class="shot"><img src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=500&q=80&auto=format&fit=crop" style="width:100%;height:100%;object-fit:cover;border-radius:8px" alt="Create API key page"></div><b>2. Create your API key</b><p class="muted">The official AI page opens. Sign in there and tap “Create API key”. Gemini: Google AI Studio. Claude: Anthropic Console. OpenAI: OpenAI Platform.</p></div>
+<div class="step"><div class="shot"><div class="num">3</div><div class="mock"></div><div class="mock g"></div><b>Paste key here</b></div><b>3. Paste the key in GOD AI</b><p class="muted">Come back and paste the key in the box that opens. It is saved only on this device.</p></div>
+<div class="step"><div class="shot"><img src="https://images.unsplash.com/photo-1611926653458-09294b3142bf?w=500&q=80&auto=format&fit=crop" style="width:100%;height:100%;object-fit:cover;border-radius:8px" alt="AI connected"></div><b>4. Done — AI connected</b><p class="muted">Status shows “Connected”. Now GOD AI can write and plan your videos.</p></div>
+</div>
+
+<div class="note"><b>Keep your API key secret.</b> An API key is like a password for your AI account. Never share it with anyone, never post it in a video, comment, screenshot or chat, and never send it to GOD AI support. Only paste it in the Connect AI box on this page. If a key ever leaks, delete it on the official AI page and create a new one. Free keys have limits; paid use is billed by Google, Anthropic or OpenAI to your own account.</div>
+
+<div class="note"><b>About Google Antigravity:</b> Antigravity is Google's coding app (an IDE) for building software with AI help on your computer. It is <b>not</b> a video-making API, so it cannot be connected here like Gemini, Claude or OpenAI, and GOD AI cannot call it to make videos. For video work, connect Gemini instead — that is Google's AI service. Antigravity can still help you build apps and websites separately, like a coding assistant.</div>
+
+<div class="card" style="margin-top:14px"><h3>Video Fallback — daily post never stops</h3>
+<p class="muted">Sometimes AI video cannot be made — limit finished, service busy, or no AI connected. With Video Fallback ON, GOD AI automatically makes a <b>code-animated video</b> instead: animated scenes, big captions, voice-over text and music, created by code. It uses almost no AI limit, so your daily post still goes out on time.</p>
+<div class="switchRow"><label class="switch"><input type="checkbox" id="fallbackToggle" checked onchange="saveFallback()"><span class="slider"></span></label>
+<div><b>Video Fallback</b><div class="small" id="fallbackState">ON — if AI video fails, code-animated video is made automatically.</div></div></div>
 </div>
 
 <h2>How connecting works</h2><p class="muted">Four simple steps. No password is typed on this website.</p>
@@ -172,6 +217,15 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 <p><button class="gold" style="width:100%" id="cBtn">Continue to official sign-in</button></p>
 <button class="pill" style="width:100%" onclick="closeModal('connectModal')">Cancel</button></div></div>
 
+
+<div class="modal" id="aiModal"><div class="sheet"><h3 id="aiTitle">Connect AI</h3><div id="aiBody" class="muted"></div>
+<p><button class="pill" style="width:100%" id="aiOpenBtn">Open official API key page</button></p>
+<label>Paste your API key</label><input id="aiKey" type="password" placeholder="Paste API key here — keep it secret" autocomplete="off">
+<p class="small">Saved only on this device. Never share this key with anyone or send it in chat.</p>
+<p><button class="gold" style="width:100%" onclick="saveAIKey()">Save and connect</button></p>
+<button class="pill" style="width:100%" onclick="removeAIKey()">Remove saved key</button>
+<p></p><button class="pill" style="width:100%" onclick="closeModal('aiModal')">Cancel</button></div></div>
+
 <div id="toast"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -191,9 +245,9 @@ window.open(urls[key],'_blank');store.set('conn_'+key,true);$('st-'+key).textCon
 closeModal('connectModal');toast(name+' sign-in opened. Allow permission there to finish connecting.')};
 ['yt','ig','fb'].forEach(k=>{if(store.get('conn_'+k,false))$('st-'+k).textContent='Connected ✓'});
 function makeVideo(){const t=$('topic').value.trim();if(!t){toast('Please write a topic first');return}
-const job={type:$('vtype').value,topic:t,lang:$('lang').value,len:$('len').value,dest:$('dest').value,at:new Date().toISOString()};
+const job={type:$('vtype').value,topic:t,lang:$('lang').value,len:$('len').value,dest:$('dest').value,fallback:store.get('videoFallback',true),ai:['gemini','claude','openai'].filter(k=>store.get('ai_'+k,'')),at:new Date().toISOString()};
 const q=store.get('queue',[]);q.push(job);store.set('queue',q);
-$('makeOut').innerHTML='<b>Added to queue ✓</b><br>'+job.type+' · '+job.len+' min · '+job.lang+'<br>Topic: '+t+'<br>Post to: '+job.dest+'<br><span class="small">GOD AI will write the script, voice, captions, thumbnail, title and hashtags, then upload to your connected accounts.</span>';
+$('makeOut').innerHTML='<b>Added to queue ✓</b><br>'+job.type+' · '+job.len+' min · '+job.lang+'<br>Topic: '+t+'<br>Post to: '+job.dest+'<br><span class="small">GOD AI will write the script, voice, captions, thumbnail, title and hashtags, then upload to your connected accounts.'+(job.fallback?'<br>Video Fallback ON: if AI video fails, a code-animated video is made automatically so the daily post never stops.':'')+(job.ai.length?'':'<br>Tip: connect Gemini, Claude or OpenAI above for better scripts.')+'</span>';
 toast('Video job added to queue')}
 function queueJob(kind,fileEl,note){const f=fileEl.files[0];if(!f){toast('Please choose a video file first');return}
 $('editOut').innerHTML='<b>'+kind+' job added ✓</b><br>File: '+f.name+'<br>'+(note||'Standard edit: captions, hook text, clean cuts.');
@@ -214,6 +268,27 @@ function removeAds(){toast('Remove Ads: choose a plan in the app. Free plan keep
 let deferredPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e});
 async function installApp(){if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null}
 else toast('Android: Chrome menu ⋮ → Add to Home screen → Install')}
+
+const aiInfo={
+gemini:{url:'https://aistudio.google.com/apikey',where:'Google AI Studio',steps:'Sign in with your Google account, tap “Create API key”, then copy the key.'},
+claude:{url:'https://console.anthropic.com/settings/keys',where:'Anthropic Console',steps:'Sign in, open API Keys, tap “Create Key”, then copy the key.'},
+openai:{url:'https://platform.openai.com/api-keys',where:'OpenAI Platform',steps:'Sign in, open API Keys, tap “Create new secret key”, then copy the key.'}};
+let pendingAI=null;
+function connectAI(name,key){pendingAI={name,key};$('aiTitle').textContent='Connect '+name;
+$('aiBody').innerHTML='<p><b>Step 1:</b> Tap the button below. The official '+aiInfo[key].where+' page opens.</p><p><b>Step 2:</b> '+aiInfo[key].steps+'</p><p><b>Step 3:</b> Come back here and paste the key below.</p><p><b>Keep it secret</b> — never share your API key with anyone.</p>';
+$('aiOpenBtn').textContent='Open official '+aiInfo[key].where+' page';$('aiKey').value='';openModal('aiModal')}
+$('aiOpenBtn').onclick=()=>{if(pendingAI)window.open(aiInfo[pendingAI.key].url,'_blank')};
+function saveAIKey(){if(!pendingAI)return;const v=$('aiKey').value.trim();if(v.length<10){toast('Please paste a valid API key');return}
+store.set('ai_'+pendingAI.key,v);$('st-'+pendingAI.key).textContent='Connected \u2713';$('aiKey').value='';
+closeModal('aiModal');toast(pendingAI.name+' connected')}
+function removeAIKey(){if(!pendingAI)return;localStorage.removeItem('godai_ai_'+pendingAI.key);
+$('st-'+pendingAI.key).textContent='Not connected';closeModal('aiModal');toast(pendingAI.name+' key removed')}
+['gemini','claude','openai'].forEach(k=>{if(store.get('ai_'+k,''))$('st-'+k).textContent='Connected \u2713'});
+function saveFallback(){const on=$('fallbackToggle').checked;store.set('videoFallback',on);
+$('fallbackState').textContent=on?'ON \u2014 if AI video fails, code-animated video is made automatically.':'OFF \u2014 if AI video fails, no video is made that day.';
+toast('Video Fallback '+(on?'ON':'OFF'))}
+(function(){const on=store.get('videoFallback',true);const t=$('fallbackToggle');if(t){t.checked=on;
+$('fallbackState').textContent=on?'ON \u2014 if AI video fails, code-animated video is made automatically.':'OFF \u2014 if AI video fails, no video is made that day.'}})();
 function login(){const n=$('uName').value.trim(),e=$('uEmail').value.trim();if(!n||!e){toast('Please write name and email');return}
 store.set('user',{name:n,email:e});closeModal('loginModal');toast('Welcome, '+n)}
 </script></body></html>
