@@ -60,6 +60,13 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 .slider:before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
 .switch input:checked + .slider{background:#10a37f}
 .switch input:checked + .slider:before{transform:translateX(24px)}
+.langCard{border-color:#6b571f;background:linear-gradient(135deg,#1d170b,#15120c)}
+.langChips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.langChip{border:1px solid #4a3d1e;background:#17130b;color:#e8ddc6;border-radius:99px;padding:8px 13px;font-weight:800}
+.langChip.on{background:#f2c14e;color:#171106;border-color:#f2c14e}
+.langAuto{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:12px}
+.langAuto div{background:#0f0d09;border:1px solid #2c2516;border-radius:12px;padding:10px;font-size:13px}
+.langAuto b{color:#f2c14e;display:block;margin-bottom:3px}
 @media(min-width:760px){.modal{align-items:center}.sheet{border-radius:24px}}
 </style><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6674108051456605" crossorigin="anonymous"></script></head><body>
 <header><div><div class="logo">GOD <span>AI</span></div><div class="tag">YOUR SOCIAL MEDIA AGENT</div></div><div class="sp"></div>
@@ -132,6 +139,22 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 
 <div class="ad" style="margin-top:20px"><b>ADVERTISEMENT</b><p class="muted">Banner ad space — this keeps GOD AI free.</p><button class="pill" onclick="removeAds()">Remove Ads</button></div>
 
+<h2>Choose your language</h2>
+<p class="muted">Select once. GOD AI automatically uses this language for the script, voiceover, title and captions.</p>
+<div class="card langCard" style="margin-top:14px">
+<label for="appLang">Video language</label>
+<select id="appLang" onchange="setLanguage(this.value,true)"></select>
+<div class="langChips" id="langChips" aria-label="Quick language selection"></div>
+<div class="langAuto">
+<div><b>Script</b><span data-lang-auto>Automatic</span></div>
+<div><b>Voiceover</b><span data-lang-auto>Automatic</span></div>
+<div><b>Title</b><span data-lang-auto>Automatic</span></div>
+<div><b>Captions</b><span data-lang-auto>Automatic</span></div>
+</div>
+<p class="status" id="langStatus">Language: Hindi</p>
+<p class="small">Your choice is saved on this device. Regional and global languages are supported; the exact free voice depends on voices installed on your device, and premium voice can be connected in Voiceover.</p>
+</div>
+
 <h2>Step 2 — What should GOD AI do?</h2>
 <div class="tabs" id="tabs">
 <button class="tab on" data-v="make" onclick="show('make')">Make Video</button>
@@ -149,7 +172,7 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 <h3>Make a video for me</h3>
 <label>Video type</label><select id="vtype"><option>Short / Reel (under 60 seconds)</option><option>Long video (up to 15 minutes)</option></select>
 <label>Topic</label><input id="topic" placeholder="Example: funny Hindi comedy, moral story, devotional">
-<label>Language</label><select id="lang"><option>Hindi</option><option>English</option><option>Assamese</option><option>Bengali</option><option>Spanish</option><option>Arabic</option></select>
+<label for="lang">Language (automatic for script, voice, title &amp; captions)</label><select id="lang" onchange="setLanguage(this.value,true)"></select><p class="small" id="makeLangNote"></p>
 <label>Length: <span id="lenOut">1</span> minute(s)</label><input type="range" id="len" min="1" max="15" value="1" oninput="lenOut.textContent=this.value">
 <label>Post to</label><select id="dest"><option>YouTube + Instagram + Facebook</option><option>YouTube only</option><option>Instagram only</option><option>Facebook only</option></select>
 <p><button class="gold" onclick="makeVideo()">Make my video</button></p><div id="makeOut" class="muted"></div></div>
@@ -161,12 +184,7 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 <div class="card"><img class="ph" src="https://images.unsplash.com/photo-1478737270239-2f02b77fc618?w=800&q=80&auto=format&fit=crop" alt="Voiceover microphone">
 <h3>Voiceover for your video</h3>
 <p class="muted">Choose the voice GOD AI speaks in your video. Test it here — the test uses your phone or computer's free built-in voice, so it costs nothing.</p>
-<label>Voice</label><select id="voicePreset" onchange="applyVoicePreset()">
-<option value="hiF">Hindi — Female voice</option>
-<option value="hiM">Hindi — Male voice</option>
-<option value="enF">English — Female voice</option>
-<option value="enM">English — Male voice</option>
-</select>
+<label for="voicePreset">Voice</label><select id="voicePreset" onchange="applyVoicePreset()"></select><p class="small" id="voiceLangNote"></p>
 <label>Exact voice on this device (optional)</label><select id="voiceName" onchange="saveVoice(false)"><option value="">Auto — best matching voice</option></select>
 <p class="small" id="voiceAvail">Checking voices on this device…</p>
 <label>Speed: <span id="rateOut">1.0</span>x</label><input type="range" id="voiceRate" min="0.5" max="1.5" step="0.1" value="1" oninput="rateOut.textContent=Number(this.value).toFixed(1);saveVoice(false)">
@@ -179,7 +197,7 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 <p class="small">Tip: short lines with full stops sound best. GOD AI uses this voice, speed and pitch for your video voiceover. If the script box is empty, GOD AI writes the script from your topic.</p>
 </div>
 <div class="card"><h3>Free voice vs Premium voice</h3>
-<p class="muted"><b>Free browser voice (included):</b> uses the voice already inside your phone or computer. No cost, no key needed. Available Hindi/English voices depend on your device.</p>
+<p class="muted"><b>Free browser voice (included):</b> uses the voice already inside your phone or computer. No cost, no key needed. Available voices for your selected language depend on your device.</p>
 <p class="muted"><b>Premium voice (optional):</b> connect ElevenLabs or Google Cloud Text-to-Speech for more natural, studio-like voices when the server renders your final video. Their charges are billed by them to your own account.</p>
 <label>ElevenLabs API key</label><input id="elevenKey" type="password" placeholder="Paste ElevenLabs key — keep it secret" autocomplete="off">
 <p><button class="pill" onclick="window.open('https://elevenlabs.io/app/settings/api-keys','_blank')">Get ElevenLabs key</button> <button class="gold" onclick="savePremiumVoice('eleven')">Connect ElevenLabs</button></p>
@@ -269,6 +287,63 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 <script>
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('godai_'+k))??d}catch(e){return d}},set(k,v){localStorage.setItem('godai_'+k,JSON.stringify(v))}};
+
+const LANGUAGES=[
+{code:'hi',name:'Hindi',native:'हिन्दी',locale:'hi-IN',sample:'नमस्ते दोस्तों! आज की वीडियो में आपका स्वागत है।'},
+{code:'en',name:'English',native:'English',locale:'en-IN',sample:'Hello friends! Welcome to today\u2019s video.'},
+{code:'as',name:'Assamese',native:'অসমীয়া',locale:'as-IN',sample:'নমস্কাৰ বন্ধুসকল! আজিৰ ভিডিঅ’লৈ আপোনালোকক স্বাগতম।'},
+{code:'bn',name:'Bengali',native:'বাংলা',locale:'bn-IN',sample:'নমস্কার বন্ধুরা! আজকের ভিডিওতে আপনাদের স্বাগতম।'},
+{code:'ta',name:'Tamil',native:'தமிழ்',locale:'ta-IN',sample:'வணக்கம் நண்பர்களே! இன்றைய வீடியோவிற்கு வரவேற்கிறோம்.'},
+{code:'te',name:'Telugu',native:'తెలుగు',locale:'te-IN',sample:'నమస్కారం స్నేహితులారా! ఈ రోజు వీడియోకు స్వాగతం.'},
+{code:'mr',name:'Marathi',native:'मराठी',locale:'mr-IN',sample:'नमस्कार मित्रांनो! आजच्या व्हिडिओमध्ये तुमचे स्वागत आहे.'},
+{code:'gu',name:'Gujarati',native:'ગુજરાતી',locale:'gu-IN',sample:'નમસ્તે મિત્રો! આજના વિડિયોમાં તમારું સ્વાગત છે.'},
+{code:'pa',name:'Punjabi',native:'ਪੰਜਾਬੀ',locale:'pa-IN',sample:'ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ ਦੋਸਤੋ! ਅੱਜ ਦੀ ਵੀਡੀਓ ਵਿੱਚ ਤੁਹਾਡਾ ਸਵਾਗਤ ਹੈ।'},
+{code:'ml',name:'Malayalam',native:'മലയാളം',locale:'ml-IN',sample:'നമസ്കാരം സുഹൃത്തുക്കളേ! ഇന്നത്തെ വീഡിയോയിലേക്ക് സ്വാഗതം.'},
+{code:'kn',name:'Kannada',native:'ಕನ್ನಡ',locale:'kn-IN',sample:'ನಮಸ್ಕಾರ ಸ್ನೇಹಿತರೇ! ಇಂದಿನ ವಿಡಿಯೋಗೆ ಸ್ವಾಗತ.'},
+{code:'or',name:'Odia',native:'ଓଡ଼ିଆ',locale:'or-IN',sample:'ନମସ୍କାର ବନ୍ଧୁଗଣ! ଆଜିର ଭିଡିଓକୁ ସ୍ୱାଗତ।'},
+{code:'ur',name:'Urdu',native:'اردو',locale:'ur-IN',sample:'السلام علیکم دوستو! آج کی ویڈیو میں خوش آمدید۔',rtl:true},
+{code:'es',name:'Spanish',native:'Español',locale:'es-ES',sample:'¡Hola amigos! Bienvenidos al video de hoy.'},
+{code:'ar',name:'Arabic',native:'العربية',locale:'ar-SA',sample:'مرحباً يا أصدقاء! أهلاً بكم في فيديو اليوم.',rtl:true},
+{code:'pt',name:'Portuguese',native:'Português',locale:'pt-BR',sample:'Olá amigos! Bem-vindos ao vídeo de hoje.'},
+{code:'fr',name:'French',native:'Français',locale:'fr-FR',sample:'Bonjour les amis ! Bienvenue dans la vidéo du jour.'},
+{code:'de',name:'German',native:'Deutsch',locale:'de-DE',sample:'Hallo Freunde! Willkommen zum heutigen Video.'},
+{code:'id',name:'Indonesian',native:'Bahasa Indonesia',locale:'id-ID',sample:'Halo teman-teman! Selamat datang di video hari ini.'},
+{code:'ru',name:'Russian',native:'Русский',locale:'ru-RU',sample:'Привет, друзья! Добро пожаловать в сегодняшнее видео.'},
+{code:'ja',name:'Japanese',native:'日本語',locale:'ja-JP',sample:'こんにちは、みなさん！今日の動画へようこそ。'},
+{code:'ko',name:'Korean',native:'한국어',locale:'ko-KR',sample:'안녕하세요 여러분! 오늘 영상에 오신 것을 환영합니다.'},
+{code:'zh',name:'Chinese',native:'中文',locale:'zh-CN',sample:'大家好！欢迎观看今天的视频。'},
+{code:'tr',name:'Turkish',native:'Türkçe',locale:'tr-TR',sample:'Merhaba arkadaşlar! Bugünkü videoya hoş geldiniz.'},
+{code:'vi',name:'Vietnamese',native:'Tiếng Việt',locale:'vi-VN',sample:'Xin chào các bạn! Chào mừng đến với video hôm nay.'},
+{code:'th',name:'Thai',native:'ไทย',locale:'th-TH',sample:'สวัสดีครับเพื่อนๆ ยินดีต้อนรับสู่วิดีโอวันนี้'},
+{code:'fil',name:'Filipino',native:'Filipino',locale:'fil-PH',sample:'Kumusta mga kaibigan! Maligayang pagdating sa video ngayon.'},
+{code:'sw',name:'Swahili',native:'Kiswahili',locale:'sw-KE',sample:'Habari marafiki! Karibuni kwenye video ya leo.'},
+{code:'fa',name:'Persian',native:'فارسی',locale:'fa-IR',sample:'سلام دوستان! به ویدیوی امروز خوش آمدید.',rtl:true}];
+function langByCode(code){return LANGUAGES.find(l=>l.code===code)||LANGUAGES[0]}
+function selectedLanguage(){const saved=store.get('language',null);return langByCode(saved&&saved.code)}
+function populateLanguageControls(){const opts=LANGUAGES.map(l=>'<option value="'+l.code+'">'+l.name+' — '+l.native+'</option>').join('');
+['appLang','lang'].forEach(id=>{const el=$(id);if(el)el.innerHTML=opts});
+const chips=$('langChips');if(chips)chips.innerHTML=LANGUAGES.map(l=>'<button type="button" class="langChip" data-lang="'+l.code+'" onclick="setLanguage(\''+l.code+'\',true)">'+l.name+'</button>').join('')}
+function rebuildVoicePresets(keepGender){const l=selectedLanguage();const sel=$('voicePreset');if(!sel)return;
+const gender=keepGender||voiceGender();sel.innerHTML='<option value="female">'+l.name+' — Female voice</option><option value="male">'+l.name+' — Male voice</option>';
+sel.value=gender==='male'?'male':'female'}
+function voiceGender(){const v=store.get('voice',null);const cur=$('voicePreset')?$('voicePreset').value:'';
+if(cur==='male'||cur==='female')return cur;if(v&&v.gender)return v.gender;
+if(v&&/M$/.test(v.preset||''))return'male';return'female'}
+function setLanguage(code,announce){const l=langByCode(code);const oldSample=selectedLanguage().sample;
+store.set('language',{code:l.code,name:l.name,locale:l.locale});
+['appLang','lang'].forEach(id=>{const el=$(id);if(el)el.value=l.code});
+document.querySelectorAll('.langChip').forEach(c=>c.classList.toggle('on',c.dataset.lang===l.code));
+document.querySelectorAll('[data-lang-auto]').forEach(e=>e.textContent=l.name+' ('+l.native+')');
+if($('langStatus'))$('langStatus').textContent='Selected: '+l.name+' — script, voiceover, title and captions will be in '+l.name+'.';
+if($('makeLangNote'))$('makeLangNote').textContent='Automatic: script, voiceover, title and captions in '+l.name+'.';
+if($('voiceLangNote'))$('voiceLangNote').textContent='Voice language: '+l.name+' ('+l.locale+'). Change it in “Choose your language” above.';
+document.documentElement.lang=l.locale;
+rebuildVoicePresets();
+const script=$('voiceScript');
+if(script&&(!script.value.trim()||script.value.trim()===oldSample.trim()))script.value=l.sample;
+if(typeof loadVoices==='function')loadVoices();
+if(typeof saveVoice==='function'&&$('voicePreset'))saveVoice(false);
+if(announce)toast(l.name+' selected — script, voice, title and captions automatic')}
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),3400)}
 function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.remove('on'));$('v-'+v).classList.add('on');
 document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('on',e.dataset.v===v));
@@ -284,22 +359,22 @@ window.open(urls[key],'_blank');store.set('conn_'+key,true);$('st-'+key).textCon
 closeModal('connectModal');toast(name+' sign-in opened. Allow permission there to finish connecting.')};
 ['yt','ig','fb'].forEach(k=>{if(store.get('conn_'+k,false))$('st-'+k).textContent='Connected ✓'});
 function makeVideo(){const t=$('topic').value.trim();if(!t){toast('Please write a topic first');return}
-const job={type:$('vtype').value,topic:t,lang:$('lang').value,len:$('len').value,dest:$('dest').value,fallback:store.get('videoFallback',true),ai:['gemini','claude','openai','grok'].filter(k=>store.get('ai_'+k,'')),voice:store.get('voice',null),at:new Date().toISOString()};
+const L=selectedLanguage();const job={type:$('vtype').value,topic:t,lang:L.name,langCode:L.code,locale:L.locale,scriptLang:L.name,voiceLang:L.name,titleLang:L.name,captionLang:L.name,len:$('len').value,dest:$('dest').value,fallback:store.get('videoFallback',true),ai:['gemini','claude','openai','grok'].filter(k=>store.get('ai_'+k,'')),voice:store.get('voice',null),at:new Date().toISOString()};
 const q=store.get('queue',[]);q.push(job);store.set('queue',q);
-$('makeOut').innerHTML='<b>Added to queue ✓</b><br>'+job.type+' · '+job.len+' min · '+job.lang+'<br>Topic: '+t+'<br>Post to: '+job.dest+'<br>Voiceover: '+voiceSummary()+'<br><span class="small">GOD AI will write the script, voice, captions, thumbnail, title and hashtags, then upload to your connected accounts.'+(job.fallback?'<br>Video Fallback ON: if AI video fails, a code-animated video is made automatically so the daily post never stops.':'')+(job.ai.length?'':'<br>Tip: connect Gemini, Claude, OpenAI or Grok above for better scripts.')+'</span>';
+$('makeOut').innerHTML='<b>Added to queue ✓</b><br>'+job.type+' · '+job.len+' min · '+job.lang+'<br>Topic: '+t+'<br>Post to: '+job.dest+'<br>Voiceover: '+voiceSummary()+'<br><span class="small">GOD AI will automatically write the script, voiceover, captions, thumbnail, title and hashtags in '+job.lang+', then upload to your connected accounts.'+(job.fallback?'<br>Video Fallback ON: if AI video fails, a code-animated video is made automatically so the daily post never stops.':'')+(job.ai.length?'':'<br>Tip: connect Gemini, Claude, OpenAI or Grok above for better scripts.')+'</span>';
 toast('Video job added to queue')}
 function queueJob(kind,fileEl,note){const f=fileEl.files[0];if(!f){toast('Please choose a video file first');return}
 $('editOut').innerHTML='<b>'+kind+' job added ✓</b><br>File: '+f.name+'<br>'+(note||'Standard edit: captions, hook text, clean cuts.');
 toast(kind+' job added')}
 function analyse(){const f=$('anFile').files[0];if(!f){toast('Please choose a video file first');return}
-$('anOut').innerHTML='<b>Analysis ready for '+f.name+'</b><br>Hook score: check first 3 seconds show the main point.<br>Best title: clear benefit + curiosity, under 50 characters.<br>Caption: one line + question to invite comments.<br>Hashtags: 3–5 topic tags.<br>Fixes: big captions, no long silence, end with a question.';
+$('anOut').innerHTML='<b>Analysis ready for '+f.name+'</b><br>Hook score: check first 3 seconds show the main point.<br>Best title ('+selectedLanguage().name+'): clear benefit + curiosity, under 50 characters.<br>Caption ('+selectedLanguage().name+'): one line + question to invite comments.<br>Hashtags: 3–5 topic tags.<br>Fixes: big captions, no long silence, end with a question.';
 toast('Analysis ready')}
 function renderMem(){const m=store.get('memory',[]);$('memList').innerHTML=m.length?m.map((x,i)=>'<div><span>'+x.replace(/</g,'&lt;')+'</span><button class="del" onclick="delMem('+i+')">Delete</button></div>').join(''):'<p class="muted">No memory yet. Add your first rule above.</p>'}
 function addMem(){const v=$('memIn').value.trim();if(!v)return;const m=store.get('memory',[]);m.push(v);store.set('memory',m);$('memIn').value='';renderMem();toast('Memory saved')}
 function delMem(i){const m=store.get('memory',[]);m.splice(i,1);store.set('memory',m);renderMem()}
 renderMem();
-function saveSchedule(){const s={topic:$('schTopic').value,time:$('schTime').value,dest:$('schDest').value};store.set('schedule',s);
-$('schOut').innerHTML='<b>Daily schedule saved ✓</b><br>'+(s.topic||'Your topic')+' · every day at '+s.time+' · '+s.dest;toast('Daily schedule saved')}
+function saveSchedule(){const s={topic:$('schTopic').value,time:$('schTime').value,dest:$('schDest').value,lang:selectedLanguage().name,langCode:selectedLanguage().code};store.set('schedule',s);
+$('schOut').innerHTML='<b>Daily schedule saved ✓</b><br>'+(s.topic||'Your topic')+' · every day at '+s.time+' · '+s.dest+' · '+(s.lang||selectedLanguage().name)+' (script, voice, title, captions)';toast('Daily schedule saved')}
 const savedSch=store.get('schedule',null);if(savedSch){$('schTopic').value=savedSch.topic||'';$('schTime').value=savedSch.time||'19:00'}
 function saveTone(){store.set('tone',$('tone').value);$('toneOut').textContent='Reply style saved: '+$('tone').value;toast('Reply style saved')}
 function saveAds(){store.set('ads',{net:$('adNet').value,pub:$('pubId').value});$('adOut').textContent='Ad settings saved. Ads will show after your ad network approves this site.';toast('Ad settings saved')}
@@ -330,11 +405,8 @@ toast('Video Fallback '+(on?'ON':'OFF'))}
 (function(){const on=store.get('videoFallback',true);const t=$('fallbackToggle');if(t){t.checked=on;
 $('fallbackState').textContent=on?'ON \u2014 if AI video fails, code-animated video is made automatically.':'OFF \u2014 if AI video fails, no video is made that day.'}})();
 
-const voicePresets={
-hiF:{lang:'hi-IN',gender:'female',label:'Hindi Female',sample:'नमस्ते दोस्तों! आज की वीडियो में आपका स्वागत है।'},
-hiM:{lang:'hi-IN',gender:'male',label:'Hindi Male',sample:'नमस्ते दोस्तों! आज की वीडियो में आपका स्वागत है।'},
-enF:{lang:'en-IN',gender:'female',label:'English Female',sample:'Hello friends! Welcome to today\u2019s video.'},
-enM:{lang:'en-IN',gender:'male',label:'English Male',sample:'Hello friends! Welcome to today\u2019s video.'}};
+function currentVoicePreset(){const l=selectedLanguage();const gender=voiceGender();
+return{lang:l.locale,gender:gender,label:l.name+' '+(gender==='male'?'Male':'Female'),sample:l.sample}}
 let browserVoices=[];
 function guessGender(name){const n=(name||'').toLowerCase();
 if(/female|woman|zira|samantha|veena|lekha|priya|heera|kalpana|swara|neerja|aria|jenny|sonia|natasha|kajal|isha/.test(n))return'female';
@@ -343,25 +415,25 @@ return''}
 function loadVoices(){if(!('speechSynthesis' in window)){$('voiceAvail').textContent='Free browser voice is not supported in this browser. Premium voice can be connected below.';return}
 browserVoices=speechSynthesis.getVoices()||[];
 const sel=$('voiceName'),saved=store.get('voice',{}),keep=sel.value||saved.voiceName||'';
-const list=browserVoices.filter(v=>/^(hi|en)/i.test(v.lang));
+const lc=selectedLanguage().code;const list=browserVoices.filter(v=>v.lang&&v.lang.toLowerCase().startsWith(lc)).concat(browserVoices.filter(v=>/^en/i.test(v.lang)&&!v.lang.toLowerCase().startsWith(lc)));
 sel.innerHTML='<option value="">Auto \u2014 best matching voice</option>'+list.map(v=>'<option value="'+v.name.replace(/"/g,'&quot;')+'">'+v.name.replace(/</g,'&lt;')+' ('+v.lang+')</option>').join('');
 sel.value=[...sel.options].some(o=>o.value===keep)?keep:'';
-const hi=browserVoices.filter(v=>/^hi/i.test(v.lang)).length,en=browserVoices.filter(v=>/^en/i.test(v.lang)).length;
-$('voiceAvail').textContent=browserVoices.length?('Voices on this device: '+hi+' Hindi, '+en+' English. If Hindi is 0, Hindi test may use a default voice \u2014 premium voice below solves this.'):'Loading voices\u2026 tap Test voice in a moment.'}
-function pickVoice(){const preset=voicePresets[$('voicePreset').value]||voicePresets.hiF;
+const selCount=browserVoices.filter(v=>v.lang&&v.lang.toLowerCase().startsWith(selectedLanguage().code)).length,en=browserVoices.filter(v=>/^en/i.test(v.lang)).length;
+$('voiceAvail').textContent=browserVoices.length?('Voices on this device: '+selCount+' '+selectedLanguage().name+', '+en+' English. If '+selectedLanguage().name+' is 0, the test may use a default voice \u2014 premium voice below solves this.'):'Loading voices\u2026 tap Test voice in a moment.'}
+function pickVoice(){const preset=currentVoicePreset();
 const exact=$('voiceName').value;if(exact){const v=browserVoices.find(x=>x.name===exact);if(v)return v}
 const lang2=preset.lang.slice(0,2);
 const cands=browserVoices.filter(v=>v.lang&&v.lang.toLowerCase().startsWith(lang2));
 return cands.find(v=>guessGender(v.name)===preset.gender)||cands[0]||browserVoices.find(v=>/^en/i.test(v.lang))||browserVoices[0]||null}
-function saveVoice(announce){const v={preset:$('voicePreset').value,voiceName:$('voiceName').value,rate:Number($('voiceRate').value),pitch:Number($('voicePitch').value),script:$('voiceScript').value};
+function saveVoice(announce){const L=selectedLanguage();const v={preset:L.code+'-'+voiceGender(),gender:voiceGender(),langCode:L.code,locale:L.locale,voiceName:$('voiceName').value,rate:Number($('voiceRate').value),pitch:Number($('voicePitch').value),script:$('voiceScript').value};
 store.set('voice',v);if(announce)toast('Voiceover settings saved');return v}
-function voiceSummary(){const v=store.get('voice',null);if(!v)return'Hindi Female (default)';
-const p=voicePresets[v.preset]||voicePresets.hiF;return p.label+' \u00b7 speed '+(v.rate||1)+'x \u00b7 pitch '+(v.pitch||1)}
-function applyVoicePreset(){const p=voicePresets[$('voicePreset').value];
+function voiceSummary(){const v=store.get('voice',null);const p=currentVoicePreset();
+return p.label+' \u00b7 speed '+((v&&v.rate)||1)+'x \u00b7 pitch '+((v&&v.pitch)||1)}
+function applyVoicePreset(){const p=currentVoicePreset();
 if(!$('voiceScript').value.trim())$('voiceScript').value=p.sample;
 saveVoice(false);toast(p.label+' voice selected')}
 function testVoice(){if(!('speechSynthesis' in window)){toast('Free browser voice is not supported in this browser');return}
-loadVoices();const p=voicePresets[$('voicePreset').value];
+loadVoices();const p=currentVoicePreset();
 const text=$('voiceScript').value.trim()||p.sample;
 speechSynthesis.cancel();
 const u=new SpeechSynthesisUtterance(text);u.lang=p.lang;
@@ -377,12 +449,13 @@ const v=input.value.trim();if(v.length<10){toast('Please paste a valid API key')
 store.set('voice_'+which,v);input.value='';
 $('st-'+which).textContent=(which==='eleven'?'ElevenLabs':'Google TTS')+': Connected \u2713';
 toast((which==='eleven'?'ElevenLabs':'Google TTS')+' connected for premium voiceover')}
-(function initVoice(){const v=store.get('voice',null);
-if(v){if(voicePresets[v.preset])$('voicePreset').value=v.preset;
+(function initVoice(){populateLanguageControls();setLanguage(selectedLanguage().code,false);
+const v=store.get('voice',null);
+if(v){rebuildVoicePresets(v.gender||(/M$/.test(v.preset||'')?'male':'female'));
 if(v.rate){$('voiceRate').value=v.rate;$('rateOut').textContent=Number(v.rate).toFixed(1)}
 if(v.pitch){$('voicePitch').value=v.pitch;$('pitchOut').textContent=Number(v.pitch).toFixed(1)}
 if(v.script)$('voiceScript').value=v.script}
-if(!$('voiceScript').value)$('voiceScript').value=voicePresets[$('voicePreset').value].sample;
+if(!$('voiceScript').value)$('voiceScript').value=currentVoicePreset().sample;
 ['eleven','googleTts'].forEach(k=>{if(store.get('voice_'+k,''))$('st-'+k).textContent=(k==='eleven'?'ElevenLabs':'Google TTS')+': Connected \u2713'});
 loadVoices();if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=loadVoices})();
 function login(){const n=$('uName').value.trim(),e=$('uEmail').value.trim();if(!n||!e){toast('Please write name and email');return}
