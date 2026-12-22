@@ -51,6 +51,7 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 .connect.gemini{background:linear-gradient(135deg,#1a3a8c,#4285f4 55%,#9b72cb)}
 .connect.claude{background:linear-gradient(135deg,#7a3b1e,#d97757)}
 .connect.openai{background:linear-gradient(135deg,#063b33,#10a37f)}
+.connect.grok{background:linear-gradient(135deg,#000,#1c1c22 60%,#3a3a44)}
 .note{border:1px solid #6b571f;background:#1d170b;border-radius:16px;padding:14px 16px;margin-top:14px;line-height:1.55}
 .switchRow{display:flex;align-items:center;gap:12px;background:#0f0d09;border:1px solid #3a3019;border-radius:14px;padding:13px 14px;margin-top:14px}
 .switch{position:relative;width:54px;height:30px;flex:0 0 auto}
@@ -86,7 +87,7 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 
 
 <h2 id="connect-ai">Step 1B — Connect AI (first, before making videos)</h2>
-<p class="muted">Connect at least one AI. GOD AI uses it to write scripts, titles, captions and replies, and to plan your video. You can connect one, two, or all three — if one stops or its limit ends, GOD AI tries the next one.</p>
+<p class="muted">Connect at least one AI. GOD AI uses it to write scripts, titles, captions and replies, and to plan your video. You can connect one or more — if one stops or its limit ends, GOD AI tries the next one.</p>
 <div class="grid">
 <div class="connect gemini"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8L12 2z"/></svg></div>
 <h3>Gemini (Google AI)</h3><p>Google's AI. Good first choice — free API key is available from Google AI Studio.</p><div class="status" id="st-gemini">Not connected</div>
@@ -97,19 +98,22 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 <div class="connect openai"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/></svg></div>
 <h3>OpenAI</h3><p>ChatGPT's maker. Strong all-round AI for scripts, ideas and replies.</p><div class="status" id="st-openai">Not connected</div>
 <button onclick="connectAI('OpenAI','openai')">Connect OpenAI</button></div>
+<div class="connect grok"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M4 4l16 16M20 4L4 20"/></svg></div>
+<h3>Grok (xAI)</h3><p>xAI's Grok. Helps with scripts, trending ideas and image ideas. Some video generation may be possible depending on your xAI plan and API availability — not guaranteed.</p><div class="status" id="st-grok">Not connected</div>
+<button onclick="connectAI('Grok (xAI)','grok')">Connect Grok</button></div>
 </div>
 
 <h3 style="margin-top:22px">How to connect AI — 4 simple steps</h3>
 <div class="steps">
-<div class="step"><div class="shot"><div class="num">1</div><div class="mock g"></div><div class="mock"></div><b>Tap Connect AI</b></div><b>1. Tap Connect</b><p class="muted">Tap Connect Gemini, Connect Claude, or Connect OpenAI above.</p></div>
-<div class="step"><div class="shot"><img src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=500&q=80&auto=format&fit=crop" style="width:100%;height:100%;object-fit:cover;border-radius:8px" alt="Create API key page"></div><b>2. Create your API key</b><p class="muted">The official AI page opens. Sign in there and tap “Create API key”. Gemini: Google AI Studio. Claude: Anthropic Console. OpenAI: OpenAI Platform.</p></div>
+<div class="step"><div class="shot"><div class="num">1</div><div class="mock g"></div><div class="mock"></div><b>Tap Connect AI</b></div><b>1. Tap Connect</b><p class="muted">Tap Connect Gemini, Connect Claude, Connect OpenAI, or Connect Grok above.</p></div>
+<div class="step"><div class="shot"><img src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=500&q=80&auto=format&fit=crop" style="width:100%;height:100%;object-fit:cover;border-radius:8px" alt="Create API key page"></div><b>2. Create your API key</b><p class="muted">The official AI page opens. Sign in there and tap “Create API key”. Gemini: Google AI Studio. Claude: Anthropic Console. OpenAI: OpenAI Platform. Grok: xAI Console.</p></div>
 <div class="step"><div class="shot"><div class="num">3</div><div class="mock"></div><div class="mock g"></div><b>Paste key here</b></div><b>3. Paste the key in GOD AI</b><p class="muted">Come back and paste the key in the box that opens. It is saved only on this device.</p></div>
 <div class="step"><div class="shot"><img src="https://images.unsplash.com/photo-1611926653458-09294b3142bf?w=500&q=80&auto=format&fit=crop" style="width:100%;height:100%;object-fit:cover;border-radius:8px" alt="AI connected"></div><b>4. Done — AI connected</b><p class="muted">Status shows “Connected”. Now GOD AI can write and plan your videos.</p></div>
 </div>
 
-<div class="note"><b>Keep your API key secret.</b> An API key is like a password for your AI account. Never share it with anyone, never post it in a video, comment, screenshot or chat, and never send it to GOD AI support. Only paste it in the Connect AI box on this page. If a key ever leaks, delete it on the official AI page and create a new one. Free keys have limits; paid use is billed by Google, Anthropic or OpenAI to your own account.</div>
+<div class="note"><b>Keep your API key secret.</b> An API key is like a password for your AI account. Never share it with anyone, never post it in a video, comment, screenshot or chat, and never send it to GOD AI support. Only paste it in the Connect AI box on this page. If a key ever leaks, delete it on the official AI page and create a new one. Free keys have limits; paid use is billed by Google, Anthropic, OpenAI or xAI to your own account.</div>
 
-<div class="note"><b>About Google Antigravity:</b> Antigravity is Google's coding app (an IDE) for building software with AI help on your computer. It is <b>not</b> a video-making API, so it cannot be connected here like Gemini, Claude or OpenAI, and GOD AI cannot call it to make videos. For video work, connect Gemini instead — that is Google's AI service. Antigravity can still help you build apps and websites separately, like a coding assistant.</div>
+<div class="note"><b>About Google Antigravity:</b> Antigravity is Google's coding app (an IDE) for building software with AI help on your computer. It is <b>not</b> a video-making API, so it cannot be connected here like Gemini, Claude, OpenAI or Grok, and GOD AI cannot call it to make videos. For video work, connect Gemini instead — that is Google's AI service. Antigravity can still help you build apps and websites separately, like a coding assistant.</div>
 
 <div class="card" style="margin-top:14px"><h3>Video Fallback — daily post never stops</h3>
 <p class="muted">Sometimes AI video cannot be made — limit finished, service busy, or no AI connected. With Video Fallback ON, GOD AI automatically makes a <b>code-animated video</b> instead: animated scenes, big captions, voice-over text and music, created by code. It uses almost no AI limit, so your daily post still goes out on time.</p>
@@ -280,9 +284,9 @@ window.open(urls[key],'_blank');store.set('conn_'+key,true);$('st-'+key).textCon
 closeModal('connectModal');toast(name+' sign-in opened. Allow permission there to finish connecting.')};
 ['yt','ig','fb'].forEach(k=>{if(store.get('conn_'+k,false))$('st-'+k).textContent='Connected ✓'});
 function makeVideo(){const t=$('topic').value.trim();if(!t){toast('Please write a topic first');return}
-const job={type:$('vtype').value,topic:t,lang:$('lang').value,len:$('len').value,dest:$('dest').value,fallback:store.get('videoFallback',true),ai:['gemini','claude','openai'].filter(k=>store.get('ai_'+k,'')),voice:store.get('voice',null),at:new Date().toISOString()};
+const job={type:$('vtype').value,topic:t,lang:$('lang').value,len:$('len').value,dest:$('dest').value,fallback:store.get('videoFallback',true),ai:['gemini','claude','openai','grok'].filter(k=>store.get('ai_'+k,'')),voice:store.get('voice',null),at:new Date().toISOString()};
 const q=store.get('queue',[]);q.push(job);store.set('queue',q);
-$('makeOut').innerHTML='<b>Added to queue ✓</b><br>'+job.type+' · '+job.len+' min · '+job.lang+'<br>Topic: '+t+'<br>Post to: '+job.dest+'<br>Voiceover: '+voiceSummary()+'<br><span class="small">GOD AI will write the script, voice, captions, thumbnail, title and hashtags, then upload to your connected accounts.'+(job.fallback?'<br>Video Fallback ON: if AI video fails, a code-animated video is made automatically so the daily post never stops.':'')+(job.ai.length?'':'<br>Tip: connect Gemini, Claude or OpenAI above for better scripts.')+'</span>';
+$('makeOut').innerHTML='<b>Added to queue ✓</b><br>'+job.type+' · '+job.len+' min · '+job.lang+'<br>Topic: '+t+'<br>Post to: '+job.dest+'<br>Voiceover: '+voiceSummary()+'<br><span class="small">GOD AI will write the script, voice, captions, thumbnail, title and hashtags, then upload to your connected accounts.'+(job.fallback?'<br>Video Fallback ON: if AI video fails, a code-animated video is made automatically so the daily post never stops.':'')+(job.ai.length?'':'<br>Tip: connect Gemini, Claude, OpenAI or Grok above for better scripts.')+'</span>';
 toast('Video job added to queue')}
 function queueJob(kind,fileEl,note){const f=fileEl.files[0];if(!f){toast('Please choose a video file first');return}
 $('editOut').innerHTML='<b>'+kind+' job added ✓</b><br>File: '+f.name+'<br>'+(note||'Standard edit: captions, hook text, clean cuts.');
@@ -307,10 +311,11 @@ else toast('Android: Chrome menu ⋮ → Add to Home screen → Install')}
 const aiInfo={
 gemini:{url:'https://aistudio.google.com/apikey',where:'Google AI Studio',steps:'Sign in with your Google account, tap “Create API key”, then copy the key.'},
 claude:{url:'https://console.anthropic.com/settings/keys',where:'Anthropic Console',steps:'Sign in, open API Keys, tap “Create Key”, then copy the key.'},
-openai:{url:'https://platform.openai.com/api-keys',where:'OpenAI Platform',steps:'Sign in, open API Keys, tap “Create new secret key”, then copy the key.'}};
+openai:{url:'https://platform.openai.com/api-keys',where:'OpenAI Platform',steps:'Sign in, open API Keys, tap “Create new secret key”, then copy the key.'},
+grok:{url:'https://console.x.ai/',where:'xAI Console',steps:'Sign in, open API Keys, create a new API key, then copy the key.',note:'Grok helps with scripts and image ideas. Video generation depends on your xAI plan and API availability and is not guaranteed — if it cannot make the video, Video Fallback makes a code-animated video so the daily post never stops.'}};
 let pendingAI=null;
 function connectAI(name,key){pendingAI={name,key};$('aiTitle').textContent='Connect '+name;
-$('aiBody').innerHTML='<p><b>Step 1:</b> Tap the button below. The official '+aiInfo[key].where+' page opens.</p><p><b>Step 2:</b> '+aiInfo[key].steps+'</p><p><b>Step 3:</b> Come back here and paste the key below.</p><p><b>Keep it secret</b> — never share your API key with anyone.</p>';
+$('aiBody').innerHTML='<p><b>Step 1:</b> Tap the button below. The official '+aiInfo[key].where+' page opens.</p><p><b>Step 2:</b> '+aiInfo[key].steps+'</p><p><b>Step 3:</b> Come back here and paste the key below.</p>'+(aiInfo[key].note?'<p>'+aiInfo[key].note+'</p>':'')+'<p><b>Keep it secret</b> — never share your API key with anyone.</p>';
 $('aiOpenBtn').textContent='Open official '+aiInfo[key].where+' page';$('aiKey').value='';openModal('aiModal')}
 $('aiOpenBtn').onclick=()=>{if(pendingAI)window.open(aiInfo[pendingAI.key].url,'_blank')};
 function saveAIKey(){if(!pendingAI)return;const v=$('aiKey').value.trim();if(v.length<10){toast('Please paste a valid API key');return}
@@ -318,7 +323,7 @@ store.set('ai_'+pendingAI.key,v);$('st-'+pendingAI.key).textContent='Connected \
 closeModal('aiModal');toast(pendingAI.name+' connected')}
 function removeAIKey(){if(!pendingAI)return;localStorage.removeItem('godai_ai_'+pendingAI.key);
 $('st-'+pendingAI.key).textContent='Not connected';closeModal('aiModal');toast(pendingAI.name+' key removed')}
-['gemini','claude','openai'].forEach(k=>{if(store.get('ai_'+k,''))$('st-'+k).textContent='Connected \u2713'});
+['gemini','claude','openai','grok'].forEach(k=>{if(store.get('ai_'+k,''))$('st-'+k).textContent='Connected \u2713'});
 function saveFallback(){const on=$('fallbackToggle').checked;store.set('videoFallback',on);
 $('fallbackState').textContent=on?'ON \u2014 if AI video fails, code-animated video is made automatically.':'OFF \u2014 if AI video fails, no video is made that day.';
 toast('Video Fallback '+(on?'ON':'OFF'))}
