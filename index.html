@@ -131,6 +131,7 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 <h2>Step 2 — What should GOD AI do?</h2>
 <div class="tabs" id="tabs">
 <button class="tab on" data-v="make" onclick="show('make')">Make Video</button>
+<button class="tab" data-v="voice" onclick="show('voice')">Voiceover</button>
 <button class="tab" data-v="edit" onclick="show('edit')">Edit Video</button>
 <button class="tab" data-v="analyse" onclick="show('analyse')">Analyse Video</button>
 <button class="tab" data-v="memory" onclick="show('memory')">Memory</button>
@@ -148,8 +149,42 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 <label>Length: <span id="lenOut">1</span> minute(s)</label><input type="range" id="len" min="1" max="15" value="1" oninput="lenOut.textContent=this.value">
 <label>Post to</label><select id="dest"><option>YouTube + Instagram + Facebook</option><option>YouTube only</option><option>Instagram only</option><option>Facebook only</option></select>
 <p><button class="gold" onclick="makeVideo()">Make my video</button></p><div id="makeOut" class="muted"></div></div>
-<div class="card"><h3>How GOD AI makes it</h3><p class="muted">Script → free stock clips and animation → AI voice → captions → music from free sources → thumbnail → title, description and hashtags for each platform → scheduled upload.</p>
+<div class="card"><h3>How GOD AI makes it</h3><p class="muted">Script → free stock clips and animation → your chosen voiceover → captions → music from free sources → thumbnail → title, description and hashtags for each platform → scheduled upload.</p>
 <div class="ad"><b>ADVERTISEMENT</b><p class="muted">One short ad before video making starts.</p></div></div>
+</div></section>
+
+<section class="view" id="v-voice"><div class="grid">
+<div class="card"><img class="ph" src="https://images.unsplash.com/photo-1478737270239-2f02b77fc618?w=800&q=80&auto=format&fit=crop" alt="Voiceover microphone">
+<h3>Voiceover for your video</h3>
+<p class="muted">Choose the voice GOD AI speaks in your video. Test it here — the test uses your phone or computer's free built-in voice, so it costs nothing.</p>
+<label>Voice</label><select id="voicePreset" onchange="applyVoicePreset()">
+<option value="hiF">Hindi — Female voice</option>
+<option value="hiM">Hindi — Male voice</option>
+<option value="enF">English — Female voice</option>
+<option value="enM">English — Male voice</option>
+</select>
+<label>Exact voice on this device (optional)</label><select id="voiceName" onchange="saveVoice(false)"><option value="">Auto — best matching voice</option></select>
+<p class="small" id="voiceAvail">Checking voices on this device…</p>
+<label>Speed: <span id="rateOut">1.0</span>x</label><input type="range" id="voiceRate" min="0.5" max="1.5" step="0.1" value="1" oninput="rateOut.textContent=Number(this.value).toFixed(1);saveVoice(false)">
+<label>Pitch: <span id="pitchOut">1.0</span></label><input type="range" id="voicePitch" min="0.5" max="1.5" step="0.1" value="1" oninput="pitchOut.textContent=Number(this.value).toFixed(1);saveVoice(false)">
+</div>
+<div class="card"><h3>Script — what the voice will say</h3>
+<label>Write your script</label><textarea id="voiceScript" style="min-height:130px" placeholder="Write the lines for your video here…" oninput="saveVoice(false)"></textarea>
+<p><button class="gold" onclick="testVoice()">▶ Test voice</button> <button class="pill" onclick="stopVoice()">Stop</button></p>
+<div id="voiceOut" class="muted"></div>
+<p class="small">Tip: short lines with full stops sound best. GOD AI uses this voice, speed and pitch for your video voiceover. If the script box is empty, GOD AI writes the script from your topic.</p>
+</div>
+<div class="card"><h3>Free voice vs Premium voice</h3>
+<p class="muted"><b>Free browser voice (included):</b> uses the voice already inside your phone or computer. No cost, no key needed. Available Hindi/English voices depend on your device.</p>
+<p class="muted"><b>Premium voice (optional):</b> connect ElevenLabs or Google Cloud Text-to-Speech for more natural, studio-like voices when the server renders your final video. Their charges are billed by them to your own account.</p>
+<label>ElevenLabs API key</label><input id="elevenKey" type="password" placeholder="Paste ElevenLabs key — keep it secret" autocomplete="off">
+<p><button class="pill" onclick="window.open('https://elevenlabs.io/app/settings/api-keys','_blank')">Get ElevenLabs key</button> <button class="gold" onclick="savePremiumVoice('eleven')">Connect ElevenLabs</button></p>
+<div class="status" id="st-eleven">ElevenLabs: not connected</div>
+<label>Google Cloud Text-to-Speech API key</label><input id="googleTtsKey" type="password" placeholder="Paste Google TTS key — keep it secret" autocomplete="off">
+<p><button class="pill" onclick="window.open('https://console.cloud.google.com/apis/library/texttospeech.googleapis.com','_blank')">Open Google Cloud TTS</button> <button class="gold" onclick="savePremiumVoice('googleTts')">Connect Google TTS</button></p>
+<div class="status" id="st-googleTts">Google TTS: not connected</div>
+<p class="small">Keys are saved only on this device. Never share a key with anyone or send it in chat. The Test voice button always uses the free browser voice.</p>
+</div>
 </div></section>
 
 <section class="view" id="v-edit"><div class="card"><img class="ph" src="https://images.unsplash.com/photo-1626785774573-4b799315345d?w=800&q=80&auto=format&fit=crop" alt="Edit video">
@@ -245,9 +280,9 @@ window.open(urls[key],'_blank');store.set('conn_'+key,true);$('st-'+key).textCon
 closeModal('connectModal');toast(name+' sign-in opened. Allow permission there to finish connecting.')};
 ['yt','ig','fb'].forEach(k=>{if(store.get('conn_'+k,false))$('st-'+k).textContent='Connected ✓'});
 function makeVideo(){const t=$('topic').value.trim();if(!t){toast('Please write a topic first');return}
-const job={type:$('vtype').value,topic:t,lang:$('lang').value,len:$('len').value,dest:$('dest').value,fallback:store.get('videoFallback',true),ai:['gemini','claude','openai'].filter(k=>store.get('ai_'+k,'')),at:new Date().toISOString()};
+const job={type:$('vtype').value,topic:t,lang:$('lang').value,len:$('len').value,dest:$('dest').value,fallback:store.get('videoFallback',true),ai:['gemini','claude','openai'].filter(k=>store.get('ai_'+k,'')),voice:store.get('voice',null),at:new Date().toISOString()};
 const q=store.get('queue',[]);q.push(job);store.set('queue',q);
-$('makeOut').innerHTML='<b>Added to queue ✓</b><br>'+job.type+' · '+job.len+' min · '+job.lang+'<br>Topic: '+t+'<br>Post to: '+job.dest+'<br><span class="small">GOD AI will write the script, voice, captions, thumbnail, title and hashtags, then upload to your connected accounts.'+(job.fallback?'<br>Video Fallback ON: if AI video fails, a code-animated video is made automatically so the daily post never stops.':'')+(job.ai.length?'':'<br>Tip: connect Gemini, Claude or OpenAI above for better scripts.')+'</span>';
+$('makeOut').innerHTML='<b>Added to queue ✓</b><br>'+job.type+' · '+job.len+' min · '+job.lang+'<br>Topic: '+t+'<br>Post to: '+job.dest+'<br>Voiceover: '+voiceSummary()+'<br><span class="small">GOD AI will write the script, voice, captions, thumbnail, title and hashtags, then upload to your connected accounts.'+(job.fallback?'<br>Video Fallback ON: if AI video fails, a code-animated video is made automatically so the daily post never stops.':'')+(job.ai.length?'':'<br>Tip: connect Gemini, Claude or OpenAI above for better scripts.')+'</span>';
 toast('Video job added to queue')}
 function queueJob(kind,fileEl,note){const f=fileEl.files[0];if(!f){toast('Please choose a video file first');return}
 $('editOut').innerHTML='<b>'+kind+' job added ✓</b><br>File: '+f.name+'<br>'+(note||'Standard edit: captions, hook text, clean cuts.');
@@ -289,6 +324,62 @@ $('fallbackState').textContent=on?'ON \u2014 if AI video fails, code-animated vi
 toast('Video Fallback '+(on?'ON':'OFF'))}
 (function(){const on=store.get('videoFallback',true);const t=$('fallbackToggle');if(t){t.checked=on;
 $('fallbackState').textContent=on?'ON \u2014 if AI video fails, code-animated video is made automatically.':'OFF \u2014 if AI video fails, no video is made that day.'}})();
+
+const voicePresets={
+hiF:{lang:'hi-IN',gender:'female',label:'Hindi Female',sample:'नमस्ते दोस्तों! आज की वीडियो में आपका स्वागत है।'},
+hiM:{lang:'hi-IN',gender:'male',label:'Hindi Male',sample:'नमस्ते दोस्तों! आज की वीडियो में आपका स्वागत है।'},
+enF:{lang:'en-IN',gender:'female',label:'English Female',sample:'Hello friends! Welcome to today\u2019s video.'},
+enM:{lang:'en-IN',gender:'male',label:'English Male',sample:'Hello friends! Welcome to today\u2019s video.'}};
+let browserVoices=[];
+function guessGender(name){const n=(name||'').toLowerCase();
+if(/female|woman|zira|samantha|veena|lekha|priya|heera|kalpana|swara|neerja|aria|jenny|sonia|natasha|kajal|isha/.test(n))return'female';
+if(/male|man|david|ravi|hemant|prabhat|madhur|george|ryan|christopher|eric|guy|daniel|arjun|kabir/.test(n))return'male';
+return''}
+function loadVoices(){if(!('speechSynthesis' in window)){$('voiceAvail').textContent='Free browser voice is not supported in this browser. Premium voice can be connected below.';return}
+browserVoices=speechSynthesis.getVoices()||[];
+const sel=$('voiceName'),saved=store.get('voice',{}),keep=sel.value||saved.voiceName||'';
+const list=browserVoices.filter(v=>/^(hi|en)/i.test(v.lang));
+sel.innerHTML='<option value="">Auto \u2014 best matching voice</option>'+list.map(v=>'<option value="'+v.name.replace(/"/g,'&quot;')+'">'+v.name.replace(/</g,'&lt;')+' ('+v.lang+')</option>').join('');
+sel.value=[...sel.options].some(o=>o.value===keep)?keep:'';
+const hi=browserVoices.filter(v=>/^hi/i.test(v.lang)).length,en=browserVoices.filter(v=>/^en/i.test(v.lang)).length;
+$('voiceAvail').textContent=browserVoices.length?('Voices on this device: '+hi+' Hindi, '+en+' English. If Hindi is 0, Hindi test may use a default voice \u2014 premium voice below solves this.'):'Loading voices\u2026 tap Test voice in a moment.'}
+function pickVoice(){const preset=voicePresets[$('voicePreset').value]||voicePresets.hiF;
+const exact=$('voiceName').value;if(exact){const v=browserVoices.find(x=>x.name===exact);if(v)return v}
+const lang2=preset.lang.slice(0,2);
+const cands=browserVoices.filter(v=>v.lang&&v.lang.toLowerCase().startsWith(lang2));
+return cands.find(v=>guessGender(v.name)===preset.gender)||cands[0]||browserVoices.find(v=>/^en/i.test(v.lang))||browserVoices[0]||null}
+function saveVoice(announce){const v={preset:$('voicePreset').value,voiceName:$('voiceName').value,rate:Number($('voiceRate').value),pitch:Number($('voicePitch').value),script:$('voiceScript').value};
+store.set('voice',v);if(announce)toast('Voiceover settings saved');return v}
+function voiceSummary(){const v=store.get('voice',null);if(!v)return'Hindi Female (default)';
+const p=voicePresets[v.preset]||voicePresets.hiF;return p.label+' \u00b7 speed '+(v.rate||1)+'x \u00b7 pitch '+(v.pitch||1)}
+function applyVoicePreset(){const p=voicePresets[$('voicePreset').value];
+if(!$('voiceScript').value.trim())$('voiceScript').value=p.sample;
+saveVoice(false);toast(p.label+' voice selected')}
+function testVoice(){if(!('speechSynthesis' in window)){toast('Free browser voice is not supported in this browser');return}
+loadVoices();const p=voicePresets[$('voicePreset').value];
+const text=$('voiceScript').value.trim()||p.sample;
+speechSynthesis.cancel();
+const u=new SpeechSynthesisUtterance(text);u.lang=p.lang;
+const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}
+u.rate=Number($('voiceRate').value);u.pitch=Number($('voicePitch').value);
+u.onstart=()=>{$('voiceOut').innerHTML='<b>Speaking\u2026</b> '+(v?v.name+' ('+v.lang+')':'default device voice')};
+u.onend=()=>{$('voiceOut').innerHTML='<b>Done \u2713</b> This free browser voice will be used for your voiceover.'};
+u.onerror=()=>{$('voiceOut').textContent='Voice could not play. Tap Test voice again, or try another voice above.'};
+saveVoice(false);speechSynthesis.speak(u)}
+function stopVoice(){if('speechSynthesis' in window)speechSynthesis.cancel();$('voiceOut').textContent='Stopped.'}
+function savePremiumVoice(which){const input=$(which==='eleven'?'elevenKey':'googleTtsKey');
+const v=input.value.trim();if(v.length<10){toast('Please paste a valid API key');return}
+store.set('voice_'+which,v);input.value='';
+$('st-'+which).textContent=(which==='eleven'?'ElevenLabs':'Google TTS')+': Connected \u2713';
+toast((which==='eleven'?'ElevenLabs':'Google TTS')+' connected for premium voiceover')}
+(function initVoice(){const v=store.get('voice',null);
+if(v){if(voicePresets[v.preset])$('voicePreset').value=v.preset;
+if(v.rate){$('voiceRate').value=v.rate;$('rateOut').textContent=Number(v.rate).toFixed(1)}
+if(v.pitch){$('voicePitch').value=v.pitch;$('pitchOut').textContent=Number(v.pitch).toFixed(1)}
+if(v.script)$('voiceScript').value=v.script}
+if(!$('voiceScript').value)$('voiceScript').value=voicePresets[$('voicePreset').value].sample;
+['eleven','googleTts'].forEach(k=>{if(store.get('voice_'+k,''))$('st-'+k).textContent=(k==='eleven'?'ElevenLabs':'Google TTS')+': Connected \u2713'});
+loadVoices();if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=loadVoices})();
 function login(){const n=$('uName').value.trim(),e=$('uEmail').value.trim();if(!n||!e){toast('Please write name and email');return}
 store.set('user',{name:n,email:e});closeModal('loginModal');toast('Welcome, '+n)}
 </script></body></html>
