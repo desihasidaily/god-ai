@@ -206,6 +206,11 @@ html{scroll-behavior:auto}
 *,*:before,*:after{animation:none!important;transition:none!important}
 .reveal{opacity:1;transform:none}
 }
+.notifBox{background:rgba(0,0,0,.28);border:1px solid #4a3d1e;border-radius:18px;padding:16px;margin:16px 0}
+.notifBox h3{margin:0 0 6px}.notifBtns{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.notifGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.notifGrid .switchRow{margin-top:0}
+#notifStatus{font-weight:800;color:#f2c14e}
 </style><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6674108051456605" crossorigin="anonymous"></script></head><body>
 <header><div><div class="logo">GOD <span>AI</span></div><div class="tag">YOUR SOCIAL MEDIA AGENT</div></div><div class="sp"></div>
 <button class="pill" onclick="installApp()">Install App</button><button class="gold" onclick="openModal('loginModal')">Login</button></header>
@@ -222,6 +227,17 @@ html{scroll-behavior:auto}
 <div class="aiMsgHead"><div><h2>🔔 GOD AI Message Display <span class="aiMsgBadge" id="aiMsgBadge">0 new</span></h2>
 <p class="muted" style="margin:6px 0 0">Jab GOD AI ko tumse kuch kehna ho — <b>alert, brand offer, problem, ya daily report</b> — wo yahan bade display par dikhega. / Important messages from GOD AI appear here first.</p></div>
 <div class="sp"></div><button class="gold" onclick="makeDailyReport()">📋 Today's report</button> <button class="pill" onclick="markAllAiRead()">Mark all read</button></div>
+<div class="notifBox" id="notifSettings" aria-label="Notification settings">
+<h3>📲 Phone / Browser Notifications</h3>
+<p class="muted" style="margin:0">GOD AI ka alert, brand offer, problem ya daily report aaye toh browser notification bhi milega — page band ho tab bhi, jahan browser support kare. / Get a browser notification for every important GOD AI message.</p>
+<div class="notifBtns"><button class="gold" id="notifPermBtn" onclick="requestNotifPermission()">🔔 Enable notifications</button><button class="pill" onclick="testNotification()">Send test notification</button><span id="notifStatus" role="status">Checking…</span></div>
+<div class="notifGrid">
+<div class="switchRow"><label class="switch"><input type="checkbox" id="notifEnabled" checked onchange="saveNotifSettings()"><span class="slider"></span></label><div><b>Notifications ON</b><div class="small">Master switch — band karne par koi notification nahi jayegi.</div></div></div>
+<div class="switchRow"><label class="switch"><input type="checkbox" id="notifOnMessage" checked onchange="saveNotifSettings()"><span class="slider"></span></label><div><b>Alert / offer / problem</b><div class="small">Har naye AI message par notification.</div></div></div>
+<div class="switchRow"><label class="switch"><input type="checkbox" id="notifOnReport" checked onchange="saveNotifSettings()"><span class="slider"></span></label><div><b>Daily report</b><div class="small">Roz ki report ready hone par notification.</div></div></div>
+</div>
+<p class="small" style="margin:10px 0 0">Permission browser mangega — <b>Allow</b> dabana. Agar pehle Block kar diya hai, toh browser ki site settings se Notifications Allow karo. iPhone par pehle website ko Home Screen par Add karna pad sakta hai.</p>
+</div>
 <div class="aiMsgLatest" id="aiMsgLatest"></div>
 <div class="aiMsgFilters" id="aiMsgFilters">
 <button data-f="all" class="on" onclick="setAiMsgFilter('all')">All</button>
@@ -1412,7 +1428,7 @@ function getAiMsgs(){const m=store.get('aiMessages',null);return Array.isArray(m
 function saveAiMsgs(m){store.set('aiMessages',m.slice(0,100))}
 function pushAiMessage(type,title,body){const t=AI_MSG_TYPES[type]?type:'info';const m=getAiMsgs()||[];
 m.unshift({id:'m'+Date.now()+Math.random().toString(36).slice(2,7),type:t,title:String(title||'GOD AI message'),body:String(body||''),at:new Date().toISOString(),read:false});
-saveAiMsgs(m);renderAiMsgs();toast('🔔 New GOD AI message: '+String(title||''));return m[0]}
+saveAiMsgs(m);renderAiMsgs();toast('🔔 New GOD AI message: '+String(title||''));if(typeof maybeNotifyAiMessage==='function')maybeNotifyAiMessage(m[0]);return m[0]}
 window.pushAiMessage=pushAiMessage;
 function seedAiMsgs(){if(getAiMsgs()!==null)return;
 saveAiMsgs([
@@ -1443,6 +1459,48 @@ const body='Aaj queue me '+todays.length+' video job(s) bane (total queue: '+q.l
 pushAiMessage('report','📋 Daily Report — '+new Date().toLocaleDateString(),body);
 document.getElementById('ai-messages').scrollIntoView({behavior:'smooth'})}
 (function initAiMsgs(){seedAiMsgs();renderAiMsgs()})();
+
+/* Browser Notifications — permission, test, AI message / daily report alerts */
+function notifSettings(){const s=store.get('notifications',null)||{};return{enabled:s.enabled!==false,onMessage:s.onMessage!==false,onReport:s.onReport!==false}}
+function renderNotifSettings(){const s=notifSettings();
+if($('notifEnabled'))$('notifEnabled').checked=s.enabled;
+if($('notifOnMessage'))$('notifOnMessage').checked=s.onMessage;
+if($('notifOnReport'))$('notifOnReport').checked=s.onReport;
+const st=$('notifStatus'),btn=$('notifPermBtn');if(!st)return;
+if(!('Notification' in window)){st.textContent='❌ Is browser me notification support nahi hai';if(btn)btn.disabled=true;return}
+if(Notification.permission==='granted'){st.textContent=s.enabled?'✅ Notifications ON hai':'⏸️ Permission hai, switch OFF hai';if(btn)btn.textContent='✅ Notifications allowed'}
+else if(Notification.permission==='denied'){st.textContent='🚫 Blocked hai — browser site settings se Allow karo';if(btn)btn.textContent='🚫 Notifications blocked'}
+else{st.textContent='Permission abhi nahi di — Enable dabao';if(btn)btn.textContent='🔔 Enable notifications'}}
+function saveNotifSettings(){store.set('notifications',{enabled:$('notifEnabled').checked,onMessage:$('notifOnMessage').checked,onReport:$('notifOnReport').checked});
+renderNotifSettings();toast('Notification settings saved')}
+async function requestNotifPermission(){
+if(!('Notification' in window)){toast('Is browser me notifications support nahi hai');renderNotifSettings();return 'unsupported'}
+try{const p=await Notification.requestPermission();renderNotifSettings();
+if(p==='granted'){toast('✅ Notifications ON ho gaya');showGodNotification('🔔 GOD AI notifications ON','Alert, brand offer, problem aur daily report ab notification me bhi aayega.','godai-welcome')}
+else if(p==='denied')toast('🚫 Notification blocked — browser site settings se Allow karo');
+return p}catch(e){toast('Notification permission nahi mil payi');return 'error'}}
+async function showGodNotification(title,body,tag){
+if(!('Notification' in window)||Notification.permission!=='granted')return false;
+const opts={body:String(body||'').slice(0,180),tag:tag||'godai-message',renotify:true,icon:'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%23171106%22/><text x=%2250%22 y=%2266%22 font-size=%2252%22 text-anchor=%22middle%22>🔔</text></svg>'};
+try{
+if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration();if(reg&&reg.showNotification){await reg.showNotification(title,opts);return true}}
+const n=new Notification(title,opts);
+n.onclick=function(){window.focus();const el=document.getElementById('ai-messages');if(el)el.scrollIntoView({behavior:'smooth'});n.close()};
+return true}catch(e){return false}}
+async function testNotification(){
+let p=('Notification' in window)?Notification.permission:'unsupported';
+if(p==='default')p=await requestNotifPermission();
+if(p==='granted'){const ok=await showGodNotification('🔔 GOD AI test notification','Ho gaya! Ab alert, offer, problem aur daily report ki notification aise hi aayegi.','godai-test-'+Date.now());
+toast(ok?'Test notification bhej diya':'Notification nahi ja payi — browser settings check karo')}
+else if(p==='denied')toast('🚫 Blocked hai — browser site settings me Notifications Allow karo');
+else toast('Is browser me notifications support nahi hai')}
+function maybeNotifyAiMessage(m){const s=notifSettings();if(!s.enabled)return;
+if(m.type==='report'&&!s.onReport)return;
+if(m.type!=='report'&&!s.onMessage)return;
+showGodNotification((AI_MSG_TYPES[m.type]?AI_MSG_TYPES[m.type].icon+' ':'🔔 ')+m.title,m.body,'godai-'+m.id)}
+window.testNotification=testNotification;window.requestNotifPermission=requestNotifPermission;
+(function initNotifications(){renderNotifSettings()})();
+
 
 
 /* Gentle scroll-reveal animations */
