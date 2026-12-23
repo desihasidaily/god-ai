@@ -145,6 +145,20 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 .moneyCard h3{color:#f2c14e}.progRow{margin-top:10px;font-size:14px;line-height:1.5}
 .progRow .progress{margin:5px 0 2px}.progRow b{color:#f5efe4}
 .goalBanner{border:1px solid #f2c14e;background:linear-gradient(135deg,#241b08,#15120c);border-radius:20px;padding:18px}
+
+/* AI Message Display */
+.aiMsgDisplay{margin:22px 0;border:1px solid #f2c14e;background:linear-gradient(135deg,#2a1e05,#14100a 55%,#101820);border-radius:24px;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.aiMsgHead{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}.aiMsgHead h2{margin:0}.aiMsgHead .sp{flex:1}
+.aiMsgBadge{display:inline-block;background:#e63946;color:#fff;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:800;vertical-align:middle}
+.aiMsgLatest{margin-top:14px;background:rgba(255,255,255,.07);border:1px solid rgba(242,193,78,.45);border-radius:18px;padding:16px}
+.aiMsgLatest h3{margin:6px 0;font-size:22px}.aiMsgLatest p{margin:6px 0;line-height:1.55}
+.aiMsgFilters{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.aiMsgFilters button{border:1px solid #55451f;background:#1c1710;color:#f5efe4;border-radius:999px;padding:8px 13px;cursor:pointer}
+.aiMsgFilters button.on{background:#f2c14e;color:#1a1405;font-weight:800}
+.aiMsgList{display:grid;gap:10px}.aiMsgItem{display:flex;gap:12px;align-items:flex-start;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.13);border-radius:16px;padding:14px}
+.aiMsgItem.unread{border-color:#f2c14e;background:rgba(242,193,78,.10)}.aiMsgItem.read{opacity:.72}
+.aiMsgIcon{font-size:26px;line-height:1}.aiMsgBody{flex:1;min-width:0}.aiMsgBody b{font-size:16px}.aiMsgBody p{margin:5px 0;line-height:1.5}
+.aiMsgMeta{font-size:12px;opacity:.75;text-transform:uppercase;letter-spacing:.06em}.aiMsgActions{display:flex;gap:7px;flex-wrap:wrap}
+.aiMsgActions button,.aiMsgHead button{cursor:pointer}.newDot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e63946;margin-left:6px}
 [hidden]{display:none!important}
 @media(min-width:760px){.modal{align-items:center}.sheet{border-radius:24px}}
 </style><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6674108051456605" crossorigin="anonymous"></script></head><body>
@@ -156,8 +170,25 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 <p class="sub">GOD AI makes your videos, edits your files, analyses your uploads, writes titles and captions, posts every day at your time, and replies to comments — in your style, from your memory.</p>
 <button class="howBig" onclick="document.getElementById('howto').scrollIntoView({behavior:'smooth'})">📖 How to Use GOD AI<small>कैसे इस्तेमाल करें — step by step, simple Hindi / English</small></button>
 <button class="gold" onclick="document.getElementById('connect').scrollIntoView({behavior:'smooth'})">Connect my accounts</button> <button class="pill" onclick="show('live');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">🖥️ Live Virtual Screen</button>
-<button class="pill" onclick="show('make')">Make a video</button> <button class="pill" onclick="show('money');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">💰 Monetization &amp; Earning</button></div></section>
+<button class="pill" onclick="show('make')">Make a video</button> <button class="pill" onclick="show('money');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">💰 Monetization &amp; Earning</button> <button class="pill" onclick="document.getElementById('ai-messages').scrollIntoView({behavior:'smooth'})">🔔 GOD AI Messages <span class="aiMsgBadge" id="aiMsgBadgeHero">0</span></button></div></section>
 
+
+<section class="aiMsgDisplay" id="ai-messages" aria-label="Messages from GOD AI">
+<div class="aiMsgHead"><div><h2>🔔 GOD AI Message Display <span class="aiMsgBadge" id="aiMsgBadge">0 new</span></h2>
+<p class="muted" style="margin:6px 0 0">Jab GOD AI ko tumse kuch kehna ho — <b>alert, brand offer, problem, ya daily report</b> — wo yahan bade display par dikhega. / Important messages from GOD AI appear here first.</p></div>
+<div class="sp"></div><button class="gold" onclick="makeDailyReport()">📋 Today's report</button> <button class="pill" onclick="markAllAiRead()">Mark all read</button></div>
+<div class="aiMsgLatest" id="aiMsgLatest"></div>
+<div class="aiMsgFilters" id="aiMsgFilters">
+<button data-f="all" class="on" onclick="setAiMsgFilter('all')">All</button>
+<button data-f="unread" onclick="setAiMsgFilter('unread')">Unread</button>
+<button data-f="alert" onclick="setAiMsgFilter('alert')">🚨 Alerts</button>
+<button data-f="offer" onclick="setAiMsgFilter('offer')">🤝 Offers</button>
+<button data-f="problem" onclick="setAiMsgFilter('problem')">🛠️ Problems</button>
+<button data-f="report" onclick="setAiMsgFilter('report')">📋 Daily Reports</button>
+</div>
+<div class="aiMsgList" id="aiMsgList"></div>
+<p class="small" style="margin-top:12px">Brand offer / paisa / deal aaye toh GOD AI yahan dikhayega — <b>accept karne se pehle tumhari approval lagegi</b>. Password, PIN ya OTP kabhi yahan mat likho. <button class="pill" onclick="clearReadAiMsgs()">Clear read messages</button></p>
+</section>
 
 <section id="howto" aria-label="How to use GOD AI">
 <div class="howHead"><div><h2 style="margin-bottom:2px">📖 How to Use GOD AI</h2>
@@ -1328,5 +1359,44 @@ el.innerHTML=t.map((x,i)=>'<div><span><b>'+escHtml(x.platform)+'</b> · '+new Da
 (function initMoney(){const d=store.get('monetization',null);
 if(d)MON_IDS.forEach(id=>{if($(id)&&d[id]!==undefined)$(id).value=d[id]});
 renderTracker()})();
+
+/* AI Message Display — alerts, offers, problems, daily reports */
+let aiMsgFilter='all';
+const AI_MSG_TYPES={alert:{icon:'🚨',label:'Alert'},offer:{icon:'🤝',label:'Brand Offer'},problem:{icon:'🛠️',label:'Problem'},report:{icon:'📋',label:'Daily Report'},info:{icon:'💬',label:'Message'}};
+function getAiMsgs(){const m=store.get('aiMessages',null);return Array.isArray(m)?m:null}
+function saveAiMsgs(m){store.set('aiMessages',m.slice(0,100))}
+function pushAiMessage(type,title,body){const t=AI_MSG_TYPES[type]?type:'info';const m=getAiMsgs()||[];
+m.unshift({id:'m'+Date.now()+Math.random().toString(36).slice(2,7),type:t,title:String(title||'GOD AI message'),body:String(body||''),at:new Date().toISOString(),read:false});
+saveAiMsgs(m);renderAiMsgs();toast('🔔 New GOD AI message: '+String(title||''));return m[0]}
+window.pushAiMessage=pushAiMessage;
+function seedAiMsgs(){if(getAiMsgs()!==null)return;
+saveAiMsgs([
+{id:'welcome',type:'info',title:'Welcome! GOD AI yahan tumse baat karega',body:'Alert, brand offer, problem ya daily report — sabse pehle is bade display par dikhega. Neeche history rahegi, padh kar Mark read kar sakte ho.',at:new Date().toISOString(),read:false},
+{id:'report-start',type:'report',title:'Daily report yahan aayegi',body:'Roz ka kaam — video bana, upload hua, comments reply hue, views/earning update — GOD AI yahan report dega. Abhi ke liye upar “Today\'s report” dabakar aaj ki report dekho.',at:new Date().toISOString(),read:false}
+])}
+function setAiMsgFilter(f){aiMsgFilter=f;document.querySelectorAll('#aiMsgFilters button').forEach(b=>b.classList.toggle('on',b.dataset.f===f));renderAiMsgs()}
+function markAiRead(id){const m=getAiMsgs()||[];const x=m.find(v=>v.id===id);if(x)x.read=true;saveAiMsgs(m);renderAiMsgs()}
+function markAllAiRead(){const m=(getAiMsgs()||[]).map(x=>({...x,read:true}));saveAiMsgs(m);renderAiMsgs();toast('All GOD AI messages marked read')}
+function delAiMsg(id){saveAiMsgs((getAiMsgs()||[]).filter(x=>x.id!==id));renderAiMsgs()}
+function clearReadAiMsgs(){saveAiMsgs((getAiMsgs()||[]).filter(x=>!x.read));renderAiMsgs();toast('Read messages cleared')}
+function renderAiMsgs(){const list=$('aiMsgList'),latest=$('aiMsgLatest');if(!list||!latest)return;
+const m=getAiMsgs()||[],unread=m.filter(x=>!x.read).length;
+if($('aiMsgBadge'))$('aiMsgBadge').textContent=unread?unread+' new':'All read ✓';
+if($('aiMsgBadgeHero'))$('aiMsgBadgeHero').textContent=unread;
+const top=m.find(x=>!x.read)||m[0];
+latest.innerHTML=top?('<div class="aiMsgMeta">'+AI_MSG_TYPES[top.type].icon+' '+AI_MSG_TYPES[top.type].label+' · '+new Date(top.at).toLocaleString()+(top.read?'':' · NEW')+'</div><h3>'+escHtml(top.title)+'</h3><p>'+escHtml(top.body)+'</p>'+(top.read?'':'<button class="gold" onclick="markAiRead(\''+top.id+'\')">✓ Mark read</button>'))
+:'<h3>Abhi koi message nahi</h3><p>GOD AI ko kuch kehna hoga toh yahan dikhega.</p>';
+let shown=m;
+if(aiMsgFilter==='unread')shown=m.filter(x=>!x.read);
+else if(aiMsgFilter!=='all')shown=m.filter(x=>x.type===aiMsgFilter);
+list.innerHTML=shown.length?shown.map(x=>'<div class="aiMsgItem '+(x.read?'read':'unread')+'"><div class="aiMsgIcon">'+AI_MSG_TYPES[x.type].icon+'</div><div class="aiMsgBody"><div class="aiMsgMeta">'+AI_MSG_TYPES[x.type].label+' · '+new Date(x.at).toLocaleString()+'</div><b>'+escHtml(x.title)+(x.read?'':'<span class="newDot"></span>')+'</b><p>'+escHtml(x.body)+'</p></div><div class="aiMsgActions">'+(x.read?'':'<button class="gold" onclick="markAiRead(\''+x.id+'\')">Mark read</button>')+'<button class="pill" onclick="delAiMsg(\''+x.id+'\')">Delete</button></div></div>').join('')
+:'<p class="muted">Is filter me koi message nahi hai.</p>'}
+function makeDailyReport(){const q=store.get('queue',[]);const a=store.get('autopilot',{})||{};
+const today=new Date().toDateString();const todays=q.filter(j=>j.at&&new Date(j.at).toDateString()===today);
+const conns=['yt','ig','fb','gmail'].filter(k=>store.get('conn_'+k,false)).length;
+const body='Aaj queue me '+todays.length+' video job(s) bane (total queue: '+q.length+'). Autopilot '+(a.on?'ON hai'+(a.niche?' — niche: '+a.niche:''):'OFF hai — ON karne se roz ka kaam automatic hoga')+'. Connected accounts: '+conns+'/4 (YouTube, Instagram, Facebook, Gmail). Views/earning ki pakki report connected account/server se aayegi — yahan sirf is device par saved kaam dikh raha hai.';
+pushAiMessage('report','📋 Daily Report — '+new Date().toLocaleDateString(),body);
+document.getElementById('ai-messages').scrollIntoView({behavior:'smooth'})}
+(function initAiMsgs(){seedAiMsgs();renderAiMsgs()})();
 
 </script></body></html>
