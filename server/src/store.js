@@ -133,9 +133,9 @@ async function listUsers(limit = 200) {
   if (!config.supabase.configured) return [...memoryUsers.values()];
   try {
     const rows = await supabase(`god_users?select=*&order=created_at.desc&limit=${limit}`);
-    return rows.map((r) => ({ email: r.email, name: r.name, activated: r.activated,
+    const users = rows.map((r) => ({ email: r.email, name: r.name, activated: r.activated,
       connections: r.connections || {}, language: r.language, niche: r.niche, settings: r.settings || {},
-      createdAt: r.created_at, updatedAt: r.updated_at, storage: 'god_users' }));
+      createdAt: r.created_at, updatedAt: r.updated_at, storage: 'god_users' })); try { const jr = await supabase('jobs?select=payload,created_at&order=created_at.desc&limit=500'); const seen = new Set(users.map(u=>u.email)); for (const r of jr||[]) { const u=r.payload; if(u&&u.kind==='god_user'&&u.email&&!seen.has(u.email)){seen.add(u.email);users.push({...u,createdAt:r.created_at,storage:'jobs_fallback'});} } } catch(e) {} return users.slice(0, limit);
   } catch (e) {
     const rows = await supabase('jobs?select=payload,created_at&order=created_at.desc&limit=500');
     const byEmail = new Map();
