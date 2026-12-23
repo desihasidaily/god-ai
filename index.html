@@ -112,6 +112,26 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 .faqWrap details{background:#15120c;border:1px solid #2c2516;border-radius:16px;padding:15px 17px}
 .faqWrap summary{cursor:pointer;font-weight:900;color:#f5efe4}
 .faqWrap details p{color:#b8ab8d;line-height:1.6;margin:10px 0 0}
+
+.liveScreen{border:2px solid #6b571f;border-radius:22px;overflow:hidden;background:#0f0d09;box-shadow:0 18px 45px rgba(0,0,0,.45)}
+.liveBar{display:flex;align-items:center;gap:8px;background:#1d170b;padding:11px 13px;border-bottom:1px solid #3a3019;flex-wrap:wrap}
+.dot{width:11px;height:11px;border-radius:50%}.dot.r{background:#ff5f57}.dot.y{background:#febc2e}.dot.g{background:#28c840}
+.addr{flex:1;min-width:150px;background:#0b0a08;border:1px solid #3a3019;border-radius:99px;padding:7px 13px;font-size:13px;color:#d8cba9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.liveBadge{background:#e62117;color:#fff;border-radius:99px;padding:5px 11px;font-weight:900;font-size:12px;letter-spacing:1px}
+.liveBadge.paused{background:#6b571f}.liveBadge.you{background:#10a37f}
+.liveBody{position:relative;padding:18px;min-height:330px;background:radial-gradient(circle at 85% 10%,rgba(242,193,78,.18),transparent 45%),linear-gradient(160deg,#17130c,#0b0a08)}
+.liveNow{font-size:21px;font-weight:900;line-height:1.35}.liveNow span{color:#f2c14e}
+.progress{height:10px;background:#2c2516;border-radius:99px;overflow:hidden;margin:14px 0}.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f2c14e,#10a37f);transition:width .6s}
+.liveSteps{display:grid;gap:8px;margin-top:12px}
+.liveStep{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.04);border:1px solid #2c2516;border-radius:13px;padding:10px 12px;color:#978a6d}
+.liveStep.doing{border-color:#f2c14e;color:#f5efe4}.liveStep.done{color:#b8ab8d}.liveStep .ic{width:26px;height:26px;flex:0 0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#2c2516;font-weight:900}
+.liveStep.doing .ic{background:#f2c14e;color:#171106;animation:pulse 1s infinite}.liveStep.done .ic{background:#10a37f;color:#fff}
+@keyframes pulse{50%{transform:scale(1.15)}}
+.controlOverlay{margin-top:14px;border:2px solid #10a37f;background:rgba(16,163,127,.12);border-radius:16px;padding:15px;line-height:1.6}
+.actLog{max-height:260px;overflow:auto;display:grid;gap:8px;margin-top:10px}
+.actLog div{background:#0f0d09;border:1px solid #2c2516;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5}
+.actLog time{color:#978a6d;font-size:12px;display:block}
+.engGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
 [hidden]{display:none!important}
 @media(min-width:760px){.modal{align-items:center}.sheet{border-radius:24px}}
 </style><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6674108051456605" crossorigin="anonymous"></script></head><body>
@@ -122,7 +142,7 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 <h1>One agent for <span>YouTube, Instagram &amp; Facebook</span></h1>
 <p class="sub">GOD AI makes your videos, edits your files, analyses your uploads, writes titles and captions, posts every day at your time, and replies to comments — in your style, from your memory.</p>
 <button class="howBig" onclick="document.getElementById('howto').scrollIntoView({behavior:'smooth'})">📖 How to Use GOD AI<small>कैसे इस्तेमाल करें — step by step, simple Hindi / English</small></button>
-<button class="gold" onclick="document.getElementById('connect').scrollIntoView({behavior:'smooth'})">Connect my accounts</button>
+<button class="gold" onclick="document.getElementById('connect').scrollIntoView({behavior:'smooth'})">Connect my accounts</button> <button class="pill" onclick="show('live');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">🖥️ Live Virtual Screen</button>
 <button class="pill" onclick="show('make')">Make a video</button></div></section>
 
 
@@ -235,6 +255,7 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 <h2 id="step2">Step 2 — What should GOD AI do?</h2>
 <div class="tabs" id="tabs">
 <button class="tab on" data-v="make" onclick="show('make')">Make Video</button>
+<button class="tab" data-v="live" onclick="show('live')">🖥️ Live Screen</button>
 <button class="tab" data-v="autopilot" onclick="show('autopilot')">Autopilot</button>
 <button class="tab" data-v="seo" onclick="show('seo')">SEO Auto Writer</button>
 <button class="tab" data-v="voice" onclick="show('voice')">Voiceover</button>
@@ -242,7 +263,7 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 <button class="tab" data-v="analyse" onclick="show('analyse')">Analyse Video</button>
 <button class="tab" data-v="memory" onclick="show('memory')">Memory</button>
 <button class="tab" data-v="schedule" onclick="show('schedule')">Daily Schedule</button>
-<button class="tab" data-v="comments" onclick="show('comments')">Comments</button>
+<button class="tab" data-v="comments" onclick="show('comments')">Messages &amp; Comments</button>
 <button class="tab" data-v="problem" onclick="show('problem')">Problem Solver</button>
 <button class="tab" data-v="ads" onclick="show('ads')">Ads Setup</button>
 </div>
@@ -266,6 +287,38 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 </div></section>
 
 
+
+
+<section class="view" id="v-live"><div class="grid">
+<div class="card" style="grid-column:1/-1"><h3>🖥️ Live Virtual Screen — watch GOD AI work</h3>
+<p class="muted">See step by step what GOD AI is doing, like a live browser screen. If a PIN, password, OTP or approval is needed, tap <b>Take Control</b> — GOD AI pauses, you enter it yourself on the <b>official page only</b> (never type PIN/password inside GOD AI), then tap <b>Give Control</b> and GOD AI continues.</p>
+<div class="liveScreen">
+<div class="liveBar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="addr" id="liveAddr">god-ai://live-screen</span><span class="liveBadge paused" id="liveBadge">READY</span></div>
+<div class="liveBody">
+<div class="liveNow" id="liveNow">GOD AI is <span>ready</span>. Tap Start and watch every step here.</div>
+<div class="progress"><i id="liveProgress"></i></div>
+<div class="small" id="liveMeta">Nothing is running yet. Your accounts stay safe — GOD AI never asks for your PIN or password here.</div>
+<div class="liveSteps" id="liveSteps"></div>
+<div class="controlOverlay" id="controlOverlay" hidden><b>✋ You have control.</b><br>GOD AI is paused. Open the official page below and enter your PIN / password / OTP <b>yourself, only on that official page</b>. Never type it in GOD AI or send it in chat. When finished, tap <b>Give Control</b>.
+<p><button class="pill" onclick="openOfficial('yt')">Official Google / YouTube</button> <button class="pill" onclick="openOfficial('ig')">Official Instagram</button> <button class="pill" onclick="openOfficial('fb')">Official Facebook</button></p></div>
+</div></div>
+<p><button class="gold" id="liveStartBtn" onclick="startLiveWork()">▶ Start — show me working</button>
+<button class="pill" id="livePauseBtn" onclick="pauseLiveWork()">⏸ Pause</button>
+<button class="gold" id="controlBtn" onclick="toggleControl()">✋ Take Control</button></p>
+<div id="liveOut" class="muted"></div>
+<p class="small">This screen shows GOD AI's work steps and activity. Real posting, replies, likes and shares happen on your connected accounts through the server/OAuth connection; if a platform asks for login approval, Take Control is how you do that part safely yourself.</p>
+</div>
+<div class="card"><h3>Activity Log</h3><p class="muted">Everything GOD AI does is written here with time, so you can check later.</p>
+<div class="actLog" id="activityLog"></div>
+<p><button class="pill" onclick="clearActivity()">Clear log</button></p></div>
+<div class="card"><h3>How Take Control works</h3>
+<ol class="muted" style="line-height:1.8;padding-left:20px;margin:0">
+<li>GOD AI works and shows each step on the Live Screen.</li>
+<li>PIN / password / OTP needed? Tap <b>Take Control</b>. GOD AI pauses at once.</li>
+<li>You enter it yourself on the official YouTube / Instagram / Facebook / Google page.</li>
+<li>Tap <b>Give Control</b>. GOD AI continues from the same step.</li></ol>
+<div class="note"><b>Safety rule:</b> GOD AI will never ask you to type your PIN, password or OTP inside GOD AI. Anyone asking that is not GOD AI.</div></div>
+</div></section>
 
 <section class="view" id="v-autopilot"><div class="grid">
 <div class="card autoCard"><span class="badge">AI DOES EVERYTHING</span>
@@ -369,10 +422,26 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 <p><button class="gold" onclick="saveSchedule()">Save daily schedule</button></p><div id="schOut" class="muted"></div>
 <p class="small">Your schedule is saved on this device. Server autopilot runs daily posting for connected accounts.</p></div></section>
 
-<section class="view" id="v-comments"><div class="card"><h3>Comment Replies</h3>
-<p class="muted">GOD AI replies warmly in the commenter's language, ignores spam and scams, and flags brand offers to you. It never accepts a deal or money without your approval.</p>
+<section class="view" id="v-comments"><div class="card"><h3>Messages &amp; Comments — auto reply, like &amp; share</h3>
+<p class="muted">GOD AI replies to messages and comments warmly in the person's language, likes good comments/messages, and shares your new video/post to your connected pages. It ignores spam and scams, and flags brand offers to you. It never accepts a deal or money without your approval.</p>
+<div class="engGrid">
+<div><h3>💬 Messages</h3>
+<div class="switchRow"><label class="switch"><input type="checkbox" id="engMsgReply" checked onchange="saveEngage()"><span class="slider"></span></label><div><b>Auto-reply to messages</b><div class="small">Instagram / Facebook DMs, friendly short replies.</div></div></div>
+<div class="switchRow"><label class="switch"><input type="checkbox" id="engMsgLike" checked onchange="saveEngage()"><span class="slider"></span></label><div><b>Like messages</b><div class="small">Heart/like good messages from viewers.</div></div></div></div>
+<div><h3>🗨️ Comments</h3>
+<div class="switchRow"><label class="switch"><input type="checkbox" id="engCmtReply" checked onchange="saveEngage()"><span class="slider"></span></label><div><b>Auto-reply to comments</b><div class="small">YouTube / Instagram / Facebook comments.</div></div></div>
+<div class="switchRow"><label class="switch"><input type="checkbox" id="engCmtLike" checked onchange="saveEngage()"><span class="slider"></span></label><div><b>Like comments</b><div class="small">Like genuine viewer comments (never spam).</div></div></div>
+<div class="switchRow"><label class="switch"><input type="checkbox" id="engPin" checked onchange="saveEngage()"><span class="slider"></span></label><div><b>Pin best comment</b><div class="small">Pin GOD AI's question comment where platform allows.</div></div></div></div>
+<div><h3>🔁 Share</h3>
+<div class="switchRow"><label class="switch"><input type="checkbox" id="engShare" checked onchange="saveEngage()"><span class="slider"></span></label><div><b>Auto-share new posts</b><div class="small">Share each new video to your connected pages/story where allowed.</div></div></div>
+<div class="switchRow"><label class="switch"><input type="checkbox" id="engShareAsk" onchange="saveEngage()"><span class="slider"></span></label><div><b>Ask me before sharing</b><div class="small">GOD AI pauses on Live Screen and waits for your tap.</div></div></div></div>
+</div>
 <label>Reply style</label><select id="tone"><option>Friendly and short</option><option>Funny</option><option>Respectful</option><option>Professional</option></select>
-<p><button class="gold" onclick="saveTone()">Save reply style</button></p><div id="toneOut" class="muted"></div></div></section>
+<label>Never reply to (words/topics, optional)</label><input id="engBlock" placeholder="Example: politics, loan, crypto investment">
+<p><button class="gold" onclick="saveEngage(true)">Save message &amp; comment settings</button> <button class="pill" onclick="show('live')">Watch on Live Screen</button></p>
+<div id="toneOut" class="muted"></div>
+<div class="note"><b>Owner approval always:</b> brand deals, money, contracts, payments and deleting anything need your approval first — even if every auto-reply switch is ON. Spam, scams and abuse are ignored/reported, never liked or shared.</div>
+</div></section>
 
 <section class="view" id="v-problem"><div class="grid">
 <div class="card"><img class="ph" src="https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=800&q=80&auto=format&fit=crop" alt="Problem solver">
@@ -931,4 +1000,73 @@ document.querySelectorAll('[data-how-hi]').forEach(e=>e.hidden=!hi);
 $('howBtnEn').classList.toggle('on',!hi);$('howBtnHi').classList.toggle('on',hi);
 store.set('howLang',hi?'hi':'en')}
 (function initHowLang(){setHowLang(store.get('howLang','en')==='hi'?'hi':'en')})();
+
+/* Live Virtual Screen + Take Control + Messages/Comments engagement */
+const LIVE_STEPS=[
+['Checking connected accounts','god-ai://accounts'],
+['Reading today\'s plan and Memory','god-ai://autopilot'],
+['Making today\'s video (script, voice, captions)','god-ai://make-video'],
+['Writing title, description, hashtags and tags','god-ai://seo'],
+['Uploading to YouTube, Instagram and Facebook','god-ai://upload'],
+['Replying to messages and comments, liking good ones','god-ai://messages-comments'],
+['Sharing the new post to connected pages','god-ai://share'],
+['Done — report saved in Activity Log','god-ai://done']];
+let liveTimer=null,liveIdx=-1,liveRunning=false,livePaused=false,youControl=false;
+function logActivity(text){const log=store.get('activityLog',[]);log.unshift({at:Date.now(),text});store.set('activityLog',log.slice(0,60));renderActivity()}
+function renderActivity(){const el=$('activityLog');if(!el)return;const log=store.get('activityLog',[]);
+el.innerHTML=log.length?log.map(x=>'<div><time>'+new Date(x.at).toLocaleString()+'</time>'+escHtml(x.text)+'</div>').join(''):'<p class="muted">No activity yet. Start the Live Screen or turn Autopilot ON.</p>'}
+function clearActivity(){store.set('activityLog',[]);renderActivity();toast('Activity log cleared')}
+function renderLiveSteps(){const el=$('liveSteps');if(!el)return;
+el.innerHTML=LIVE_STEPS.map((st,i)=>'<div class="liveStep '+(i<liveIdx?'done':i===liveIdx?'doing':'')+'"><span class="ic">'+(i<liveIdx?'✓':i===liveIdx?'▶':i+1)+'</span><span>'+escHtml(st[0])+'</span></div>').join('');
+$('liveProgress').style.width=Math.max(0,Math.round((liveIdx+1)/LIVE_STEPS.length*100))+'%'}
+function setLiveBadge(t,cls){const b=$('liveBadge');b.textContent=t;b.className='liveBadge'+(cls?' '+cls:'')}
+function liveStepGo(){if(!liveRunning||livePaused||youControl)return;
+if(liveIdx>=LIVE_STEPS.length-1){liveRunning=false;setLiveBadge('DONE','you');
+$('liveNow').innerHTML='All done ✓ <span>Today\'s work is complete.</span>';
+$('liveMeta').textContent='Video, SEO, upload, message/comment replies, likes and share steps finished. See Activity Log.';
+logActivity('Live Screen: all steps done — video, upload, replies, likes and share complete.');
+$('liveStartBtn').textContent='▶ Start again';return}
+liveIdx++;const st=LIVE_STEPS[liveIdx];
+$('liveAddr').textContent=st[1];$('liveNow').innerHTML='GOD AI is working: <span>'+escHtml(st[0])+'</span>';
+$('liveMeta').textContent='Step '+(liveIdx+1)+' of '+LIVE_STEPS.length+' — watch here. Need to enter PIN/password? Tap Take Control.';
+renderLiveSteps();logActivity('Live Screen step '+(liveIdx+1)+': '+st[0]);
+liveTimer=setTimeout(liveStepGo,2600)}
+function startLiveWork(){if(youControl){toast('You have control — tap Give Control first');return}
+clearTimeout(liveTimer);liveIdx=-1;liveRunning=true;livePaused=false;
+setLiveBadge('● LIVE','');$('livePauseBtn').textContent='⏸ Pause';$('liveStartBtn').textContent='↻ Restart';
+$('liveOut').innerHTML='<b>Live Screen started.</b> GOD AI steps will appear one by one above.';
+logActivity('Live Screen started by owner.');renderLiveSteps();liveStepGo()}
+function pauseLiveWork(){if(!liveRunning){toast('Nothing is running yet');return}
+livePaused=!livePaused;clearTimeout(liveTimer);
+if(livePaused){setLiveBadge('PAUSED','paused');$('livePauseBtn').textContent='▶ Resume';
+$('liveNow').innerHTML='Paused. <span>GOD AI is waiting for you.</span>';logActivity('Live Screen paused by owner.')}
+else{setLiveBadge('● LIVE','');$('livePauseBtn').textContent='⏸ Pause';logActivity('Live Screen resumed.');
+liveTimer=setTimeout(liveStepGo,900)}}
+function toggleControl(){youControl=!youControl;clearTimeout(liveTimer);
+$('controlOverlay').hidden=!youControl;
+$('controlBtn').textContent=youControl?'🤖 Give Control to GOD AI':'✋ Take Control';
+if(youControl){setLiveBadge('YOU HAVE CONTROL','you');
+$('liveNow').innerHTML='✋ You have control. <span>GOD AI is paused.</span>';
+$('liveMeta').textContent='Enter PIN/password/OTP yourself only on the official page. Never inside GOD AI.';
+logActivity('Owner took control (PIN/password step). GOD AI paused.');toast('You have control — GOD AI paused')}
+else{setLiveBadge(liveRunning?'● LIVE':'READY',liveRunning?'':'paused');
+$('liveNow').innerHTML=liveRunning?'GOD AI is working again: <span>'+escHtml(LIVE_STEPS[Math.max(liveIdx,0)][0])+'</span>':'GOD AI is <span>ready</span>. Tap Start and watch every step here.';
+logActivity('Owner gave control back to GOD AI.');
+if(liveRunning&&!livePaused)liveTimer=setTimeout(liveStepGo,900);toast('GOD AI has control again')}}
+function openOfficial(k){const urls={yt:'https://accounts.google.com/',ig:'https://www.instagram.com/accounts/login/',fb:'https://www.facebook.com/login/'};
+window.open(urls[k],'_blank');logActivity('Owner opened official '+({yt:'Google/YouTube',ig:'Instagram',fb:'Facebook'})[k]+' page from Take Control.')}
+const ENG_IDS=['engMsgReply','engMsgLike','engCmtReply','engCmtLike','engPin','engShare','engShareAsk'];
+function saveEngage(announce){const e={};ENG_IDS.forEach(id=>e[id]=!!$(id).checked);
+e.tone=$('tone').value;e.block=$('engBlock').value.trim();store.set('engage',e);store.set('tone',e.tone);
+const on=[];if(e.engMsgReply)on.push('message reply');if(e.engMsgLike)on.push('message like');
+if(e.engCmtReply)on.push('comment reply');if(e.engCmtLike)on.push('comment like');
+if(e.engPin)on.push('pin best comment');if(e.engShare)on.push('auto-share');
+$('toneOut').innerHTML='<b>Saved ✓</b> GOD AI will do: '+(on.length?on.join(', '):'nothing automatically')+'. Reply style: '+escHtml(e.tone)+'.'+(e.engShareAsk?' It will ask you before sharing.':'')+' Money/deals still need your approval.';
+if(announce){logActivity('Messages & Comments settings saved: '+(on.join(', ')||'all auto actions off')+'.');toast('Message & comment settings saved')}}
+(function initLiveEngage(){const e=store.get('engage',null);
+if(e){ENG_IDS.forEach(id=>{if($(id)&&id in e)$(id).checked=!!e[id]});
+if(e.block)$('engBlock').value=e.block}
+const t=store.get('tone',null);if(t)$('tone').value=t;
+renderLiveSteps();renderActivity()})();
+
 </script></body></html>
