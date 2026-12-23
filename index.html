@@ -349,13 +349,16 @@ html{scroll-behavior:auto}
 <div class="connect grok"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M4 4l16 16M20 4L4 20"/></svg></div>
 <h3>Grok (xAI)</h3><p>xAI's Grok. Helps with scripts, trending ideas and image ideas. Some video generation may be possible depending on your xAI plan and API availability — not guaranteed.</p><div class="status" id="st-grok">Not connected</div>
 <button onclick="connectAI('Grok (xAI)','grok')">Connect Grok</button></div>
+<div class="connect"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1" fill="#fff"/><circle cx="15" cy="10" r="1" fill="#fff"/><path d="M8 15c1 1.4 2.4 2 4 2s3-.6 4-2"/></svg></div>
+<h3>HuggingFace</h3><p>Optional AI for scripts. Honest note: HuggingFace inference is <b>not free without a token</b> — it needs your HF token and credits/PRO on your own account. Without credits GOD AI safely uses its built-in writer.</p><div class="status" id="st-huggingface">Not connected</div>
+<button onclick="connectAI('HuggingFace','huggingface')">Connect HuggingFace</button></div>
 </div>
 
 <h3 style="margin-top:22px">How to connect AI — 4 simple steps</h3>
 <div class="steps">
 <div class="step"><div class="shot"><div class="num">1</div><div class="mock g"></div><div class="mock"></div><b>Tap Connect AI</b></div><b>1. Tap Connect</b><p class="muted">Tap Connect Gemini, Connect Claude, Connect OpenAI, or Connect Grok above.</p></div>
 <div class="step"><div class="shot"><img src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=500&q=80&auto=format&fit=crop" style="width:100%;height:100%;object-fit:cover;border-radius:8px" alt="Create API key page"></div><b>2. Create your API key</b><p class="muted">The official AI page opens. Sign in there and tap “Create API key”. Gemini: Google AI Studio. Claude: Anthropic Console. OpenAI: OpenAI Platform. Grok: xAI Console.</p></div>
-<div class="step"><div class="shot"><div class="num">3</div><div class="mock"></div><div class="mock g"></div><b>Paste key here</b></div><b>3. Paste the key in GOD AI</b><p class="muted">Come back and paste the key in the box that opens. It is saved only on this device.</p></div>
+<div class="step"><div class="shot"><div class="num">3</div><div class="mock"></div><div class="mock g"></div><b>Paste key here</b></div><b>3. Paste the key in GOD AI</b><p class="muted">Come back and paste the key in the box that opens. It is saved encrypted on the GOD AI server so your daily video can use it.</p></div>
 <div class="step"><div class="shot"><img src="https://images.unsplash.com/photo-1611926653458-09294b3142bf?w=500&q=80&auto=format&fit=crop" style="width:100%;height:100%;object-fit:cover;border-radius:8px" alt="AI connected"></div><b>4. Done — AI connected</b><p class="muted">Status shows “Connected”. Now GOD AI can write and plan your videos.</p></div>
 </div>
 
@@ -371,7 +374,7 @@ html{scroll-behavior:auto}
 
 
 <h2 id="connect-stock">Step 1C — Free Stock Photo / Video / Sound (real, non-copyright source)</h2>
-<p class="muted">Connect <b>Pexels</b> and/or <b>Pixabay</b> once. Then GOD AI can search and use <b>real free-license photos and video clips</b> in your videos, and find <b>free sound/music</b> in the Source Browser below — real people, nature, city, food, animals and more — instead of only animation. An account is free. Without an API key you can still download clips manually from their websites, but the API key lets GOD AI find clips automatically.</p>
+<p class="muted"><b>No key? No problem:</b> GOD AI automatically uses free <b>Wikimedia Commons</b> and <b>Openverse</b> photos/videos — no API key needed. Connect <b>Pexels</b> and/or <b>Pixabay</b> once for even more real clips. Then GOD AI can search and use <b>real free-license photos and video clips</b> in your videos, and find <b>free sound/music</b> in the Source Browser below — real people, nature, city, food, animals and more — instead of only animation. An account is free. Without an API key you can still download clips manually from their websites, but the API key lets GOD AI find clips automatically.</p>
 <div class="grid">
 <div class="connect pexels"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z" fill="#fff" stroke="none"/></svg></div>
 <h3>Pexels — Free Videos</h3><p>Real free stock videos and photos. Create a free account, get your API key, paste it here.</p><div class="status" id="st-pexels">Not connected</div>
@@ -381,7 +384,7 @@ html{scroll-behavior:auto}
 <button onclick="connectAI('Pixabay (Free Stock Video)','pixabay')">Connect Pixabay</button></div>
 </div>
 <p><button class="gold" onclick="show('source');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">🌐 Open Source Browser — photo / video / sound dhundho</button></p>
-<div class="note"><b>Non-copyright / free-license note:</b> Pexels and Pixabay clips are generally free to use and edit in your videos, and attribution is not usually required. They are free-license clips, not always public domain — so GOD AI keeps the clip source link with your job as licence proof. Always check the clip page licence before commercial use; do not sell a clip unaltered as stock, and do not use a clip in a way that falsely implies a person or brand endorses your product. Your API key is saved only on this device — keep it secret, never share it in chat, video or screenshot.</div>
+<div class="note"><b>Non-copyright / free-license note:</b> Pexels and Pixabay clips are generally free to use and edit in your videos, and attribution is not usually required. They are free-license clips, not always public domain — so GOD AI keeps the clip source link with your job as licence proof. Always check the clip page licence before commercial use; do not sell a clip unaltered as stock, and do not use a clip in a way that falsely implies a person or brand endorses your product. Your API key is saved encrypted on the GOD AI server — keep it secret, never share it in chat, video or screenshot.</div>
 
 <h2>How connecting works</h2><p class="muted">Four simple steps. No password is typed on this website.</p>
 <div class="steps">
@@ -855,7 +858,7 @@ html{scroll-behavior:auto}
 <div class="modal" id="aiModal"><div class="sheet"><h3 id="aiTitle">Connect AI</h3><div id="aiBody" class="muted"></div>
 <p><button class="pill" style="width:100%" id="aiOpenBtn">Open official API key page</button></p>
 <label>Paste your API key</label><input id="aiKey" type="password" placeholder="Paste API key here — keep it secret" autocomplete="off">
-<p class="small">Saved only on this device. Never share this key with anyone or send it in chat.</p>
+<p class="small">Saved encrypted on the GOD AI server (needs your email above). Never share this key with anyone or send it in chat.</p>
 <p><button class="gold" style="width:100%" onclick="saveAIKey()">Save and connect</button></p>
 <button class="pill" style="width:100%" onclick="removeAIKey()">Remove saved key</button>
 <p></p><button class="pill" style="width:100%" onclick="closeModal('aiModal')">Cancel</button></div></div>
@@ -864,6 +867,19 @@ html{scroll-behavior:auto}
 <script>
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('godai_'+k))??d}catch(e){return d}},set(k,v){localStorage.setItem('godai_'+k,JSON.stringify(v))}};
+/* Send a provider API key to the GOD AI server (encrypted there) so the
+   daily server job can actually use it — device-only saving was the bug.
+   Needs the user's email; without it we say so honestly. */
+var GOD_SERVER_URL='https://god-ai-server.onrender.com';
+function godUserEmail(){var el=document.getElementById('godEmail');var e=(el?el.value.trim():'')||store.get('godEmail','')||((store.get('user',{})||{}).email||'');return e}
+function sendKeyToServer(provider,apiKey,extra){
+var email=godUserEmail();
+if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){toast('Pehle apna email likho (ACTIVATE GOD wala), fir key connect karo');return Promise.resolve(false)}
+var body=Object.assign({email:email,provider:provider,apiKey:apiKey},extra||{});
+return fetch(GOD_SERVER_URL+'/api/connect-key',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+.then(function(r){return r.json().then(function(d){return{status:r.status,data:d}})})
+.then(function(r){if(r.status===200&&r.data.connected)return true;toast((r.data&&r.data.message)||'Server par key save nahi huwi, dobara try karo');return false})
+.catch(function(){toast('Server jag raha hai — 1 minute baad fir Connect dabao');return false})}
 
 const LANGUAGES=[
 {code:'hi',name:'Hindi',native:'हिन्दी',locale:'hi-IN',sample:'नमस्ते दोस्तों! आज की वीडियो में आपका स्वागत है।'},
@@ -1097,18 +1113,21 @@ claude:{url:'https://console.anthropic.com/settings/keys',where:'Anthropic Conso
 openai:{url:'https://platform.openai.com/api-keys',where:'OpenAI Platform',steps:'Sign in, open API Keys, tap “Create new secret key”, then copy the key.'},
 grok:{url:'https://console.x.ai/',where:'xAI Console',steps:'Sign in, open API Keys, create a new API key, then copy the key.',note:'Grok helps with scripts and image ideas. Video generation depends on your xAI plan and API availability and is not guaranteed — if it cannot make the video, Video Fallback makes a code-animated video so the daily post never stops.'},
 pexels:{url:'https://www.pexels.com/api/new/',where:'Pexels API page',steps:'Create a free Pexels account / sign in, open the API page, request your API key, then copy the key.',note:'Pexels clips are free-license real videos. GOD AI will search them in Make Video and save the clip source link with your job as licence proof.'},
-pixabay:{url:'https://pixabay.com/api/docs/',where:'Pixabay API page',steps:'Create a free Pixabay account / sign in, open the API docs page — your API key is shown there after login — then copy the key.',note:'Pixabay clips are free-license real videos. GOD AI will search them in Make Video and save the clip source link with your job as licence proof.'}};
+pixabay:{url:'https://pixabay.com/api/docs/',where:'Pixabay API page',steps:'Create a free Pixabay account / sign in, open the API docs page — your API key is shown there after login — then copy the key.',note:'Pixabay clips are free-license real videos. GOD AI will search them in Make Video and save the clip source link with your job as licence proof.'},
+huggingface:{url:'https://huggingface.co/settings/tokens',where:'HuggingFace tokens page',steps:'Create a free HuggingFace account / sign in, open Settings → Access Tokens, create a fine-grained token with “Make calls to Inference Providers”, then copy it.',note:'Honest note: HuggingFace inference needs credits or PRO on your own account — free accounts get no inference credits, and there is no no-key option. If credits finish, GOD AI uses its built-in writer and your daily post still goes out.'}};
 let pendingAI=null;
 function connectAI(name,key){pendingAI={name,key};$('aiTitle').textContent='Connect '+name;
 $('aiBody').innerHTML='<p><b>Step 1:</b> Tap the button below. The official '+aiInfo[key].where+' page opens.</p><p><b>Step 2:</b> '+aiInfo[key].steps+'</p><p><b>Step 3:</b> Come back here and paste the key below.</p>'+(aiInfo[key].note?'<p>'+aiInfo[key].note+'</p>':'')+'<p><b>Keep it secret</b> — never share your API key with anyone.</p>';
 $('aiOpenBtn').textContent='Open official '+aiInfo[key].where+' page';$('aiKey').value='';openModal('aiModal')}
 $('aiOpenBtn').onclick=()=>{if(pendingAI)window.open(aiInfo[pendingAI.key].url,'_blank')};
 function saveAIKey(){if(!pendingAI)return;const v=$('aiKey').value.trim();if(v.length<10){toast('Please paste a valid API key');return}
-store.set('ai_'+pendingAI.key,v);$('st-'+pendingAI.key).textContent='Connected \u2713';$('aiKey').value='';
-closeModal('aiModal');toast(pendingAI.name+' connected')}
+const name=pendingAI.name,key=pendingAI.key;toast('Server par save ho raha hai…');
+sendKeyToServer(key,v).then(function(ok){if(!ok)return;
+store.set('ai_'+key,'connected');$('st-'+key).textContent='Connected \u2713 (server)';$('aiKey').value='';
+closeModal('aiModal');toast(name+' connected — server par encrypted save ho gaya')})}
 function removeAIKey(){if(!pendingAI)return;localStorage.removeItem('godai_ai_'+pendingAI.key);
 $('st-'+pendingAI.key).textContent='Not connected';closeModal('aiModal');toast(pendingAI.name+' key removed')}
-['gemini','claude','openai','grok','pexels','pixabay'].forEach(k=>{if(store.get('ai_'+k,''))$('st-'+k).textContent='Connected \u2713'});
+['gemini','claude','openai','grok','pexels','pixabay','huggingface'].forEach(k=>{if(store.get('ai_'+k,''))$('st-'+k).textContent='Connected \u2713'});
 
 
 /* Source Browser — inbuilt free photo/video/sound finder */
@@ -1289,10 +1308,13 @@ saveVoice(false);speechSynthesis.speak(u)}
 function stopVoice(){if('speechSynthesis' in window)speechSynthesis.cancel();$('voiceOut').textContent='Stopped.'}
 function savePremiumVoice(which){const input=$(which==='eleven'?'elevenKey':'googleTtsKey');
 const v=input.value.trim();if(v.length<10){toast('Please paste a valid API key');return}
-store.set('voice_'+which,v);input.value='';
-if(which==='eleven'&&$('elevenVoice'))store.set('elevenVoiceId',$('elevenVoice').value.trim());
-$('st-'+which).textContent=(which==='eleven'?'ElevenLabs':'Google TTS')+': Connected \u2713';
-toast((which==='eleven'?'ElevenLabs':'Google TTS')+' connected for premium voiceover')}
+const voiceId=(which==='eleven'&&$('elevenVoice'))?$('elevenVoice').value.trim():'';
+toast('Server par save ho raha hai…');
+sendKeyToServer(which==='eleven'?'elevenlabs':'googletts',v,voiceId?{voiceId:voiceId}:null).then(function(ok){if(!ok)return;
+store.set('voice_'+which,'connected');input.value='';
+if(voiceId)store.set('elevenVoiceId',voiceId);
+$('st-'+which).textContent=(which==='eleven'?'ElevenLabs':'Google TTS')+': Connected \u2713 (server)';
+toast((which==='eleven'?'ElevenLabs':'Google TTS')+' connected — ab server voiceover me use karega')})}
 (function initVoice(){populateLanguageControls();setLanguage(selectedLanguage().code,false);
 const v=store.get('voice',null);
 if(v){rebuildVoicePresets(v.gender||(/M$/.test(v.preset||'')?'male':'female'));
@@ -1745,7 +1767,7 @@ window.testNotification=testNotification;window.requestNotifPermission=requestNo
 var godWorkTimer=null,godWorkIdx=0;
 var GOD_WORK_LINES=['AI IS WORKING — aaj ka video plan bana raha hai…','AI IS WORKING — comments aur messages dekh raha hai…','AI IS WORKING — title, hashtags aur description likh raha hai…','AI IS WORKING — upload time ka intezaar kar raha hai…','AI IS WORKING — monetization aur earning par nazar rakh raha hai…'];
 function godEmail(){var el=$('godEmail');var e=(el?el.value.trim():'')||store.get('godEmail','')||((store.get('user',{})||{}).email||'');return e}
-function godConnections(){return{youtube:!!store.get('conn_yt',false),instagram:!!store.get('conn_ig',false),facebook:!!store.get('conn_fb',false),gmail:!!store.get('conn_gmail',false),ai:['gemini','claude','openai','grok'].some(function(k){return !!store.get('ai_'+k,'')}),elevenlabs:!!store.get('voice_eleven',''),stock:!!(store.get('ai_pexels','')||store.get('ai_pixabay',''))}}
+function godConnections(){return{youtube:!!store.get('conn_yt',false),instagram:!!store.get('conn_ig',false),facebook:!!store.get('conn_fb',false),gmail:!!store.get('conn_gmail',false),ai:['gemini','claude','openai','grok','huggingface'].some(function(k){return !!store.get('ai_'+k,'')}),elevenlabs:!!store.get('voice_eleven',''),stock:!!(store.get('ai_pexels','')||store.get('ai_pixabay',''))}}
 function godChecks(){var c=godConnections();var anySocial=c.youtube||c.instagram||c.facebook;return[
 {label:'Email likha hai',ok:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(godEmail()),fix:'Email likho',go:"document.getElementById('godEmail').focus()"},
 {label:'Kam se kam EK account connect (YouTube / Instagram / Facebook)',ok:anySocial,fix:'Connect',go:"document.getElementById('connect').scrollIntoView({behavior:'smooth'})"},
