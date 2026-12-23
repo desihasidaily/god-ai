@@ -66,6 +66,14 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 .slider:before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
 .switch input:checked + .slider{background:#10a37f}
 .switch input:checked + .slider:before{transform:translateX(24px)}
+.autoCard{border-color:#f2c14e;background:linear-gradient(135deg,#1d170b,#15120c)}
+.planGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
+.planDay{background:#0f0d09;border:1px solid #3a3019;border-radius:16px;padding:14px;line-height:1.55}
+.planDay.today{border-color:#f2c14e}.planDay b{color:#f2c14e}
+.timeRow{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #2c2516;padding:7px 0;font-size:14px}
+.promptChips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.promptChips button{border:1px solid #4a3d1e;background:#17130b;color:#e8ddc6;border-radius:99px;padding:8px 12px;font-weight:700}
+.bigToggle{display:flex;align-items:center;gap:14px;background:#0f0d09;border:1px solid #f2c14e;border-radius:16px;padding:16px;margin-top:14px}
 .langCard{border-color:#6b571f;background:linear-gradient(135deg,#1d170b,#15120c)}
 .langChips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .langChip{border:1px solid #4a3d1e;background:#17130b;color:#e8ddc6;border-radius:99px;padding:8px 13px;font-weight:800}
@@ -175,6 +183,7 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 <h2>Step 2 — What should GOD AI do?</h2>
 <div class="tabs" id="tabs">
 <button class="tab on" data-v="make" onclick="show('make')">Make Video</button>
+<button class="tab" data-v="autopilot" onclick="show('autopilot')">Autopilot</button>
 <button class="tab" data-v="seo" onclick="show('seo')">SEO Auto Writer</button>
 <button class="tab" data-v="voice" onclick="show('voice')">Voiceover</button>
 <button class="tab" data-v="edit" onclick="show('edit')">Edit Video</button>
@@ -194,11 +203,44 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 <label for="lang">Language (automatic for script, voice, title &amp; captions)</label><select id="lang" onchange="setLanguage(this.value,true)"></select><p class="small" id="makeLangNote"></p>
 <label>Length: <span id="lenOut">1</span> minute(s)</label><input type="range" id="len" min="1" max="15" value="1" oninput="lenOut.textContent=this.value">
 <label>Post to</label><select id="dest"><option>YouTube + Instagram + Facebook</option><option>YouTube only</option><option>Instagram only</option><option>Facebook only</option></select>
-<p><button class="gold" onclick="makeVideo()">Make my video</button> <button class="pill" onclick="openSeoWriter()">SEO Auto Writer</button></p><p class="small">For every video, GOD AI automatically writes separate YouTube, Instagram and Facebook title, description/caption, hashtags, tags, keywords, category, pinned comment and thumbnail text in your selected language — and saves them with the job.</p><div id="makeOut" class="muted"></div></div>
+<p><button class="gold" onclick="makeVideo()">Make my video</button> <button class="pill" onclick="openSeoWriter()">SEO Auto Writer</button> <button class="pill" onclick="show('autopilot')">Autopilot</button></p><p class="small">For every video, GOD AI automatically writes separate YouTube, Instagram and Facebook title, description/caption, hashtags, tags, keywords, category, pinned comment and thumbnail text in your selected language — and saves them with the job.</p><div id="makeOut" class="muted"></div></div>
 <div class="card"><h3>How GOD AI makes it</h3><p class="muted">Script → free stock clips and animation → your chosen voiceover → captions → music from free sources → thumbnail → title, description and hashtags for each platform → scheduled upload.</p>
 <div class="ad"><b>ADVERTISEMENT</b><p class="muted">One short ad before video making starts.</p></div></div>
 </div></section>
 
+
+
+<section class="view" id="v-autopilot"><div class="grid">
+<div class="card autoCard"><span class="badge">AI DOES EVERYTHING</span>
+<h3 style="margin-top:10px">Autopilot — GOD AI decides everything</h3>
+<p class="muted">Turn Autopilot ON once. GOD AI itself decides <b>what topic</b> to make, <b>when to make the video</b>, and the <b>best upload time for YouTube, Instagram and Facebook</b> in your selected language. It writes the script, voiceover, title, description, hashtags and captions, then posts daily to your connected accounts. You do nothing.</p>
+<div class="bigToggle"><label class="switch"><input type="checkbox" id="autopilotToggle" onchange="toggleAutopilot()"><span class="slider"></span></label>
+<div><b id="autopilotState">Autopilot OFF</b><div class="small" id="autopilotNext">Turn it ON and GOD AI will make your daily plan.</div></div></div>
+<label>Your channel topic / niche</label><input id="autoNiche" placeholder="Example: Hindi comedy, moral story, devotional, cooking">
+<label>Videos per day</label><select id="autoPerDay"><option value="1">1 video daily</option><option value="2">2 videos daily</option><option value="3">3 videos daily</option></select>
+<label>Post to</label><select id="autoDest"><option>YouTube + Instagram + Facebook</option><option>YouTube only</option><option>Instagram only</option><option>Facebook only</option></select>
+<p><button class="gold" onclick="saveAutopilot(true)">Save &amp; make my 7-day plan</button> <button class="pill" onclick="queueAutopilotToday()">Add today to video queue</button></p>
+<div id="autoOut" class="muted"></div>
+<p class="small">Best times are chosen for your language audience and platform. GOD AI keeps learning from your video results and can change the time/topic. Uploads need your connected accounts; views and income are not guaranteed. Money, deals and deleting videos always need your approval.</p>
+</div>
+
+<div class="card"><h3>Prompt Box — your special request</h3>
+<p class="muted">Any special wish? Write it here in simple words, Hindi, Hinglish or English. GOD AI saves it in Memory and applies it to every video job and every Autopilot plan.</p>
+<label>Write your special request</label><textarea id="specialPrompt" style="min-height:120px" placeholder="Example: Sirf funny family comedy banao, mummy-papa character rakho, video 40 second se zyada na ho, end me sawal puchho"></textarea>
+<div class="promptChips">
+<button onclick="fillPrompt('Keep every video under 40 seconds with a strong hook in the first 2 seconds')">Short + strong hook</button>
+<button onclick="fillPrompt('Family friendly only. No politics, no religion fight, no bad words')">Family friendly</button>
+<button onclick="fillPrompt('End every video with a question so people comment')">End with question</button>
+<button onclick="fillPrompt('Use big captions and simple words so everyone understands')">Big captions, simple words</button>
+</div>
+<p><button class="gold" onclick="saveSpecialPrompt()">Save special request</button> <button class="pill" onclick="clearSpecialPrompt()">Clear</button></p>
+<div id="promptOut" class="muted"></div>
+</div>
+</div>
+<div class="card" style="margin-top:14px"><h3>Your 7-day Autopilot plan</h3>
+<p class="muted" id="planNote">GOD AI decides the topic, making time and upload time for each day.</p>
+<div class="planGrid" id="planGrid"></div></div>
+</section>
 
 <section class="view" id="v-seo"><div class="card">
 <h3>SEO Auto Writer — title, description, hashtags &amp; more</h3>
@@ -419,6 +461,7 @@ const script=$('voiceScript');
 if(script&&(!script.value.trim()||script.value.trim()===oldSample.trim()))script.value=l.sample;
 if(typeof loadVoices==='function')loadVoices();
 if(typeof saveVoice==='function'&&$('voicePreset'))saveVoice(false);
+if(typeof renderAutopilot==='function')renderAutopilot();
 if(announce)toast(l.name+' selected — script, voice, title and captions automatic')}
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),3400)}
 function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.remove('on'));$('v-'+v).classList.add('on');
@@ -532,10 +575,10 @@ function openSeoWriter(){if($('topic').value.trim()&&!$('seoTopic').value.trim()
 
 function makeVideo(){const t=$('topic').value.trim();if(!t){toast('Please write a topic first');return}
 const L=selectedLanguage();const seo=generateSeoData(t,{category:$('seoCategory')?$('seoCategory').value:'',audience:$('seoAudience')?$('seoAudience').value:'',type:$('vtype').value});
-const job={type:$('vtype').value,topic:t,lang:L.name,langCode:L.code,locale:L.locale,scriptLang:L.name,voiceLang:L.name,titleLang:L.name,captionLang:L.name,len:$('len').value,dest:$('dest').value,fallback:store.get('videoFallback',true),ai:['gemini','claude','openai','grok'].filter(k=>store.get('ai_'+k,'')),voice:store.get('voice',null),seo:seo,at:new Date().toISOString()};
+const job={type:$('vtype').value,topic:t,lang:L.name,langCode:L.code,locale:L.locale,scriptLang:L.name,voiceLang:L.name,titleLang:L.name,captionLang:L.name,len:$('len').value,dest:$('dest').value,fallback:store.get('videoFallback',true),ai:['gemini','claude','openai','grok'].filter(k=>store.get('ai_'+k,'')),voice:store.get('voice',null),seo:seo,specialPrompt:store.get('specialPrompt',''),autopilot:!!(store.get('autopilot',{})||{}).on,at:new Date().toISOString()};
 const q=store.get('queue',[]);q.push(job);store.set('queue',q);store.set('seoLatest',seo);
 if($('seoTopic'))$('seoTopic').value=t;renderSeo(seo);
-$('makeOut').innerHTML='<b>Added to queue ✓</b><br>'+job.type+' · '+job.len+' min · '+job.lang+'<br>Topic: '+t+'<br>Post to: '+job.dest+'<br>Voiceover: '+voiceSummary()+'<br><span class="small">SEO Auto Writer saved with this job: separate YouTube / Instagram / Facebook title, description, hashtags, tags, keywords, category ('+job.seo.category+'), pinned comment and thumbnail text in '+job.lang+'. Open the SEO Auto Writer tab to copy any part. GOD AI will automatically write the script, voiceover and captions in '+job.lang+', then upload to your connected accounts.'+(job.fallback?'<br>Video Fallback ON: if AI video fails, a code-animated video is made automatically so the daily post never stops.':'')+(job.ai.length?'':'<br>Tip: connect Gemini, Claude, OpenAI or Grok above for better scripts.')+'</span>';
+$('makeOut').innerHTML='<b>Added to queue ✓</b><br>'+job.type+' · '+job.len+' min · '+job.lang+'<br>Topic: '+t+'<br>Post to: '+job.dest+'<br>Voiceover: '+voiceSummary()+'<br><span class="small">SEO Auto Writer saved with this job: separate YouTube / Instagram / Facebook title, description, hashtags, tags, keywords, category ('+job.seo.category+'), pinned comment and thumbnail text in '+job.lang+'. Open the SEO Auto Writer tab to copy any part.'+(job.specialPrompt?'<br>Your special request applied: '+escHtml(job.specialPrompt):'')+' GOD AI will automatically write the script, voiceover and captions in '+job.lang+', then upload to your connected accounts.'+(job.fallback?'<br>Video Fallback ON: if AI video fails, a code-animated video is made automatically so the daily post never stops.':'')+(job.ai.length?'':'<br>Tip: connect Gemini, Claude, OpenAI or Grok above for better scripts.')+'</span>';
 toast('Video job added to queue')}
 function queueJob(kind,fileEl,note){const f=fileEl.files[0];if(!f){toast('Please choose a video file first');return}
 $('editOut').innerHTML='<b>'+kind+' job added ✓</b><br>File: '+f.name+'<br>'+(note||'Standard edit: captions, hook text, clean cuts.');
@@ -688,6 +731,90 @@ toast('Gmail settings saved')}
 if(s){if($('gmailAutoDraft'))$('gmailAutoDraft').checked=!!s.autoDraft;if($('gmailAutoReply'))$('gmailAutoReply').checked=!!s.autoReply;if($('supportEmail'))$('supportEmail').value=s.supportEmail||''}
 const ev=store.get('elevenVoiceId','');if(ev&&$('elevenVoice'))$('elevenVoice').value=ev;
 renderCases();const _seo=store.get('seoLatest',null);if(_seo&&_seo.platforms){if($('seoTopic'))$('seoTopic').value=_seo.topic||'';renderSeo(_seo)}})();
+
+/* Autopilot + Prompt Box */
+const AUTO_TIMES={
+hi:{yt:'19:00',ig:'20:00',fb:'19:30',note:'Hindi audience evening prime time'},
+en:{yt:'18:00',ig:'19:00',fb:'18:30',note:'English audience evening time'},
+as:{yt:'19:00',ig:'19:30',fb:'19:00',note:'Assamese audience evening time'},
+bn:{yt:'19:30',ig:'20:00',fb:'19:30',note:'Bengali audience evening time'},
+ta:{yt:'19:00',ig:'20:00',fb:'19:00',note:'Tamil audience evening time'},
+te:{yt:'19:00',ig:'20:00',fb:'19:30',note:'Telugu audience evening time'},
+mr:{yt:'19:00',ig:'20:00',fb:'19:00',note:'Marathi audience evening time'},
+gu:{yt:'20:00',ig:'20:30',fb:'20:00',note:'Gujarati audience night time'},
+pa:{yt:'19:30',ig:'20:00',fb:'19:30',note:'Punjabi audience evening time'},
+ml:{yt:'19:30',ig:'20:00',fb:'19:30',note:'Malayalam audience evening time'},
+kn:{yt:'19:00',ig:'20:00',fb:'19:00',note:'Kannada audience evening time'},
+or:{yt:'19:00',ig:'19:30',fb:'19:00',note:'Odia audience evening time'},
+ur:{yt:'20:00',ig:'20:30',fb:'20:00',note:'Urdu audience night time'}};
+const AUTO_ANGLES=['funny / emotional hook story','surprise ending','common daily-life problem and solution','question everyone asks','mistake everyone makes','heart-touching moment','challenge / guess the answer'];
+function autoTimes(){return AUTO_TIMES[selectedLanguage().code]||{yt:'18:00',ig:'19:00',fb:'18:30',note:selectedLanguage().name+' audience evening time'}}
+function minusHours(hhmm,h){const p=hhmm.split(':').map(Number);let m=p[0]*60+p[1]-h*60;if(m<0)m+=1440;
+return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+function autopilotSettings(){return store.get('autopilot',{on:false,niche:'',perDay:1,dest:'YouTube + Instagram + Facebook'})}
+function buildAutopilotPlan(){const a=autopilotSettings(),L=selectedLanguage(),t=autoTimes();
+const niche=(a.niche||'').trim()||(store.get('schedule',{})||{}).topic||$('topic').value.trim()||'daily interesting video';
+const perDay=Math.min(3,Math.max(1,Number(a.perDay)||1)),plan=[];
+for(let d=0;d<7;d++){const date=new Date();date.setDate(date.getDate()+d);
+const videos=[];
+for(let v=0;v<perDay;v++){const angle=AUTO_ANGLES[(d*perDay+v)%AUTO_ANGLES.length];
+const upload=v===0?t.yt:(v===1?'12:30':'21:00');
+videos.push({topic:niche+' — '+angle,angle:angle,makeAt:minusHours(upload,2),
+youtube:v===0?t.yt:upload,instagram:v===0?t.ig:minusHours(upload,0)==='12:30'?'13:00':'21:30',
+facebook:v===0?t.fb:upload})}
+plan.push({date:date.toISOString().slice(0,10),
+day:date.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'}),
+language:L.name,note:t.note,videos:videos})}
+return plan}
+function renderAutopilot(){const grid=$('planGrid');if(!grid)return;
+const a=autopilotSettings(),plan=buildAutopilotPlan();store.set('autopilotPlan',plan);
+if($('autopilotToggle'))$('autopilotToggle').checked=!!a.on;
+if($('autoNiche')&&document.activeElement!==$('autoNiche'))$('autoNiche').value=a.niche||'';
+if($('autoPerDay'))$('autoPerDay').value=String(a.perDay||1);
+if($('autoDest'))$('autoDest').value=a.dest||'YouTube + Instagram + Facebook';
+const today=plan[0],first=today.videos[0];
+if($('autopilotState'))$('autopilotState').textContent=a.on?'Autopilot ON — GOD AI is working for you':'Autopilot OFF';
+if($('autopilotNext'))$('autopilotNext').textContent=a.on?
+('Next: make video today at '+first.makeAt+', upload YouTube '+first.youtube+' · Instagram '+first.instagram+' · Facebook '+first.facebook+' ('+today.language+').'):
+'Turn it ON and GOD AI will make your daily plan.';
+if($('planNote'))$('planNote').textContent='Language: '+today.language+' · '+today.note+'. GOD AI decides topic, making time and upload time. '+(store.get('specialPrompt','')?'Your special request is applied to every video.':'Add a special request in the Prompt Box if you want.');
+grid.innerHTML=plan.map((d,i)=>'<div class="planDay'+(i===0?' today':'')+'"><b>'+escHtml(d.day)+(i===0?' · TODAY':'')+'</b>'+
+d.videos.map(v=>'<div style="margin-top:10px"><div>'+escHtml(v.topic)+'</div>'+
+'<div class="timeRow"><span>Make video</span><b>'+v.makeAt+'</b></div>'+
+'<div class="timeRow"><span>YouTube upload</span><b>'+v.youtube+'</b></div>'+
+'<div class="timeRow"><span>Instagram upload</span><b>'+v.instagram+'</b></div>'+
+'<div class="timeRow"><span>Facebook upload</span><b>'+v.facebook+'</b></div></div>').join('')+'</div>').join('')}
+function saveAutopilot(announce){const a={on:$('autopilotToggle').checked,niche:$('autoNiche').value.trim(),
+perDay:Number($('autoPerDay').value)||1,dest:$('autoDest').value,language:selectedLanguage().name,
+specialPrompt:store.get('specialPrompt',''),savedAt:new Date().toISOString()};
+store.set('autopilot',a);renderAutopilot();
+$('autoOut').innerHTML='<b>'+(a.on?'Autopilot ON ✓':'Autopilot saved (OFF)')+'</b><br>GOD AI will decide topic, making time and best upload time daily in '+escHtml(a.language)+'.'+(a.niche?'<br>Niche: '+escHtml(a.niche):'');
+if(announce)toast(a.on?'Autopilot ON — 7-day plan ready':'Autopilot saved')}
+function toggleAutopilot(){saveAutopilot(true)}
+function queueAutopilotToday(){saveAutopilot(false);const a=autopilotSettings(),plan=buildAutopilotPlan(),L=selectedLanguage();
+const q=store.get('queue',[]);let added=0;
+plan[0].videos.forEach(v=>{const seo=generateSeoData(v.topic,{type:'Short / Reel'});
+q.push({type:'Short / Reel',topic:v.topic,lang:L.name,langCode:L.code,locale:L.locale,scriptLang:L.name,voiceLang:L.name,titleLang:L.name,captionLang:L.name,len:'1',dest:a.dest,fallback:store.get('videoFallback',true),ai:['gemini','claude','openai','grok'].filter(k=>store.get('ai_'+k,'')),voice:store.get('voice',null),seo:seo,specialPrompt:store.get('specialPrompt',''),autopilot:true,makeAt:v.makeAt,uploadTimes:{youtube:v.youtube,instagram:v.instagram,facebook:v.facebook},at:new Date().toISOString()});added++});
+store.set('queue',q);
+$('autoOut').innerHTML='<b>Today added to queue ✓</b><br>'+added+' video job(s) with topic, making time, upload times, SEO and your special request saved.';
+toast('Today Autopilot video added to queue')}
+function fillPrompt(t){$('specialPrompt').value=t;$('specialPrompt').focus()}
+function saveSpecialPrompt(){const v=$('specialPrompt').value.trim();
+if(!v){toast('Please write your special request first');return}
+store.set('specialPrompt',v);
+const m=store.get('memory',[]);const entry='Special request: '+v;
+if(!m.includes(entry)){m.push(entry);store.set('memory',m);if(typeof renderMem==='function')renderMem()}
+const a=autopilotSettings();a.specialPrompt=v;store.set('autopilot',a);
+$('promptOut').innerHTML='<b>Saved in Memory ✓</b><br>GOD AI will apply this to every video and Autopilot plan: '+escHtml(v);
+renderAutopilot();toast('Special request saved in Memory')}
+function clearSpecialPrompt(){$('specialPrompt').value='';store.set('specialPrompt','');
+$('promptOut').textContent='Special request cleared. Old Memory entry stays until you delete it in Memory tab.';
+renderAutopilot();toast('Special request cleared')}
+(function initAutopilot(){const sp=store.get('specialPrompt','');
+if(sp&&$('specialPrompt')){$('specialPrompt').value=sp;
+$('promptOut').innerHTML='<b>Your saved special request:</b> '+escHtml(sp)}
+renderAutopilot()})();
+
 function login(){const n=$('uName').value.trim(),e=$('uEmail').value.trim();if(!n||!e){toast('Please write name and email');return}
 store.set('user',{name:n,email:e});closeModal('loginModal');toast('Welcome, '+n)}
 </script></body></html>
