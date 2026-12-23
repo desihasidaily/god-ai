@@ -6,7 +6,7 @@ const queue = require('./queue');
 const oauth = require('./oauth');
 const scheduler = require('./scheduler');
 const legal = require('./legal');
-const { timingSafeEqual } = require('node:crypto');
+const { timingSafeEqual, createHmac } = require('node:crypto');
 const render = require('./render');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -81,6 +81,24 @@ async function handler(req, res) {
     if (req.method === 'GET' && path === '/api/cron/wake') {
       return send(res, 200, { ok: true, awake: true, time: new Date().toISOString(),
         cronConfigured: Boolean(config.cronSecret) });
+    }
+
+
+    // MEW LIVE: LiveKit access token (real streaming)
+    if (req.method === 'GET' && path === '/api/mew/token') {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      const key = process.env.LIVEKIT_API_KEY, secret = process.env.LIVEKIT_API_SECRET;
+      const ws = process.env.LIVEKIT_URL || 'wss://mew-live-ju9x1hc6.livekit.cloud';
+      if (!key || !secret) return send(res, 503, { error: 'livekit_not_configured' });
+      const room = (url.searchParams.get('room') || 'mew-main').slice(0, 60);
+      const name = (url.searchParams.get('name') || 'Guest').slice(0, 40);
+      const now = Math.floor(Date.now() / 1000);
+      const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+      const head = b64({ alg: 'HS256', typ: 'JWT' });
+      const payload = b64({ iss: key, sub: name + '-' + now, name, nbf: now, exp: now + 3600,
+        video: { room, roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: true } });
+      const sig = createHmac('sha256', secret).update(head + '.' + payload).digest('base64url');
+      return send(res, 200, { token: head + '.' + payload + '.' + sig, url: ws, room, name });
     }
 
     const oauthStart = path.match(/^\/api\/oauth\/(\w+)\/start$/);
