@@ -431,6 +431,7 @@ html{scroll-behavior:auto}
 <button class="tab" data-v="money" onclick="show('money')">💰 Monetization &amp; Earning</button>
 <button class="tab" data-v="seo" onclick="show('seo')">SEO Auto Writer</button>
 <button class="tab" data-v="voice" onclick="show('voice')">Voiceover</button>
+<button class="tab" data-v="photo" onclick="show('photo')">🖼️ Photo &amp; Thumbnail</button>
 <button class="tab" data-v="edit" onclick="show('edit')">Edit Video</button>
 <button class="tab" data-v="analyse" onclick="show('analyse')">Analyse Video</button>
 <button class="tab" data-v="memory" onclick="show('memory')">Memory</button>
@@ -626,6 +627,47 @@ html{scroll-behavior:auto}
 </div>
 </div></section>
 
+
+<section class="view" id="v-photo"><div class="card">
+<h3>🖼️ Photo Editing + Thumbnail Maker</h3>
+<p class="muted">Upload a photo, edit it here in your browser, add big thumbnail text, and download a PNG. Your photo stays on your device — it is not uploaded to a server.</p>
+<p><input type="file" id="phFile" accept="image/*" onchange="phLoad(event)"></p>
+<div class="grid">
+<div>
+<label>Size / crop</label><select id="phSize" onchange="phDraw()"><option value="1280x720">YouTube Thumbnail 1280×720</option><option value="1080x1920">Shorts / Reel Cover 1080×1920</option><option value="1080x1080">Square Post 1080×1080</option><option value="1080x1350">Instagram Portrait 1080×1350</option></select>
+<label>Template</label><select id="phTpl" onchange="phTemplate()"><option value="bold">Bold Yellow</option><option value="red">Red Alert</option><option value="clean">Clean White</option><option value="dark">Dark Cinema</option><option value="green">Fresh Green</option></select>
+<label>Big text</label><input id="phText" placeholder="Example: MUMMY KA 5 MINUTE!" oninput="phDraw()">
+<label>Small text</label><input id="phSub" placeholder="Example: Wait for the end" oninput="phDraw()">
+<label>Background colour</label><input type="color" id="phBg" value="#111111" oninput="phDraw()">
+<label>Text colour</label><input type="color" id="phTc" value="#ffd400" oninput="phDraw()">
+</div><div>
+<label>Brightness</label><input type="range" id="phB" min="40" max="180" value="100" oninput="phDraw()">
+<label>Contrast</label><input type="range" id="phC" min="40" max="200" value="110" oninput="phDraw()">
+<label>Saturation</label><input type="range" id="phS" min="0" max="250" value="120" oninput="phDraw()">
+<label>Zoom</label><input type="range" id="phZ" min="50" max="250" value="100" oninput="phDraw()">
+<label>Move left / right</label><input type="range" id="phX" min="-50" max="50" value="0" oninput="phDraw()">
+<label>Move up / down</label><input type="range" id="phY" min="-50" max="50" value="0" oninput="phDraw()">
+<label>Text size</label><input type="range" id="phTs" min="40" max="160" value="92" oninput="phDraw()">
+</div></div>
+<canvas id="phCanvas" width="1280" height="720" style="width:100%;height:auto;border-radius:14px;background:#111;margin-top:12px"></canvas>
+<p><button class="gold" onclick="phDownload()">⬇ Download PNG</button> <button class="pill" onclick="phRemoveBg()">Remove plain background (try)</button> <button class="pill" onclick="phReset()">Reset</button></p>
+<p class="small">Honest note: “Remove plain background” is a simple colour-key try — it works best when the background is one plain colour. Real AI background removal (free open-source <b>rembg</b> on GitHub) needs a heavy server, so it will be added later; this editor does not promise perfect cut-outs.</p>
+<div id="phOut" class="muted"></div>
+</div></section>
+<script>
+var phImg=null,phCut=null;
+function phLoad(e){var f=e.target.files&&e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var i=new Image();i.onload=function(){phImg=i;phCut=null;phDraw();document.getElementById('phOut').textContent='Photo loaded ✓ Now edit and download.'};i.src=r.result};r.readAsDataURL(f)}
+function phTemplate(){var t=document.getElementById('phTpl').value,m={bold:['#111111','#ffd400'],red:['#7f1d1d','#ffffff'],clean:['#ffffff','#111111'],dark:['#050505','#ffffff'],green:['#052e16','#bbf7d0']}[t];document.getElementById('phBg').value=m[0];document.getElementById('phTc').value=m[1];phDraw()}
+function phWrap(ctx,text,maxW){var words=text.split(/\s+/),lines=[],line='';words.forEach(function(w){var test=line?line+' '+w:w;if(ctx.measureText(test).width>maxW&&line){lines.push(line);line=w}else line=test});if(line)lines.push(line);return lines.slice(0,4)}
+function phDraw(){var c=document.getElementById('phCanvas');if(!c)return;var parts=document.getElementById('phSize').value.split('x');c.width=+parts[0];c.height=+parts[1];var x=c.getContext('2d');x.fillStyle=document.getElementById('phBg').value;x.fillRect(0,0,c.width,c.height);var img=phCut||phImg;if(img){var z=document.getElementById('phZ').value/100,scale=Math.max(c.width/img.width,c.height/img.height)*z,w=img.width*scale,h=img.height*scale,dx=(c.width-w)/2+document.getElementById('phX').value/100*c.width,dy=(c.height-h)/2+document.getElementById('phY').value/100*c.height;x.filter='brightness('+document.getElementById('phB').value+'%) contrast('+document.getElementById('phC').value+'%) saturate('+document.getElementById('phS').value+'%)';x.drawImage(img,dx,dy,w,h);x.filter='none'}
+var grad=x.createLinearGradient(0,c.height*.45,0,c.height);grad.addColorStop(0,'rgba(0,0,0,0)');grad.addColorStop(1,'rgba(0,0,0,.78)');x.fillStyle=grad;x.fillRect(0,0,c.width,c.height);
+var text=(document.getElementById('phText').value||'YOUR TITLE HERE').toUpperCase(),ts=+document.getElementById('phTs').value*(c.width/1280);x.textAlign='center';x.font='900 '+ts+'px Arial, sans-serif';var lines=phWrap(x,text,c.width*.9),startY=c.height-70-(lines.length-1)*ts*1.02-(document.getElementById('phSub').value?54:0);lines.forEach(function(line,i){var y=startY+i*ts*1.02;x.lineWidth=ts/7;x.strokeStyle='rgba(0,0,0,.9)';x.strokeText(line,c.width/2,y);x.fillStyle=document.getElementById('phTc').value;x.fillText(line,c.width/2,y)});
+var sub=document.getElementById('phSub').value;if(sub){x.font='700 '+Math.max(28,ts*.38)+'px Arial';x.lineWidth=6;x.strokeStyle='rgba(0,0,0,.9)';x.strokeText(sub,c.width/2,c.height-28);x.fillStyle='#fff';x.fillText(sub,c.width/2,c.height-28)}}
+function phRemoveBg(){if(!phImg){document.getElementById('phOut').textContent='First upload a photo.';return}var c=document.createElement('canvas');c.width=phImg.width;c.height=phImg.height;var x=c.getContext('2d');x.drawImage(phImg,0,0);var d=x.getImageData(0,0,c.width,c.height),px=d.data,r0=px[0],g0=px[1],b0=px[2];for(var i=0;i<px.length;i+=4){var dist=Math.abs(px[i]-r0)+Math.abs(px[i+1]-g0)+Math.abs(px[i+2]-b0);if(dist<90)px[i+3]=0;else if(dist<150)px[i+3]=Math.round(px[i+3]*(dist-90)/60)}x.putImageData(d,0,0);var i2=new Image();i2.onload=function(){phCut=i2;phDraw();document.getElementById('phOut').textContent='Plain-background removal tried. If edges look bad, tap Reset and use the original photo.'};i2.src=c.toDataURL('image/png')}
+function phReset(){phCut=null;['phB','phZ'].forEach(function(id){document.getElementById(id).value=100});document.getElementById('phC').value=110;document.getElementById('phS').value=120;document.getElementById('phX').value=0;document.getElementById('phY').value=0;phDraw()}
+function phDownload(){phDraw();var a=document.createElement('a');a.download='god-ai-thumbnail.png';a.href=document.getElementById('phCanvas').toDataURL('image/png');a.click()}
+document.addEventListener('DOMContentLoaded',function(){if(document.getElementById('phCanvas'))phDraw()});
+</script>
 <section class="view" id="v-edit"><div class="card"><img class="ph" src="https://images.unsplash.com/photo-1626785774573-4b799315345d?w=800&q=80&auto=format&fit=crop" alt="Edit video">
 <h3>Edit my video file</h3><label>Choose your video file</label><input type="file" id="editFile" accept="video/*">
 <label>What should GOD AI do?</label><textarea id="editNote" placeholder="Example: cut silent parts, add captions, make it vertical 9:16, add hook text"></textarea>
