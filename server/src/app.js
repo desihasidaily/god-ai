@@ -8,6 +8,7 @@ const scheduler = require('./scheduler');
 const legal = require('./legal');
 const { timingSafeEqual, createHmac } = require('node:crypto');
 const render = require('./render');
+const cryptoBox = require('./crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { JOB_TYPES } = require('./handlers');
@@ -162,6 +163,42 @@ async function handler(req, res) {
       return send(res, 200, { ok: true, activated: true, user, recommended,
         message: 'GOD ACTIVATED — AI IS WORKING' });
     }
+    // Connect a provider API key (ElevenLabs/AI/stock/HuggingFace).
+    // Key is encrypted before storage and never logged or returned.
+    if (req.method === 'POST' && path === '/api/connect-key') {
+      const body = await readJson(req);
+      const email = String(body.email || '').trim().toLowerCase();
+      const provider = String(body.provider || '').trim().toLowerCase();
+      const apiKey = String(body.apiKey || '').trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return send(res, 400, { error: 'valid_email_required',
+          message: 'Pehle apna email likho (ACTIVATE GOD wala), fir key connect karo.' });
+      }
+      if (!store.KEY_PROVIDERS.includes(provider)) {
+        return send(res, 400, { error: 'unknown_provider', providers: store.KEY_PROVIDERS });
+      }
+      if (apiKey.length < 10 || apiKey.length > 500) {
+        return send(res, 400, { error: 'valid_api_key_required' });
+      }
+      if (!cryptoBox.configured()) {
+        return send(res, 503, { error: 'encryption_not_configured',
+          message: 'Server par TOKEN_ENCRYPTION_KEY set nahi hai — key save nahi ki gayi.' });
+      }
+      const meta = {};
+      if (body.voiceId) meta.voiceId = String(body.voiceId).slice(0, 80);
+      const saved = await store.saveProviderKey(email, provider, cryptoBox.encrypt(apiKey), meta);
+      // Mark the connection on the user record too (booleans only).
+      const flag = provider === 'elevenlabs' ? { elevenlabs: true }
+        : ['pexels', 'pixabay'].includes(provider) ? { stock: true } : { ai: true };
+      await store.upsertUser({ email, connections: flag }).catch(() => {});
+      return send(res, 200, { ok: true, connected: true, provider: saved.provider,
+        message: 'Key server par encrypted save ho gayi. Ab GOD AI isse use karega.' });
+    }
+    if (req.method === 'GET' && path === '/api/connect-key/status') {
+      const email = url.searchParams.get('email') || '';
+      if (!email) return send(res, 400, { error: 'email_required' });
+      return send(res, 200, { ok: true, keys: await store.listProviderKeys(email) });
+    }
     if (req.method === 'GET' && path === '/api/activate/status') {
       const user = await store.getUser(url.searchParams.get('email') || '');
       return send(res, 200, { ok: true, found: !!user, activated: !!(user && user.activated), user });
@@ -202,7 +239,7 @@ async function handler(req, res) {
     // Connected accounts (masked — tokens never leave the server).
     if (req.method === 'GET' && path === '/api/accounts') {
       const accounts = await store.listAccounts(url.searchParams.get('email') || undefined);
-      return send(res, 200, { accounts: accounts.map((a) => ({
+      return send(res, 200, { accounts: accounts.filter((a) => !String(a.provider).startsWith('key:')).map((a) => ({
         email: a.email, provider: a.provider, accountId: a.accountId,
         displayName: a.displayName, status: a.status, tokenExpiresAt: a.tokenExpiresAt })) });
     }
@@ -284,7 +321,7 @@ async function handler(req, res) {
       routes: ['GET /health', 'GET /api/status', 'POST /api/jobs', 'GET /api/jobs',
         'GET /api/jobs/:id', 'POST /api/jobs/:id/cancel', 'POST /api/jobs/:id/retry',
         'GET /api/oauth/:provider/start', 'GET /api/oauth/:provider/callback',
-        'POST /api/activate', 'GET /api/activate/status', 'GET /api/admin/overview (x-admin-key)',
+        'POST /api/activate', 'GET /api/activate/status', 'POST /api/connect-key', 'GET /api/connect-key/status', 'GET /api/admin/overview (x-admin-key)',
         'GET /api/accounts?email=', 'GET|POST /api/schedule', 'POST /api/cron/tick (x-cron-secret)',
         'GET /media/:file.mp4', 'GET /privacy', 'GET /terms', 'GET /data-deletion', 'GET /api/cron/wake'],
     });

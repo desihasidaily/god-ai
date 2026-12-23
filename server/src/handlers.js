@@ -12,6 +12,7 @@ const store = require('./store');
 const content = require('./content');
 const render = require('./render');
 const providers = require('./providers');
+const { keysFor } = require('./keys');
 
 const JOB_TYPES = ['make_video', 'edit_video', 'analyse_video', 'seo',
   'upload_post', 'reply_comments', 'problem_solver', 'daily_autopilot', 'raw_footage'];
@@ -78,10 +79,14 @@ async function dailyAutopilot(payload) {
     dayNumber % schedule.longVideoEveryDays === 0;
   const seconds = Math.min(schedule.maxDurationSeconds || 180,
     long ? 150 : (schedule.durationSeconds || 45));
+  const keys = await keysFor(email);
   const pack = await content.makePack({ topicKey: payload.topicKey,
-    language: schedule.language || 'hi', long, allowedTopics: schedule.topics ,seed:email});
+    language: schedule.language || 'hi', long, allowedTopics: schedule.topics,
+    seed: email, geminiKey: keys.gemini, hfToken: keys.huggingface });
   const video = await render.renderVideo({ seconds, width: schedule.renderWidth, height: schedule.renderHeight, title: pack.title,
-    scriptLines: pack.scriptLines, stockQuery: pack.stockQuery });
+    scriptLines: pack.scriptLines, stockQuery: pack.stockQuery,
+    language: schedule.language || 'hi', elevenLabsKey: keys.elevenlabs,
+    elevenVoiceId: keys.elevenVoiceId, stockKeys: keys });
   const { results, blocker } = await publishToAll(email, pack, video,
     schedule.platforms || ['youtube', 'instagram', 'facebook']);
   const postIds = {};
@@ -90,6 +95,7 @@ async function dailyAutopilot(payload) {
   return { email, date: payload.date || null, long, seconds,
     topic: pack.topic, title: pack.title, contentSource: pack.source,
     video: { fileName: video.fileName, source: video.source, credit: video.credit,
+      license: video.license || null, voiceSource: video.voiceSource || null,
       sourcePage: video.sourcePage, bytes: video.bytes },
     uploads: results, blocker, comments };
 }
@@ -98,27 +104,39 @@ async function runJob(job) {
   const p = job.payload || {};
   switch (job.type) {
     case 'seo': {
-      const pack = await content.makePack({ topicKey: p.topicKey, language: p.language || 'hi' });
+      const keys = await keysFor(String(p.email || '').toLowerCase());
+      const pack = await content.makePack({ topicKey: p.topicKey, language: p.language || 'hi',
+        seed: p.email || '', geminiKey: keys.gemini, hfToken: keys.huggingface });
       return { placeholder: false, pack };
     }
     case 'make_video': {
-      const pack = await content.makePack({ topicKey: p.topicKey, language: p.language || 'hi' ,seed:p.email||''});
+      const keys = await keysFor(String(p.email || '').toLowerCase());
+      const pack = await content.makePack({ topicKey: p.topicKey, language: p.language || 'hi',
+        seed: p.email || '', geminiKey: keys.gemini, hfToken: keys.huggingface });
       const video = await render.renderVideo({ seconds: p.seconds || 45, title: pack.title,
         scriptLines: pack.scriptLines, stockQuery: p.stockQuery || pack.stockQuery,
-        stockUrl: p.stockUrl });
+        stockUrl: p.stockUrl, language: p.language || 'hi',
+        elevenLabsKey: keys.elevenlabs, elevenVoiceId: keys.elevenVoiceId, stockKeys: keys });
       return { placeholder: false, pack, video: { fileName: video.fileName,
-        url: render.publicMediaUrl(video.fileName), source: video.source, bytes: video.bytes } };
+        url: render.publicMediaUrl(video.fileName), source: video.source,
+        voiceSource: video.voiceSource || null, credit: video.credit || null,
+        license: video.license || null, sourcePage: video.sourcePage || null,
+        bytes: video.bytes } };
     }
     case 'upload_post': {
       const email = String(p.email || '').toLowerCase();
       if (!email) throw new Error('email_required');
-      const pack = p.pack || await content.makePack({ topicKey: p.topicKey, language: p.language || 'hi' ,seed:p.email||''});
+      const keys = await keysFor(email);
+      const pack = p.pack || await content.makePack({ topicKey: p.topicKey, language: p.language || 'hi',
+        seed: email, geminiKey: keys.gemini, hfToken: keys.huggingface });
       let video;
       if (p.fileName && fs.existsSync(`${render.mediaDir()}/${p.fileName}`)) {
         video = { fileName: p.fileName, filePath: `${render.mediaDir()}/${p.fileName}` };
       } else {
         video = await render.renderVideo({ seconds: p.seconds || 45, title: pack.title,
-          scriptLines: pack.scriptLines, stockQuery: pack.stockQuery });
+          scriptLines: pack.scriptLines, stockQuery: pack.stockQuery,
+          language: p.language || 'hi', elevenLabsKey: keys.elevenlabs,
+          elevenVoiceId: keys.elevenVoiceId, stockKeys: keys });
       }
       const { results, blocker } = await publishToAll(email, pack, video, p.platforms);
       if (blocker && !results.length) throw new Error(blocker);

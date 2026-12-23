@@ -29,6 +29,7 @@ const config = {
     elevenlabs: bool(process.env.ELEVENLABS_API_KEY),
     pexels: bool(process.env.PEXELS_API_KEY),
     pixabay: bool(process.env.PIXABAY_API_KEY),
+    huggingface: bool(process.env.HF_TOKEN || process.env.HUGGINGFACE_API_KEY),
   },
   // Real posting backend
   tokenEncryptionKey: process.env.TOKEN_ENCRYPTION_KEY || '',
@@ -40,6 +41,9 @@ const config = {
     pexels: process.env.PEXELS_API_KEY || '',
     pixabay: process.env.PIXABAY_API_KEY || '',
     elevenlabs: process.env.ELEVENLABS_API_KEY || '',
+    huggingface: process.env.HF_TOKEN || process.env.HUGGINGFACE_API_KEY || '',
+    hfModel: process.env.HF_MODEL || 'meta-llama/Llama-3.1-8B-Instruct',
+    elevenVoiceId: process.env.ELEVENLABS_VOICE_ID || '21m00Tcm4TlvDq8ikWAM',
   },
   render: {
     width: Number(process.env.RENDER_WIDTH || 720),

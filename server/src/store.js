@@ -135,7 +135,13 @@ async function listUsers(limit = 200) {
     const rows = await supabase(`god_users?select=*&order=created_at.desc&limit=${limit}`);
     const users = rows.map((r) => ({ email: r.email, name: r.name, activated: r.activated,
       connections: r.connections || {}, language: r.language, niche: r.niche, settings: r.settings || {},
-      createdAt: r.created_at, updatedAt: r.updated_at, storage: 'god_users' })); try { const jr = await supabase('jobs?select=payload,created_at&order=created_at.desc&limit=500'); const seen = new Set(users.map(u=>u.email)); for (const r of jr||[]) { const u=r.payload; if(u&&u.kind==='god_user'&&u.email&&!seen.has(u.email)){seen.add(u.email);users.push({...u,createdAt:r.created_at,storage:'jobs_fallback'});} } } catch(e) {} return users.slice(0, limit);
+      createdAt: r.created_at, updatedAt: r.updated_at, storage: 'god_users' }));
+    // Merge jobs_fallback activation rows (save may fall back when god_users insert fails)
+    try { const jr = await supabase('jobs?select=payload,created_at&order=created_at.desc&limit=500');
+      const seen = new Set(users.map(u=>u.email));
+      for (const r of jr||[]) { const u=r.payload; if(u&&u.kind==='god_user'&&u.email&&!seen.has(u.email)){seen.add(u.email);users.push({...u,createdAt:r.created_at,storage:'jobs_fallback'});} }
+    } catch(e) {}
+    return users.slice(0, limit);
   } catch (e) {
     const rows = await supabase('jobs?select=payload,created_at&order=created_at.desc&limit=500');
     const byEmail = new Map();
@@ -259,5 +265,29 @@ async function getSchedule(email) {
   return { ...DEFAULT_SCHEDULE, ...(saved || {}), email: em };
 }
 
+/* ---- Per-user provider API keys (ElevenLabs/Gemini/HF/...) ----
+   Stored in god_connected_accounts as provider='key:<name>', the key
+   AES-256-GCM encrypted in access_token_encrypted (crypto.js, encrypted
+   by the caller). This layer never sees or logs the plaintext key. */
+const KEY_PROVIDERS = ['elevenlabs', 'gemini', 'claude', 'openai', 'grok',
+  'pexels', 'pixabay', 'huggingface', 'googletts'];
+async function saveProviderKey(email, provider, encryptedKey, meta = {}) {
+  const rec = await saveAccount({ email, provider: `key:${provider}`, accountId: '',
+    displayName: provider, accessTokenEncrypted: encryptedKey,
+    meta, status: 'connected' });
+  return { email: rec.email, provider, status: rec.status, updatedAt: rec.updatedAt };
+}
+async function getProviderKeyRecord(email, provider) {
+  if (!email) return null;
+  const all = await listAccounts(email);
+  return all.find((a) => a.provider === `key:${provider}` && a.status === 'connected') || null;
+}
+async function listProviderKeys(email) {
+  const all = await listAccounts(email);
+  return all.filter((a) => String(a.provider).startsWith('key:'))
+    .map((a) => ({ provider: a.provider.slice(4), status: a.status, updatedAt: a.updatedAt }));
+}
+
 module.exports = { createJob, getJob, listJobs, updateJob, upsertUser, listUsers, getUser,
-  saveAccount, listAccounts, deleteAccount, saveSchedule, getSchedule, DEFAULT_SCHEDULE };
+  saveAccount, listAccounts, deleteAccount, saveSchedule, getSchedule, DEFAULT_SCHEDULE,
+  KEY_PROVIDERS, saveProviderKey, getProviderKeyRecord, listProviderKeys };

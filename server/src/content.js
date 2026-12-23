@@ -1,6 +1,7 @@
 'use strict';
-/** Script + SEO generation. Uses Gemini if GEMINI_API_KEY is set,
- * otherwise an honest built-in template (original text, no copying).
+/** Script + SEO generation. Uses the user's Gemini key, else their
+ * HuggingFace token (Inference Providers — token + credits required,
+ * NOT free/no-key), else an honest built-in template (original text).
  * Topics rotate through the user's chosen categories. */
 const { config } = require('./config');
 
@@ -13,13 +14,13 @@ const TOPICS = [
   { key: 'facts_tech', label: 'Trending Facts & Tech Tips', hook: 'Kya aapko ye pata tha? 📱', query: 'smartphone technology', tags: ['facts', 'tech', 'didyouknow'] },
 ];
 
-function topicForDate(date = new Date(), allowed,seed) {
+function topicForDate(date = new Date(), allowed, seed) {
   const list = allowed && allowed.length ? TOPICS.filter((t) => allowed.includes(t.key)) : TOPICS;
   const use = list.length ? list : TOPICS;
   const day = Math.floor(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) / 86400000);
-  const  
-    hash=String(seed||'').split('').reduce((a,c)=>a+c.charCodeAt(0),0);
-  return use[(day+hash)%use.length];
+  // Seed (user email) so two users get different videos on the same day.
+  const hash = String(seed || '').split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+  return use[(day + hash) % use.length];
 }
 
 function templatePack(topic, { language = 'hi', long = false } = {}) {
@@ -43,26 +44,52 @@ function templatePack(topic, { language = 'hi', long = false } = {}) {
   };
 }
 
+const packPrompt = (topic, opts) =>
+  `Write original short-video content in ${opts.language === 'hi' ? 'Hindi (Roman script)' : opts.language} ` +
+  `on topic category "${topic.label}". Return ONLY JSON: {"title":"<=90 chars with hook","description":"3-4 lines","caption":"2 lines","hashtags":"#a #b #c #d #e","tags":["a","b"],"scriptLines":["line1","line2","line3","line4"],"stockQuery":"english stock video search words","pinnedComment":"question"}. ` +
+  'No copyrighted text, no false claims, no engagement bait.';
+const parsePack = (topic, opts, source, text) => ({ source, topic: topic.key,
+  language: opts.language, categoryId: '24',
+  ...JSON.parse(String(text).replace(/```json|```/g, '').trim()) });
+
 async function geminiPack(topic, opts) {
-  const prompt = `Write original short-video content in ${opts.language === 'hi' ? 'Hindi (Roman script)' : opts.language} ` +
-    `on topic category "${topic.label}". Return ONLY JSON: {"title":"<=90 chars with hook","description":"3-4 lines","caption":"2 lines","hashtags":"#a #b #c #d #e","tags":["a","b"],"scriptLines":["line1","line2","line3","line4"],"stockQuery":"english stock video search words","pinnedComment":"question"}. ` +
-    `No copyrighted text, no false claims, no engagement bait.`;
   const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(config.keys.gemini)}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(opts.geminiKey || config.keys.gemini)}`,
     { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
+      body: JSON.stringify({ contents: [{ parts: [{ text: packPrompt(topic, opts) }] }] }) });
   if (!res.ok) throw new Error(`gemini_${res.status}`);
   const data = await res.json();
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-  const json = JSON.parse(text.replace(/```json|```/g, '').trim());
-  return { source: 'gemini', topic: topic.key, language: opts.language, categoryId: '24', ...json };
+  return parsePack(topic, opts, 'gemini', data?.candidates?.[0]?.content?.parts?.[0]?.text || '');
 }
 
-async function makePack({ topicKey, language = 'hi', long = false, allowedTopics ,seed} = {}) {
-  const topic = TOPICS.find((t) => t.key === topicKey) || topicForDate(new Date(), allowedTopics,seed);
-  if (config.keys.gemini) {
-    try { return await geminiPack(topic, { language, long }); }
-    catch { /* fall back to template, never fail the daily post for AI */ }
+/** HuggingFace Inference Providers (OpenAI-compatible router).
+ * Honest note: needs the user's HF token AND credits/PRO — free accounts
+ * get no inference credits, and there is no no-key route. Any failure
+ * (402/no credits, model busy) falls back to the template pack. */
+async function huggingFacePack(topic, opts) {
+  const res = await fetch('https://router.huggingface.co/v1/chat/completions', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${opts.hfToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: opts.hfModel || config.keys.hfModel,
+      messages: [{ role: 'user', content: packPrompt(topic, opts) }], max_tokens: 700 }),
+    signal: AbortSignal.timeout ? AbortSignal.timeout(60000) : undefined });
+  if (!res.ok) throw new Error(`huggingface_${res.status}`);
+  const data = await res.json();
+  return parsePack(topic, opts, 'huggingface', data?.choices?.[0]?.message?.content || '');
+}
+
+async function makePack({ topicKey, language = 'hi', long = false, allowedTopics,
+  seed, geminiKey, hfToken } = {}) {
+  const topic = TOPICS.find((t) => t.key === topicKey) ||
+    topicForDate(new Date(), allowedTopics, seed);
+  const opts = { language, long, geminiKey, hfToken };
+  if (geminiKey || config.keys.gemini) {
+    try { return await geminiPack(topic, opts); }
+    catch { /* try next provider, never fail the daily post for AI */ }
+  }
+  if (hfToken || config.keys.huggingface) {
+    try { return await huggingFacePack(topic, { ...opts, hfToken: hfToken || config.keys.huggingface }); }
+    catch { /* no credits/model busy -> template below */ }
   }
   return templatePack(topic, { language, long });
 }
@@ -82,4 +109,4 @@ function replyFor(commentText, seed = 0) {
   return REPLIES[Math.abs(seed) % REPLIES.length];
 }
 
-module.exports = { TOPICS, topicForDate, templatePack, makePack, replyFor };
+module.exports = { TOPICS, topicForDate, templatePack, makePack, huggingFacePack, replyFor };
