@@ -1,9 +1,12 @@
-FROM node:20-bookworm-slim
+# Render free Docker web service — includes ffmpeg for video rendering
+# (Render's native Node runtime has no ffmpeg).
+FROM node:20-slim
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ffmpeg espeak-ng fonts-noto-core ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg espeak-ng fonts-dejavu-core fonts-noto-core ca-certificates && rm -rf /var/lib/apt/lists/*
-COPY package*.json ./
+COPY package.json ./
 RUN npm install --omit=dev
-COPY . .
+COPY src ./src
 ENV NODE_ENV=production
-EXPOSE 10000
 CMD ["node", "src/index.js"]
