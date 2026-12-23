@@ -56,7 +56,7 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 .connect.pexels{background:linear-gradient(135deg,#052e2b,#05a081 60%,#0f766e)}
 .connect.pixabay{background:linear-gradient(135deg,#14532d,#2ec66d 55%,#0ea5e9)}
 .rawGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}.rawItem{background:#0f0d08;border:1px solid #2c2516;border-radius:14px;padding:8px}.rawItem video,.rawItem img{width:100%;height:170px;object-fit:cover;border-radius:10px;background:#000;display:block}.rawSuccess{background:linear-gradient(135deg,#12351f,#0d2415);border:1px solid #2e7d46;border-radius:16px;padding:16px;margin-top:12px}.rawSuccess h3{color:#7ee2a0;margin:0 0 6px}.optBadge{display:inline-block;background:#2a2110;border:1px solid #6b5518;color:#f5c451;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:800;letter-spacing:.04em}
-.stockGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}.stockClip{background:#0f0d08;border:1px solid #2c2516;border-radius:14px;padding:8px}.stockClip video{width:100%;height:150px;object-fit:cover;border-radius:10px;background:#000}.stockClip a{color:#f5c451}
+.srcBar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#0f0d08;border:1px solid #2c2516;border-radius:14px;padding:10px;margin:10px 0}.srcBar .dot{width:11px;height:11px;border-radius:50%;display:inline-block}.srcAddr{flex:1;min-width:180px;background:#171410;border:1px solid #2c2516;border-radius:10px;padding:9px 12px;color:#f5c451;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.srcTypes{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.srcType.on{background:linear-gradient(135deg,#f5c451,#e08a1e);color:#191204;font-weight:700}.srcGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:12px}.srcItem{background:#0f0d08;border:1px solid #2c2516;border-radius:14px;padding:8px}.srcItem.sel{border-color:#f5c451;box-shadow:0 0 0 1px #f5c451}.srcItem img,.srcItem video{width:100%;height:160px;object-fit:cover;border-radius:10px;background:#000}.srcItem audio{width:100%;margin:14px 0}.srcItem a{color:#f5c451}.srcTray{background:#171208;border:1px solid #4a3a14;border-radius:14px;padding:12px;margin-top:14px}.srcTray li{margin:6px 0;word-break:break-word}.stockGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}.stockClip{background:#0f0d08;border:1px solid #2c2516;border-radius:14px;padding:8px}.stockClip video{width:100%;height:150px;object-fit:cover;border-radius:10px;background:#000}.stockClip a{color:#f5c451}
 .elevenCard{background:linear-gradient(135deg,#171106,#3a2a08 55%,#6b4e0e);border:1px solid #f2c14e;border-radius:20px;padding:20px}
 .elevenCard h3{font-size:22px}.elevenCard .badge{margin-bottom:10px}
 .checkRow{display:flex;gap:10px;align-items:flex-start;background:#0f0d09;border:1px solid #2c2516;border-radius:12px;padding:11px;margin-top:8px}
@@ -227,6 +227,16 @@ html{scroll-behavior:auto}
 .checkItem button{margin-left:auto;padding:7px 12px;font-size:13px}
 .bigActivate{font-size:23px;font-weight:900;letter-spacing:1px;padding:18px 40px;border-radius:999px;margin:10px 6px}
 #godMissing{color:#ffb3b3;font-weight:700;margin:8px 0}
+
+#helpChatBtn{position:fixed;right:16px;bottom:16px;z-index:9999;border-radius:999px;padding:14px 18px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#helpChat{position:fixed;right:16px;bottom:78px;z-index:9999;width:min(380px,92vw);max-height:72vh;display:none;flex-direction:column;background:#17121f;border:1px solid #f5c54266;border-radius:18px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.55)}
+#helpChat.open{display:flex}.hcHead{padding:14px 16px;background:linear-gradient(135deg,#3b2a12,#17121f);display:flex;justify-content:space-between;align-items:center}
+#hcMsgs{padding:12px;overflow:auto;flex:1}.hcMsg{margin:8px 0;padding:10px 12px;border-radius:14px;line-height:1.45;font-size:14px;white-space:pre-wrap}.hcBot{background:#241b33}.hcMe{background:#f5c542;color:#17121f;margin-left:40px}.hcBot{margin-right:30px}.hcBot a{color:#ffd76a}
+.hcChips{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px}.hcChips button{font-size:12px;padding:6px 10px;border-radius:999px}
+.hcRow{display:flex;gap:8px;padding:10px;border-top:1px solid #ffffff22}.hcRow input{flex:1}
+.demoStage{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:16/9}.demoStage img{width:100%;height:100%;object-fit:cover;opacity:.85}
+.demoCap{position:absolute;left:0;right:0;bottom:0;padding:18px;background:linear-gradient(transparent,rgba(0,0,0,.92));font-size:18px;font-weight:700}
+.demoBar{height:6px;background:#ffffff2a}.demoBar i{display:block;height:100%;background:#f5c542;width:0;transition:width .3s}
 </style><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6674108051456605" crossorigin="anonymous"></script></head><body>
 <header><div><div class="logo">GOD <span>AI</span></div><div class="tag">YOUR SOCIAL MEDIA AGENT</div></div><div class="sp"></div>
 <button class="pill" onclick="installApp()">Install App</button><button class="gold" onclick="openModal('loginModal')">Login</button></header>
@@ -235,8 +245,8 @@ html{scroll-behavior:auto}
 <h1>One agent for <span>YouTube, Instagram &amp; Facebook</span></h1>
 <p class="sub">GOD AI makes your videos, edits your files, analyses your uploads, writes titles and captions, posts every day at your time, and replies to comments — in your style, from your memory.</p>
 <button class="howBig" onclick="document.getElementById('howto').scrollIntoView({behavior:'smooth'})">📖 How to Use GOD AI<small>कैसे इस्तेमाल करें — step by step, simple Hindi / English</small></button>
-<button class="gold" onclick="document.getElementById('activate-god').scrollIntoView({behavior:'smooth'})">⚡ ACTIVATE GOD</button> <button class="gold" onclick="document.getElementById('connect').scrollIntoView({behavior:'smooth'})">Connect my accounts</button> <button class="pill" onclick="show('live');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">🖥️ Live Virtual Screen</button>
-<button class="pill" onclick="show('make')">Make a video</button> <button class="pill" onclick="show('money');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">💰 Monetization &amp; Earning</button> <button class="pill" onclick="document.getElementById('ai-messages').scrollIntoView({behavior:'smooth'})">🔔 GOD AI Messages <span class="aiMsgBadge" id="aiMsgBadgeHero">0</span></button></div></section>
+<button class="gold" onclick="document.getElementById('activate-god').scrollIntoView({behavior:'smooth'})">⚡ ACTIVATE GOD</button> <button class="gold" onclick="document.getElementById('connect').scrollIntoView({behavior:'smooth'})">Connect my accounts</button> <button class="pill" onclick="document.getElementById('demo-video').scrollIntoView({behavior:'smooth'})">🎬 Demo Video</button> <button class="pill" onclick="toggleHelpChat()">💬 Help / Madad</button> <button class="pill" onclick="show('live');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">🖥️ Live Virtual Screen</button>
+<button class="pill" onclick="show('make')">Make a video</button> <button class="pill" onclick="show('source');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">🌐 Source Browser — free photo / video / sound</button> <button class="pill" onclick="show('money');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">💰 Monetization &amp; Earning</button> <button class="pill" onclick="document.getElementById('ai-messages').scrollIntoView({behavior:'smooth'})">🔔 GOD AI Messages <span class="aiMsgBadge" id="aiMsgBadgeHero">0</span></button></div></section>
 
 
 
@@ -282,6 +292,16 @@ html{scroll-behavior:auto}
 <p class="small" style="margin-top:12px">Brand offer / paisa / deal aaye toh GOD AI yahan dikhayega — <b>accept karne se pehle tumhari approval lagegi</b>. Password, PIN ya OTP kabhi yahan mat likho. <button class="pill" onclick="clearReadAiMsgs()">Clear read messages</button></p>
 </section>
 
+
+<section id="demo-video" aria-label="Demonstration video">
+<h2>🎬 Demonstration Video — Dekh kar samjho</h2>
+<p class="muted">Watch first, then connect. Pehle ye demo dekho, fir account connect karo. No password is typed on GOD AI.</p>
+<div class="demoStage"><img id="demoImg" alt="GOD AI demo step"><div class="demoCap" id="demoCap"></div></div>
+<div class="demoBar"><i id="demoProg"></i></div>
+<p><button class="gold" id="demoPlay" onclick="toggleDemo()">▶ Play demo</button> <button class="pill" onclick="demoStep(-1)">← Back</button> <button class="pill" onclick="demoStep(1)">Next →</button> <span class="muted" id="demoCount"></span></p>
+<div id="demoEmbed"></div>
+<details><summary>Owner: paste real demo video link (YouTube)</summary><p class="muted">Real demonstration video ban jaye toh uska YouTube link yahan paste karo — is device par save hoga aur upar dikhega.</p><input id="demoUrl" placeholder="https://youtube.com/watch?v=..." style="width:min(520px,90%)"> <button class="pill" onclick="saveDemoUrl()">Save video</button></details>
+</section>
 <section id="howto" aria-label="How to use GOD AI">
 <div class="howHead"><div><h2 style="margin-bottom:2px">📖 How to Use GOD AI</h2>
 <p class="muted" data-how-en>New here? Do these 7 steps once. After that, Autopilot does the daily work.</p>
@@ -350,8 +370,8 @@ html{scroll-behavior:auto}
 </div>
 
 
-<h2 id="connect-stock">Step 1C — Free Stock Video (real, non-copyright clips)</h2>
-<p class="muted">Connect <b>Pexels</b> and/or <b>Pixabay</b> once. Then GOD AI can search and use <b>real free-license video clips</b> in your videos — real people, nature, city, food, animals and more — instead of only animation. An account is free. Without an API key you can still download clips manually from their websites, but the API key lets GOD AI find clips automatically.</p>
+<h2 id="connect-stock">Step 1C — Free Stock Photo / Video / Sound (real, non-copyright source)</h2>
+<p class="muted">Connect <b>Pexels</b> and/or <b>Pixabay</b> once. Then GOD AI can search and use <b>real free-license photos and video clips</b> in your videos, and find <b>free sound/music</b> in the Source Browser below — real people, nature, city, food, animals and more — instead of only animation. An account is free. Without an API key you can still download clips manually from their websites, but the API key lets GOD AI find clips automatically.</p>
 <div class="grid">
 <div class="connect pexels"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z" fill="#fff" stroke="none"/></svg></div>
 <h3>Pexels — Free Videos</h3><p>Real free stock videos and photos. Create a free account, get your API key, paste it here.</p><div class="status" id="st-pexels">Not connected</div>
@@ -360,6 +380,7 @@ html{scroll-behavior:auto}
 <h3>Pixabay — Free Videos</h3><p>Real free stock videos, photos and music. Create a free account, copy your API key, paste it here.</p><div class="status" id="st-pixabay">Not connected</div>
 <button onclick="connectAI('Pixabay (Free Stock Video)','pixabay')">Connect Pixabay</button></div>
 </div>
+<p><button class="gold" onclick="show('source');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">🌐 Open Source Browser — photo / video / sound dhundho</button></p>
 <div class="note"><b>Non-copyright / free-license note:</b> Pexels and Pixabay clips are generally free to use and edit in your videos, and attribution is not usually required. They are free-license clips, not always public domain — so GOD AI keeps the clip source link with your job as licence proof. Always check the clip page licence before commercial use; do not sell a clip unaltered as stock, and do not use a clip in a way that falsely implies a person or brand endorses your product. Your API key is saved only on this device — keep it secret, never share it in chat, video or screenshot.</div>
 
 <h2>How connecting works</h2><p class="muted">Four simple steps. No password is typed on this website.</p>
@@ -392,6 +413,7 @@ html{scroll-behavior:auto}
 <h2 id="step2">Step 2 — What should GOD AI do?</h2>
 <div class="tabs" id="tabs">
 <button class="tab on" data-v="make" onclick="show('make')">Make Video</button>
+<button class="tab" data-v="source" onclick="show('source')">🌐 Source Browser</button>
 <button class="tab" data-v="upload" onclick="show('upload')">📤 Upload My Footage</button>
 <button class="tab" data-v="live" onclick="show('live')">🖥️ Live Screen</button>
 <button class="tab" data-v="autopilot" onclick="show('autopilot')">Autopilot</button>
@@ -418,8 +440,8 @@ html{scroll-behavior:auto}
 <label>Post to</label><select id="dest"><option>YouTube + Instagram + Facebook</option><option>YouTube only</option><option>Instagram only</option><option>Facebook only</option></select>
 <label>Real free stock clips (Pexels / Pixabay)</label><select id="stockSource" onchange="saveStockSource()"><option value="auto">Auto — Pexels + Pixabay (recommended)</option><option value="pexels">Pexels only</option><option value="pixabay">Pixabay only</option><option value="none">No stock — animation only</option></select>
 <label>Stock clip search words (English works best)</label><input id="stockQuery" placeholder="Example: happy family home, rain city, cute cat, cooking">
-<p><button class="pill" onclick="findStockClips()">Find free clips</button> <button class="pill" onclick="document.getElementById('connect-stock').scrollIntoView({behavior:'smooth'})">Connect Pexels / Pixabay</button></p>
-<div id="stockOut" class="muted"></div><div id="stockResults" class="stockGrid"></div>
+<p><button class="gold" onclick="show('source')">🌐 Source Browser — photo / video / sound</button> <button class="pill" onclick="findStockClips()">Find free clips</button> <button class="pill" onclick="document.getElementById('connect-stock').scrollIntoView({behavior:'smooth'})">Connect Pexels / Pixabay</button></p>
+<div id="srcSelectedMake" class="small"></div><div id="stockOut" class="muted"></div><div id="stockResults" class="stockGrid"></div>
 <p class="small">Free-license real clips, non-copyright for normal video use — GOD AI saves the clip source link with the job as licence proof. Pick a clip below, or leave it and GOD AI will search automatically for your topic.</p>
 <p><button class="gold" onclick="makeVideo()">Make my video</button> <button class="pill" onclick="openSeoWriter()">SEO Auto Writer</button> <button class="pill" onclick="show('autopilot')">Autopilot</button> <button class="pill" onclick="show('upload')">📤 Upload my own footage (optional)</button></p><p class="small">For every video, GOD AI automatically writes separate YouTube, Instagram and Facebook title, description/caption, hashtags, tags, keywords, category, pinned comment and thumbnail text in your selected language — and saves them with the job.</p><div id="makeOut" class="muted"></div></div>
 <div class="card"><h3>How GOD AI makes it</h3><p class="muted">Script → real free stock clips from Pexels/Pixabay (Step 1C) and animation → your chosen voiceover → captions → music from free sources → thumbnail → title, description and hashtags for each platform → scheduled upload.</p>
@@ -428,6 +450,32 @@ html{scroll-behavior:auto}
 
 
 
+
+
+<section class="view" id="v-source"><div class="grid">
+<div class="card" style="grid-column:1/-1">
+<h3>🌐 Source Browser — GOD AI ka inbuilt browser</h3>
+<p class="muted">Yahan GOD AI khud <b>free picture, video aur sound/music</b> dhundhta hai video banane ke liye. Photo/video <b>Pexels + Pixabay</b> se (Step 1C me free API key connect karo), sound <b>free Creative-Commons library (Openverse)</b> se + Pixabay Music ka manual link. Jo pasand aaye <b>Select</b> karo — wo tumhare next video job ke saath source/licence link ke saath save ho jayega.</p>
+<div class="srcBar"><span class="dot" style="background:#e05252"></span><span class="dot" style="background:#f5c451"></span><span class="dot" style="background:#4caf50"></span><span class="srcAddr" id="srcAddr">god-ai://source-browser</span><span class="small" id="srcKeyState"></span></div>
+<div class="srcTypes">
+<button class="pill srcType on" data-src-type="video" onclick="setSrcType('video')">🎬 Video</button>
+<button class="pill srcType" data-src-type="photo" onclick="setSrcType('photo')">🖼️ Picture / Photo</button>
+<button class="pill srcType" data-src-type="sound" onclick="setSrcType('sound')">🎵 Sound / Music</button>
+</div>
+<label>Search words (English works best)</label>
+<input id="srcQuery" placeholder="Example: happy family home, rain city, cute cat, cooking, devotional flute" onkeydown="if(event.key==='Enter')searchSources()">
+<label>Source</label>
+<select id="srcProvider"><option value="auto">Auto — Pexels + Pixabay (sound: free CC library)</option><option value="pexels">Pexels only (photo/video)</option><option value="pixabay">Pixabay only (photo/video)</option></select>
+<p><button class="gold" onclick="searchSources()">🔎 Search free source</button> <button class="pill" onclick="autoSearchSources()">🤖 GOD AI khud dhundhe (mere topic se)</button> <button class="pill" onclick="document.getElementById('connect-stock').scrollIntoView({behavior:'smooth'})">Connect Pexels / Pixabay key</button></p>
+<div id="srcOut" class="muted"></div>
+<div id="srcResults" class="srcGrid"></div>
+<div class="srcTray"><h3 style="margin-top:0">✅ Selected source (<span id="srcSelCount">0</span>)</h3>
+<div id="srcSelectedList" class="muted">Abhi kuch select nahi hai. Upar search karke photo/video/sound Select karo.</div>
+<p><button class="gold" onclick="saveSourcesToLatestJob()">Save selected to my latest job</button> <button class="pill" onclick="show('make')">Make Video par jao — next job me auto save hoga</button> <button class="pill" onclick="clearSelectedSources()">Clear selected</button></p>
+<p class="small">Next video job banate hi selected source us job me save ho jata hai (source link = licence proof). Latest job pehle se bana hai toh upar wala Save button use karo.</p></div>
+<div class="note"><b>Sach / honest limits:</b> Ye browser sirf <b>public free-license source</b> search karta hai. Ye kisi ka login bypass nahi karta, password/OTP nahi mangta, aur paid/copyright song, movie clip ya dusre creator ka video nahi uthata. Pexels/Pixabay photo-video ke liye free API key chahiye (bina key ke manual search link milega, download free hai). Sound ke liye Pexels/Pixabay ka public API nahi hai, isliye sound free CC library se aata hai — har sound ka licence page check karo, kuch CC licence me credit dena padta hai. Final video server rendering se banta hai; yahan select kiya source job me save hota hai taaki wahi use ho.</div>
+</div>
+</div></section>
 
 <section class="view" id="v-upload"><div class="grid">
 <div class="card"><span class="optBadge">OPTIONAL — SIRF AGAR KHUD KA VIDEO/PHOTO DALNA HO</span>
@@ -768,10 +816,18 @@ html{scroll-behavior:auto}
 <section id="adminPanel" hidden aria-label="Owner admin panel" style="border:1px solid #8a6d1f;border-radius:22px;padding:22px;margin:22px 0">
 <h2>🔐 Owner Admin Panel</h2>
 <p class="small">Sirf owner ke liye. Admin key server (Render) me set hoti hai — yahan likhi key sirf is tab me rehti hai, website code me nahi hai.</p>
-<p><input id="adminKey" type="password" placeholder="Admin key" autocomplete="off" style="padding:12px;border-radius:12px;min-width:240px"> <button class="gold" onclick="loadAdmin()">Users + Jobs dekho</button> <button class="pill" onclick="document.getElementById('adminPanel').hidden=true">Band karo</button></p>
+<p><input id="adminKey" type="password" placeholder="Admin key" autocomplete="off" style="padding:12px;border-radius:12px;min-width:240px"> <button class="gold" onclick="loadAdmin()">Users + Jobs dekho</button> <button class="pill" onclick="document.getElementById('adminPanel').hidden=true;if(location.hash==='#admin')history.replaceState(null,'',location.pathname+location.search)">Band karo</button></p>
 <div id="adminOut" class="small">Key likhkar button dabao. Real users/jobs server se aayenge — khali hai toh khali dikhega.</div>
 </section>
 <p class="small" id="godFooter" style="margin-top:24px">GOD AI is free with ads. Connecting uses official platform login; uploads need connected account permission. Only original and free-licensed content is used. No views, followers or income are guaranteed.</p>
+
+<button id="helpChatBtn" class="gold" onclick="toggleHelpChat()">💬 Help / Madad</button>
+<div id="helpChat" role="dialog" aria-label="GOD AI help chatbot">
+<div class="hcHead"><b>🤖 GOD AI Help</b><button class="pill" onclick="toggleHelpChat()">✕</button></div>
+<div id="hcMsgs"></div>
+<div class="hcChips" id="hcChips"></div>
+<div class="hcRow"><input id="hcInput" placeholder="Ask: API key kaha milega? / How to activate?" onkeydown="if(event.key==='Enter')sendHelp()"><button class="gold" onclick="sendHelp()">Send</button></div>
+</div>
 </main>
 
 <nav>
@@ -1054,16 +1110,102 @@ function removeAIKey(){if(!pendingAI)return;localStorage.removeItem('godai_ai_'+
 $('st-'+pendingAI.key).textContent='Not connected';closeModal('aiModal');toast(pendingAI.name+' key removed')}
 ['gemini','claude','openai','grok','pexels','pixabay'].forEach(k=>{if(store.get('ai_'+k,''))$('st-'+k).textContent='Connected \u2713'});
 
+
+/* Source Browser — inbuilt free photo/video/sound finder */
+let srcType='video';
+function setSrcType(t){srcType=t;document.querySelectorAll('.srcType').forEach(b=>b.classList.toggle('on',b.dataset.srcType===t));
+const a=$('srcAddr');if(a)a.textContent='god-ai://source-browser/'+t;renderSrcKeyState()}
+function renderSrcKeyState(){const el=$('srcKeyState');if(!el)return;const c=stockConnected();
+el.textContent=srcType==='sound'?'Sound: free CC library, key nahi chahiye':(c.length?('Connected: '+c.join(' + ')):'Pexels/Pixabay key not connected — Step 1C')}
+function selectedSources(){return store.get('selectedSources',[])||[]}
+function srcKeyOf(x){return x.kind+'|'+x.provider+'|'+x.id}
+function isSrcSelected(x){return selectedSources().some(y=>srcKeyOf(y)===srcKeyOf(x))}
+function renderSelectedSources(){const list=selectedSources();
+const c=$('srcSelCount');if(c)c.textContent=list.length;
+const box=$('srcSelectedList');
+if(box)box.innerHTML=list.length?('<ul style="margin:0;padding-left:18px">'+list.map((x,i)=>'<li><b>'+escHtml(x.kind)+'</b> · '+escHtml(x.provider)+' · '+escHtml(x.title||x.credit||'')+' — <a href="'+escHtml(x.pageUrl)+'" target="_blank" rel="noopener">source / licence</a> <button class="pill" onclick="removeSelectedSource('+i+')">Remove</button></li>').join('')+'</ul>'):'Abhi kuch select nahi hai. Upar search karke photo/video/sound Select karo.';
+const mk=$('srcSelectedMake');
+if(mk)mk.innerHTML=list.length?('<b>Source Browser selected ('+list.length+'):</b> '+list.map(x=>escHtml(x.kind)+' · '+escHtml(x.provider)).join(', ')+' — next video job me save hoga.'):'';
+document.querySelectorAll('[data-src-idx]').forEach(btn=>{const item=(window._srcResults||[])[Number(btn.dataset.srcIdx)];if(item)btn.textContent=isSrcSelected(item)?'✓ Selected — tap to remove':'Select this '+item.kind});
+const cardEls=document.querySelectorAll('.srcItem');cardEls.forEach((el,i)=>{const item=(window._srcResults||[])[i];if(item)el.classList.toggle('sel',isSrcSelected(item))})}
+function toggleSelectSource(i){const item=(window._srcResults||[])[i];if(!item)return;let list=selectedSources();
+if(isSrcSelected(item)){list=list.filter(y=>srcKeyOf(y)!==srcKeyOf(item));toast('Source removed')}
+else{if(list.length>=20){toast('Max 20 source select kar sakte ho');return}list.push(item);toast(item.kind+' selected — next job me save hoga')}
+store.set('selectedSources',list);renderSelectedSources()}
+function removeSelectedSource(i){const list=selectedSources();list.splice(i,1);store.set('selectedSources',list);renderSelectedSources()}
+function clearSelectedSources(){store.set('selectedSources',[]);renderSelectedSources();toast('Selected source clear ho gaya')}
+function saveSourcesToLatestJob(){const list=selectedSources();if(!list.length){toast('Pehle kuch source select karo');return}
+const q=store.get('queue',[]);if(!q.length){toast('Abhi koi job nahi hai — Make Video se job banao, selected source auto save hoga');return}
+const job=q[q.length-1];job.stock=job.stock||{};job.stock.sources=list;job.sources=list;store.set('queue',q);
+$('srcOut').innerHTML='<b>Saved ✓</b> '+list.length+' selected source tumhare latest job (“'+escHtml(job.topic||job.type||'video')+'”) me source/licence link ke saath save ho gaya.';
+toast('Selected source latest job me save ho gaya')}
+function autoSearchSources(){const q=(($('topic')&&$('topic').value.trim())||($('stockQuery')&&$('stockQuery').value.trim())||($('autoNiche')&&$('autoNiche').value.trim())||'');
+if(!q){toast('Pehle Make Video / Autopilot me topic likho, ya yahan search words likho');$('srcQuery').focus();return}
+$('srcQuery').value=q;searchSources()}
+function srcManualLinks(q){const e=encodeURIComponent(q);
+if(srcType==='photo')return '<a href="https://www.pexels.com/search/'+e+'/" target="_blank" rel="noopener">Pexels photos</a> · <a href="https://pixabay.com/images/search/'+e+'/" target="_blank" rel="noopener">Pixabay photos</a>';
+if(srcType==='sound')return '<a href="https://pixabay.com/music/search/'+e+'/" target="_blank" rel="noopener">Pixabay Music (free)</a> · <a href="https://freesound.org/search/?q='+e+'" target="_blank" rel="noopener">Freesound</a>';
+return '<a href="https://www.pexels.com/search/videos/'+e+'/" target="_blank" rel="noopener">Pexels videos</a> · <a href="https://pixabay.com/videos/search/'+e+'/" target="_blank" rel="noopener">Pixabay videos</a>'}
+async function searchSources(){const q=$('srcQuery').value.trim();
+if(!q){toast('Search words likho — example: happy family, rain, cat');return}
+const prov=$('srcProvider').value;const out=$('srcOut'),grid=$('srcResults');
+$('srcAddr').textContent='god-ai://source-browser/'+srcType+'?q='+encodeURIComponent(q);
+renderSrcKeyState();
+const items=[],errors=[];
+if(srcType==='sound'){
+out.textContent='Free sound/music dhundh raha hai “'+q+'”…';grid.innerHTML='';
+try{const r=await fetch('https://api.openverse.org/v1/audio/?q='+encodeURIComponent(q)+'&page_size=9&filter_dead=false');
+if(!r.ok)throw new Error('Openverse '+r.status);const d=await r.json();
+(d.results||[]).forEach(a=>{if(a.url)items.push({kind:'sound',provider:'Openverse (free CC)',id:a.id,title:a.title||'Free sound',pageUrl:a.foreign_landing_url||a.url,previewUrl:a.url,downloadUrl:a.url,credit:a.creator||'CC creator',licence:'CC '+(a.license||'')+(a.license_version?' '+a.license_version:'')+' — licence page check karo, credit lag sakta hai',duration:a.duration?Math.round(a.duration/1000):null,query:q,selectedAt:new Date().toISOString()})});
+}catch(e){errors.push(e.message)}
+}else{
+const want=prov==='auto'?['pexels','pixabay']:[prov];
+const have=want.filter(k=>store.get('ai_'+k,''));
+if(!have.length){window._srcResults=[];grid.innerHTML='';
+out.innerHTML='<b>Pexels/Pixabay free API key connect karo (Step 1C)</b> — fir GOD AI yahi photo/video search karke preview dikhayega. Bina key ke manual free search: '+srcManualLinks(q)+' — wahan se free download hota hai, login bypass nahi hota.';
+return}
+out.textContent='Free '+srcType+' dhundh raha hai “'+q+'”…';grid.innerHTML='';
+for(const k of have){try{
+if(k==='pexels'&&srcType==='photo'){const r=await fetch('https://api.pexels.com/v1/search?query='+encodeURIComponent(q)+'&per_page=9&orientation=portrait',{headers:{Authorization:store.get('ai_pexels','')}});
+if(!r.ok)throw new Error('Pexels '+r.status);const d=await r.json();
+(d.photos||[]).forEach(ph=>items.push({kind:'photo',provider:'Pexels',id:ph.id,title:ph.alt||('Pexels photo by '+(ph.photographer||'creator')),pageUrl:ph.url,previewUrl:(ph.src&&(ph.src.medium||ph.src.large))||'',downloadUrl:(ph.src&&(ph.src.large2x||ph.src.original||ph.src.large))||'',credit:ph.photographer||'Pexels creator',licence:'Pexels free licence — source link saved',query:q,selectedAt:new Date().toISOString()}))}
+else if(k==='pexels'){const r=await fetch('https://api.pexels.com/videos/search?query='+encodeURIComponent(q)+'&per_page=9&orientation=portrait',{headers:{Authorization:store.get('ai_pexels','')}});
+if(!r.ok)throw new Error('Pexels '+r.status);const d=await r.json();
+(d.videos||[]).forEach(v=>{const f=(v.video_files||[]).filter(x=>x.link).sort((a,b)=>(a.width||9999)-(b.width||9999))[0];
+if(f)items.push({kind:'video',provider:'Pexels',id:v.id,title:'Pexels video by '+((v.user&&v.user.name)||'creator'),pageUrl:v.url,previewUrl:f.link,downloadUrl:f.link,poster:v.image||'',credit:(v.user&&v.user.name)||'Pexels creator',licence:'Pexels free licence — source link saved',duration:v.duration||null,query:q,selectedAt:new Date().toISOString()})})}
+else if(k==='pixabay'&&srcType==='photo'){const r=await fetch('https://pixabay.com/api/?key='+encodeURIComponent(store.get('ai_pixabay',''))+'&q='+encodeURIComponent(q)+'&image_type=photo&orientation=vertical&safesearch=true&per_page=9');
+if(!r.ok)throw new Error('Pixabay '+r.status);const d=await r.json();
+(d.hits||[]).forEach(ph=>items.push({kind:'photo',provider:'Pixabay',id:ph.id,title:ph.tags||'Pixabay photo',pageUrl:ph.pageURL,previewUrl:ph.webformatURL||'',downloadUrl:ph.largeImageURL||ph.webformatURL||'',credit:ph.user||'Pixabay creator',licence:'Pixabay free licence — source link saved',query:q,selectedAt:new Date().toISOString()}))}
+else{const r=await fetch('https://pixabay.com/api/videos/?key='+encodeURIComponent(store.get('ai_pixabay',''))+'&q='+encodeURIComponent(q)+'&per_page=9&safesearch=true');
+if(!r.ok)throw new Error('Pixabay '+r.status);const d=await r.json();
+(d.hits||[]).forEach(v=>{const f=(v.videos&&(v.videos.small||v.videos.tiny||v.videos.medium))||{};
+if(f.url)items.push({kind:'video',provider:'Pixabay',id:v.id,title:v.tags||'Pixabay video',pageUrl:v.pageURL,previewUrl:f.url,downloadUrl:f.url,credit:v.user||'Pixabay creator',licence:'Pixabay free licence — source link saved',duration:v.duration||null,query:q,selectedAt:new Date().toISOString()})})}
+}catch(e){errors.push(k+': '+e.message)}}
+}
+window._srcResults=items;
+if(!items.length){grid.innerHTML='';
+out.innerHTML='<b>Kuch nahi mila / fetch nahi hua.</b> Simple English words try karo (example: “happy family”, “rain”, “cat”, “flute”). Manual free search: '+srcManualLinks(q)+(errors.length?' <span class="small">('+escHtml(errors.join('; '))+' — API key Step 1C me check karo.)</span>':'');
+return}
+out.innerHTML='<b>'+items.length+' free '+srcType+' mila ✓</b> Preview dekho/suno, jo pasand aaye Select karo — next job me source/licence link ke saath save hoga. Manual: '+srcManualLinks(q);
+grid.innerHTML=items.map((x,i)=>{
+const media=x.kind==='photo'?'<img src="'+escHtml(x.previewUrl)+'" alt="'+escHtml(x.title)+'" loading="lazy">'
+:x.kind==='video'?'<video src="'+escHtml(x.previewUrl)+'" '+(x.poster?'poster="'+escHtml(x.poster)+'" ':'')+'controls muted playsinline preload="metadata"></video>'
+:'<div style="font-size:42px;text-align:center;padding-top:8px">🎵</div><audio src="'+escHtml(x.previewUrl)+'" controls preload="none"></audio>';
+return '<div class="srcItem'+(isSrcSelected(x)?' sel':'')+'">'+media+'<div class="small"><b>'+escHtml(x.provider)+'</b> · '+escHtml(x.credit)+(x.duration?' · '+x.duration+'s':'')+'<br>'+escHtml(x.title)+'<br><a href="'+escHtml(x.pageUrl)+'" target="_blank" rel="noopener">Source / licence page</a><br><span class="small">'+escHtml(x.licence||'')+'</span></div><p><button class="pill" style="width:100%" data-src-idx="'+i+'" onclick="toggleSelectSource('+i+')">'+(isSrcSelected(x)?'✓ Selected — tap to remove':'Select this '+x.kind)+'</button></p></div>'}).join('');
+renderSelectedSources()}
+(function initSourceBrowser(){renderSrcKeyState();renderSelectedSources()})();
+
 /* Free Stock Video — Pexels / Pixabay */
 function stockConnected(){return['pexels','pixabay'].filter(k=>store.get('ai_'+k,''))}
 function saveStockSource(){store.set('stockSource',$('stockSource').value);toast('Stock clip source saved')}
 function stockJobInfo(query,withSelected){const src=($('stockSource')&&$('stockSource').value)||store.get('stockSource','auto');
-return{source:src,query:query||'',connected:stockConnected(),selected:withSelected?store.get('selectedStockClip',null):null,
+return{source:src,query:query||'',connected:stockConnected(),selected:withSelected?store.get('selectedStockClip',null):null,sources:withSelected?(typeof selectedSources==='function'?selectedSources():[]):[],
 licence:'Free-license stock clip (Pexels/Pixabay) — source link saved as licence proof; check clip page licence before commercial use'}}
 function stockSummary(st){if(!st||st.source==='none')return'animation only (no stock)';
 const names={auto:'Pexels + Pixabay',pexels:'Pexels',pixabay:'Pixabay'};
 let out=(names[st.source]||st.source)+' free-license real clips, search: '+(st.query||'your topic');
 if(st.selected)out+=' · selected clip: '+st.selected.provider+' — '+st.selected.pageUrl;
+if(st.sources&&st.sources.length)out+=' · Source Browser selected: '+st.sources.map(x=>x.kind+' ('+x.provider+')').join(', ');
 else if(!st.connected.length)out+=' · Tip: connect Pexels/Pixabay in Step 1C so GOD AI can fetch clips automatically';
 return out}
 function selectStockClip(i){const c=(window._stockClips||[])[i];if(!c)return;
@@ -1685,10 +1827,14 @@ renderGodActivation();
 
 /* Hidden owner admin: footer par 5 tap, ya URL me #admin */
 var adminTaps=0;
-function openAdmin(){var p=$('adminPanel');if(p){p.hidden=false;p.scrollIntoView({behavior:'smooth'});
-try{var k=sessionStorage.getItem('godai_admin_key');if(k&&$('adminKey'))$('adminKey').value=k}catch(e){}}}
+function openAdmin(){var p=$('adminPanel');if(!p)return;p.hidden=false;p.removeAttribute('hidden');p.classList.remove('reveal');p.classList.add('in');p.style.display='block';p.style.opacity='1';p.style.transform='none';p.style.visibility='visible';
+try{var k=sessionStorage.getItem('godai_admin_key');if(k&&$('adminKey'))$('adminKey').value=k}catch(e){}
+setTimeout(function(){p.scrollIntoView({behavior:'smooth',block:'start'})},50)}
+function checkAdminHash(){if(String(location.hash||'').toLowerCase()==='#admin')openAdmin()}
 (function initAdmin(){var f=$('godFooter');if(f)f.addEventListener('click',function(){adminTaps++;if(adminTaps>=5){adminTaps=0;openAdmin()}});
-if(location.hash==='#admin')setTimeout(openAdmin,500)})();
+window.addEventListener('hashchange',checkAdminHash);
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',checkAdminHash);else checkAdminHash();
+setTimeout(checkAdminHash,500);setTimeout(checkAdminHash,1500)})();
 function adminFetch(pathName,opts){var key=$('adminKey').value.trim();
 try{sessionStorage.setItem('godai_admin_key',key)}catch(e){}
 return fetch(GOD_SERVER+pathName,Object.assign({headers:{'Content-Type':'application/json','x-admin-key':key}},opts||{})).then(function(r){return r.json().then(function(d){return{status:r.status,data:d}})})}
@@ -1709,7 +1855,7 @@ window.loadAdmin=loadAdmin;window.adminSetActive=adminSetActive;window.openAdmin
 (function initAnimations(){
 try{
 if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-var els=document.querySelectorAll('main>section,.card,.connect,.step,.howStep,.seoCard,.moneyCard,.fbPageCard,.planDay,.goalBanner,.elevenCard');
+var els=document.querySelectorAll('main>section:not(#adminPanel),.card,.connect,.step,.howStep,.seoCard,.moneyCard,.fbPageCard,.planDay,.goalBanner,.elevenCard');
 if(!els.length)return;
 if(!('IntersectionObserver' in window))return;
 els.forEach(function(el,i){el.classList.add('reveal');el.style.transitionDelay=((i%4)*60)+'ms'});
@@ -1722,4 +1868,41 @@ setTimeout(function(){e.target.style.transitionDelay=''},800)}
 els.forEach(function(el){io.observe(el)});
 }catch(err){document.querySelectorAll('.reveal').forEach(function(el){el.classList.add('in')})}
 })();
+
+/* Help chatbot + demo */
+var DEMO=[
+["1. Connect account","Connect YouTube / Instagram / Facebook dabao. Login sirf official page par hoga.","https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?w=1000&q=80&auto=format&fit=crop"],
+["2. API key lao (optional)","Gemini free key: aistudio.google.com/apikey — Help chat me poochho, step-by-step milega.","https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=1000&q=80&auto=format&fit=crop"],
+["3. Language + Autopilot","Language chuno, Autopilot ON karo, topic likho.","https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=1000&q=80&auto=format&fit=crop"],
+["4. ACTIVATE GOD","Email likho + kam se kam EK account connect karke ACTIVATE GOD dabao.","https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1000&q=80&auto=format&fit=crop"],
+["5. Daily video","GOD AI video, voice, title, hashtags bana kar connected account par post karega.","https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?w=1000&q=80&auto=format&fit=crop"]];
+var demoI=0,demoTimer=null;
+function showDemo(){var d=DEMO[demoI];document.getElementById('demoImg').src=d[2];document.getElementById('demoCap').textContent=d[0]+' — '+d[1];document.getElementById('demoCount').textContent=(demoI+1)+' / '+DEMO.length;document.getElementById('demoProg').style.width=((demoI+1)/DEMO.length*100)+'%';}
+function demoStep(n){demoI=(demoI+n+DEMO.length)%DEMO.length;showDemo();}
+function toggleDemo(){var b=document.getElementById('demoPlay');if(demoTimer){clearInterval(demoTimer);demoTimer=null;b.textContent='▶ Play demo';}else{b.textContent='⏸ Pause';demoTimer=setInterval(function(){demoStep(1);if(demoI===DEMO.length-1)toggleDemo();},3500);}}
+function saveDemoUrl(){var u=document.getElementById('demoUrl').value.trim();localStorage.setItem('godai_demoUrl',u);renderDemoUrl();}
+function renderDemoUrl(){var u=localStorage.getItem('godai_demoUrl')||'';var m=u.match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{6,})/);document.getElementById('demoEmbed').innerHTML=m?('<div style="aspect-ratio:16/9;margin:14px 0"><iframe width="100%" height="100%" src="https://www.youtube.com/embed/'+m[1]+'" title="GOD AI demonstration video" allowfullscreen style="border:0;border-radius:16px"></iframe></div>'):'';}
+var KB=[
+[["gemini","google ai"],"Gemini API key (FREE start):\n1) https://aistudio.google.com/apikey kholo\n2) Google account se login karo\n3) 'Create API key' dabao\n4) Key copy karke GOD AI ke Connect Gemini box me paste karo.\nKey kisi ko mat batao. Free limit khatam ho toh kal fir milega / dusra AI connect karo."],
+[["claude","anthropic"],"Claude API key:\n1) https://console.anthropic.com/settings/keys kholo\n2) Account banao / login karo\n3) 'Create Key' dabao, key copy karo\n4) GOD AI Connect Claude box me paste karo.\nNote: Claude API me aksar pehle credit/billing lagta hai. Free chahiye toh pehle Gemini use karo."],
+[["openai","chatgpt","gpt"],"OpenAI API key:\n1) https://platform.openai.com/api-keys kholo\n2) Login karo → 'Create new secret key'\n3) Key copy karke GOD AI Connect OpenAI box me paste karo.\nNote: ChatGPT Plus aur API alag hai; API me billing lag sakti hai."],
+[["grok","xai"],"Grok API key:\n1) https://console.x.ai/ kholo\n2) X account se login karo → API Keys\n3) 'Create API key', copy karke GOD AI Connect Grok box me paste karo.\nPlan ke hisab se paisa lag sakta hai — pehle wahi page par price dekho."],
+[["eleven","voice","awaz","awaaz"],"ElevenLabs voice key (asli insaan jaisi voice):\n1) https://elevenlabs.io/ par free account banao\n2) Profile → API Keys → key copy karo\n3) GOD AI Voiceover tab me ElevenLabs box me paste karo.\nFree plan me limited minutes milte hain."],
+[["source browser","photo kaha","picture","sound kaha","music kaha","free video kaha","free photo"], "Free photo/video/sound ke liye GOD AI me 🌐 Source Browser tab hai:\n1) Video / Picture / Sound chuno\n2) English search words likho (happy family, rain, cat)\n3) Preview dekho, Select karo — next video job me save ho jayega.\nPhoto/video ke liye Step 1C me Pexels/Pixabay free key connect karo. Sound free CC library se aata hai, licence page check karna. Copyright song/movie clip nahi milega — sirf free-license source."],
+[["pexels"],"Pexels free video key:\n1) https://www.pexels.com/api/key/ kholo\n2) Free account se login karke key request karo\n3) Key GOD AI Step 1C Connect Pexels me paste karo.\nNote: kabhi-kabhi Pexels new key dena rok deta hai — tab bina key ke bhi pexels.com se free video download kar sakte ho."],
+[["pixabay"],"Pixabay free video key:\n1) https://pixabay.com/api/docs/ kholo\n2) Free account banao, page par tumhari API key dikhegi\n3) Key GOD AI Step 1C Connect Pixabay me paste karo."],
+[["api","key kaha","key kahan","key kaise"],"API key matlab ek secret code jo GOD AI ko AI service use karne deta hai.\nSabse easy FREE: Gemini — https://aistudio.google.com/apikey\nNaam likho (Gemini / Claude / OpenAI / Grok / ElevenLabs / Pexels / Pixabay), main exact steps dunga.\nYaad rakho: API key OPTIONAL hai. Bina key ke bhi account connect karke ACTIVATE kar sakte ho."],
+[["activate","active","kaam nahi","kam nahi","nahi hua","nehi hua"],"ACTIVATE aise hoga:\n1) Upar ACTIVATE GOD section me apna EMAIL likho\n2) YouTube / Instagram / Facebook me se kam se kam EK connect karo (official page par login + Allow, fir 'Maine sign-in + Allow kar diya' dabao)\n3) ACTIVATE GOD dabao\nAPI key zaroori nahi hai. Server jagane me 30-60 second lag sakta hai — page band mat karo, dobara try karo."],
+[["connect","youtube","instagram","facebook","gmail","account"],"Account connect:\n1) Step 1 me Connect YouTube / Instagram / Facebook / Gmail dabao\n2) Official page khulega — wahi login karo, password GOD AI par kabhi mat likho\n3) Allow dabao, wapas aakar '✓ Maine sign-in + Allow kar diya' dabao\n4) Fir ACTIVATE GOD dabao."],
+[["password","otp","pin","safe","surakshit"],"Safe rule: Password, OTP, PIN GOD AI par ya chat me kabhi mat likho. Login hamesha official YouTube/Instagram/Facebook/Google page par hota hai. API key bhi kisi ko mat bhejo."],
+[["free","paisa","price","cost","charge"],"GOD AI website free hai (ads aayenge). Gemini/Pexels/Pixabay/ElevenLabs ke free plan hain. Claude/OpenAI/Grok API me paisa lag sakta hai — wo paisa wahi company tumhare account se legi, pehle unki site par price dekho. Views/income ki guarantee nahi hai."],
+[["demo","video dekho","demonstration","samjhao","kaise use"],"Upar 🎬 Demonstration Video section me Play dabao — 5 step me pura process dikhega. Fir 📖 How to Use section padho. Kuch samajh na aaye toh yahi chat me poochho."],
+[["autopilot","daily","roz"],"Autopilot: Autopilot tab kholo → ON karo → topic/niche + roz kitne video likho → Prompt Box me special wish likho. GOD AI topic, banane ka time aur upload time khud decide karega."],
+[["problem","copyright","views kam","low views","strike","monet"],"Problem ho toh Problem Solver tab kholo: copyright / low views / strike / monetization chuno. GOD AI fix plan + support email draft banayega. Paisa/deal/video delete me tumhari approval lagegi."]];
+function hcAdd(t,me){var d=document.createElement('div');d.className='hcMsg '+(me?'hcMe':'hcBot');d.innerHTML=t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');var m=document.getElementById('hcMsgs');m.appendChild(d);m.scrollTop=m.scrollHeight;}
+function hcAnswer(q){q=q.toLowerCase();for(var i=0;i<KB.length;i++){for(var j=0;j<KB[i][0].length;j++){if(q.indexOf(KB[i][0][j])>-1)return KB[i][1];}}return "Samajh gaya. Ye try karo:\n• 'Gemini key' — free API key ke steps\n• 'Activate kaise karu' — activation steps\n• 'Account connect' — YouTube/Instagram/Facebook jodna\n• 'Demo' — video dekhna\nApna sawal simple words me likho, Hindi ya English dono chalega.";}
+function sendHelp(txt){var inp=document.getElementById('hcInput');var q=(txt||inp.value).trim();if(!q)return;hcAdd(q,true);inp.value='';setTimeout(function(){hcAdd(hcAnswer(q),false);},250);}
+var hcInit=false;
+function toggleHelpChat(){var c=document.getElementById('helpChat');c.classList.toggle('open');if(c.classList.contains('open')&&!hcInit){hcInit=true;hcAdd("Namaste! Main GOD AI Help hoon. 🙏\nAPI key kaha milega, account kaise connect hoga, ACTIVATE kaise hoga — sab simple Hindi/English me bataunga.\nNeeche button dabao ya sawal likho.",false);var chips=["Gemini free key kaha milega?","Activate kaise karu?","Account connect kaise karu?","ElevenLabs voice key","Pexels / Pixabay key","Free photo video sound kaha milega?","Demo video kaha hai?"];document.getElementById('hcChips').innerHTML=chips.map(function(s){return '<button class="pill" onclick="sendHelp(this.textContent)">'+s+'</button>';}).join('');}}
+showDemo();renderDemoUrl();
 </script></body></html>
