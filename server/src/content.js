@@ -13,11 +13,13 @@ const TOPICS = [
   { key: 'facts_tech', label: 'Trending Facts & Tech Tips', hook: 'Kya aapko ye pata tha? 📱', query: 'smartphone technology', tags: ['facts', 'tech', 'didyouknow'] },
 ];
 
-function topicForDate(date = new Date(), allowed) {
+function topicForDate(date = new Date(), allowed,seed) {
   const list = allowed && allowed.length ? TOPICS.filter((t) => allowed.includes(t.key)) : TOPICS;
   const use = list.length ? list : TOPICS;
   const day = Math.floor(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) / 86400000);
-  return use[day % use.length];
+  const  
+    hash=String(seed||'').split('').reduce((a,c)=>a+c.charCodeAt(0),0);
+  return use[(day+hash)%use.length];
 }
 
 function templatePack(topic, { language = 'hi', long = false } = {}) {
@@ -56,8 +58,8 @@ async function geminiPack(topic, opts) {
   return { source: 'gemini', topic: topic.key, language: opts.language, categoryId: '24', ...json };
 }
 
-async function makePack({ topicKey, language = 'hi', long = false, allowedTopics } = {}) {
-  const topic = TOPICS.find((t) => t.key === topicKey) || topicForDate(new Date(), allowedTopics);
+async function makePack({ topicKey, language = 'hi', long = false, allowedTopics ,seed} = {}) {
+  const topic = TOPICS.find((t) => t.key === topicKey) || topicForDate(new Date(), allowedTopics,seed);
   if (config.keys.gemini) {
     try { return await geminiPack(topic, { language, long }); }
     catch { /* fall back to template, never fail the daily post for AI */ }
