@@ -1,0 +1,58 @@
+'use strict';
+// Central config. Reads environment only — no secrets in code.
+const bool = (v) => Boolean(v && String(v).trim());
+
+const config = {
+  port: Number(process.env.PORT || 3000),
+  nodeEnv: process.env.NODE_ENV || 'development',
+  publicBaseUrl: (process.env.PUBLIC_BASE_URL || `http://localhost:${process.env.PORT || 3000}`).replace(/\/$/, ''),
+  corsOrigins: (process.env.CORS_ORIGINS || 'https://desihasidaily.github.io')
+    .split(',').map((s) => s.trim()).filter(Boolean),
+  apiKey: process.env.API_KEY || '',
+  supabase: {
+    url: (process.env.SUPABASE_URL || '').replace(/\/$/, ''),
+    serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
+    anonKey: process.env.SUPABASE_ANON_KEY || '',
+  },
+  oauth: {
+    googleClientId: process.env.GOOGLE_CLIENT_ID || '',
+    googleClientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
+    metaAppId: process.env.META_APP_ID || '',
+    metaAppSecret: process.env.META_APP_SECRET || '',
+  },
+  providers: {
+    gemini: bool(process.env.GEMINI_API_KEY),
+    claude: bool(process.env.CLAUDE_API_KEY),
+    openai: bool(process.env.OPENAI_API_KEY),
+    grok: bool(process.env.GROK_API_KEY),
+    elevenlabs: bool(process.env.ELEVENLABS_API_KEY),
+    pexels: bool(process.env.PEXELS_API_KEY),
+    pixabay: bool(process.env.PIXABAY_API_KEY),
+  },
+  queue: {
+    concurrency: Math.max(1, Number(process.env.QUEUE_CONCURRENCY || 1)),
+    maxAttempts: Math.max(1, Number(process.env.QUEUE_MAX_ATTEMPTS || 3)),
+  },
+};
+
+config.supabase.configured = bool(config.supabase.url && config.supabase.serviceRoleKey);
+
+// Safe status view: booleans only, never values.
+function publicStatus() {
+  return {
+    ok: true,
+    service: 'god-ai-server',
+    version: '0.1.0',
+    env: config.nodeEnv,
+    supabaseConfigured: config.supabase.configured,
+    store: config.supabase.configured ? 'supabase' : 'memory (dev only, resets on restart)',
+    oauth: {
+      google: bool(config.oauth.googleClientId && config.oauth.googleClientSecret),
+      meta: bool(config.oauth.metaAppId && config.oauth.metaAppSecret),
+    },
+    providersConfigured: config.providers,
+    apiKeyRequired: bool(config.apiKey),
+  };
+}
+
+module.exports = { config, publicStatus };
