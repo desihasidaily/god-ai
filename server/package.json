@@ -1,0 +1,17 @@
+{
+  "description": "GOD AI free-tier backend: Node API, job queue, OAuth placeholders, Supabase-ready",
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED",
+  "main": "src/index.js",
+  "name": "god-ai-server",
+  "private": true,
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "type": "commonjs",
+  "version": "0.1.0"
+}
