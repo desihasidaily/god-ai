@@ -79,7 +79,7 @@ async function dailyAutopilot(payload) {
   const seconds = Math.min(schedule.maxDurationSeconds || 180,
     long ? 150 : (schedule.durationSeconds || 45));
   const pack = await content.makePack({ topicKey: payload.topicKey,
-    language: schedule.language || 'hi', long, allowedTopics: schedule.topics });
+    language: schedule.language || 'hi', long, allowedTopics: schedule.topics ,seed:email});
   const video = await render.renderVideo({ seconds, width: schedule.renderWidth, height: schedule.renderHeight, title: pack.title,
     scriptLines: pack.scriptLines, stockQuery: pack.stockQuery });
   const { results, blocker } = await publishToAll(email, pack, video,
@@ -102,7 +102,7 @@ async function runJob(job) {
       return { placeholder: false, pack };
     }
     case 'make_video': {
-      const pack = await content.makePack({ topicKey: p.topicKey, language: p.language || 'hi' });
+      const pack = await content.makePack({ topicKey: p.topicKey, language: p.language || 'hi' ,seed:p.email||''});
       const video = await render.renderVideo({ seconds: p.seconds || 45, title: pack.title,
         scriptLines: pack.scriptLines, stockQuery: p.stockQuery || pack.stockQuery,
         stockUrl: p.stockUrl });
@@ -112,7 +112,7 @@ async function runJob(job) {
     case 'upload_post': {
       const email = String(p.email || '').toLowerCase();
       if (!email) throw new Error('email_required');
-      const pack = p.pack || await content.makePack({ topicKey: p.topicKey, language: p.language || 'hi' });
+      const pack = p.pack || await content.makePack({ topicKey: p.topicKey, language: p.language || 'hi' ,seed:p.email||''});
       let video;
       if (p.fileName && fs.existsSync(`${render.mediaDir()}/${p.fileName}`)) {
         video = { fileName: p.fileName, filePath: `${render.mediaDir()}/${p.fileName}` };
