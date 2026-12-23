@@ -3,9 +3,9 @@
  * Daily scheduler: default 18:30 Asia/Kolkata per activated user.
  * Free-tier reality: Render free spins down when idle, so an in-process
  * timer alone can miss 18:30. Two wakes cover it, both free:
- *   1) in-process tick every 60s while the instance is awake;
- *   2) POST /api/cron/tick (x-cron-secret) from a free external cron
- *      (e.g. cron-job.org every 10 min) — the ping also wakes Render.
+ *  1) in-process tick every 60s while the instance is awake;
+ *  2) POST /api/cron/tick (x-cron-secret) from a free external cron
+ *     (e.g. cron-job.org every 10 min) — the ping also wakes Render.
  * A run is due when local time >= postTime and lastRunDate != today,
  * so a late wake still posts that day, exactly once.
  */
@@ -33,12 +33,26 @@ async function tick(now = new Date()) {
   for (const user of users) {
     if (!user.activated) continue;
     const schedule = await store.getSchedule(user.email);
-    if (!isDue(schedule, now)) continue;
-    const { date } = istParts(now, schedule.timezone || 'Asia/Kolkata');
-    const job = await store.createJob({ type: 'daily_autopilot',
-      payload: { email: user.email, date, schedule } });
-    await store.saveSchedule(user.email, { lastRunDate: date });
-    queued.push({ email: user.email, jobId: job.id, date });
+    if (!schedule || schedule.active === false) continue;
+    const { date, minutes } = istParts(now, schedule.timezone || 'Asia/Kolkata');
+    if (isDue(schedule, now)) {
+      const job = await store.createJob({ type: 'daily_autopilot',
+        payload: { email: user.email, date, schedule } });
+      await store.saveSchedule(user.email, { lastRunDate: date });
+      queued.push({ email: user.email, jobId: job.id, date });
+    }
+    // Premake tomorrow's video from 20:00 local time, once per day.
+    if (minutes >= 20 * 60) {
+      const d = new Date(`${date}T00:00:00Z`);
+      d.setUTCDate(d.getUTCDate() + 1);
+      const tomorrow = d.toISOString().slice(0, 10);
+      if (schedule.premadeFor !== tomorrow) {
+        const job = await store.createJob({ type: 'make_video',
+          payload: { email: user.email, premakeFor: tomorrow } });
+        await store.saveSchedule(user.email, { premadeFor: tomorrow });
+        queued.push({ email: user.email, jobId: job.id, date: tomorrow, premakeFor: tomorrow });
+      }
+    }
   }
   return queued;
 }
