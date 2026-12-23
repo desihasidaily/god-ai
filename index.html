@@ -244,6 +244,7 @@ html{scroll-behavior:auto}
 <h2>⚡ ACTIVATE GOD</h2>
 <p class="muted">Sab kuch connect ho jaye, fir ek button dabao — <b>ACTIVATE GOD</b>. Uske baad GOD AI khud kaam karega: video banana, upload, title/hashtags, comments aur messages ka reply.</p>
 <div class="godStatus" id="godStatus"><span class="pulseDot" id="godPulse" hidden></span><div><b id="godStatusTitle">GOD AI is not active yet</b><div class="small" id="godStatusText">Neeche checklist dekho — jo baki hai pehle wo connect karo.</div></div></div>
+<div class="godStatus" id="serverStatus"><span class="pulseDot" id="serverPulse" hidden></span><div><b id="serverStatusTitle">Free server: checking…</b><div class="small" id="serverStatusText">Connecting to the free GOD AI server. First wake-up can take 30–60 seconds.</div></div></div>
 <div class="checkGrid" id="godChecklist"></div>
 <div id="godMissing"></div>
 <button class="gold bigActivate" id="activateGodBtn" onclick="activateGod()">⚡ ACTIVATE GOD</button>
@@ -1642,6 +1643,9 @@ store.set('godActivated',null);
 renderGodActivation();
 toast('⏸ GOD pause ho gaya');
 if(typeof logActivity==='function')logActivity('⏸ GOD paused by owner')}
+var GOD_SERVER='https://god-ai-server.onrender.com';
+function checkGodServer(){var t=$('serverStatusTitle'),x=$('serverStatusText'),pulse=$('serverPulse');if(!t)return;var ctrl=('AbortController' in window)?new AbortController():null;var timer=ctrl?setTimeout(function(){ctrl.abort()},70000):null;fetch(GOD_SERVER+'/health',ctrl?{signal:ctrl.signal}:{}).then(function(r){return r.json()}).then(function(d){if(timer)clearTimeout(timer);if(d&&d.ok){if(pulse)pulse.hidden=false;t.textContent='🟢 Free server: Online';x.textContent='Server is live and saving jobs safely.'+(d.supabaseConfigured?' Database connected.':'')+' AI keys and account permissions are connected separately.'}else{throw new Error('bad')}}).catch(function(){if(timer)clearTimeout(timer);if(pulse)pulse.hidden=true;t.textContent='🟡 Free server: Waking up';x.textContent='The free server sleeps when idle. Wait a minute and refresh — the website still works.'})}
+window.checkGodServer=checkGodServer;checkGodServer();
 window.activateGod=activateGod;window.deactivateGod=deactivateGod;window.renderGodActivation=renderGodActivation;
 window.addEventListener('focus',function(){renderGodActivation()});
 window.addEventListener('storage',function(){renderGodActivation()});
