@@ -237,6 +237,27 @@ html{scroll-behavior:auto}
 .demoStage{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:16/9}.demoStage img{width:100%;height:100%;object-fit:cover;opacity:.85}
 .demoCap{position:absolute;left:0;right:0;bottom:0;padding:18px;background:linear-gradient(transparent,rgba(0,0,0,.92));font-size:18px;font-weight:700}
 .demoBar{height:6px;background:#ffffff2a}.demoBar i{display:block;height:100%;background:#f5c542;width:0;transition:width .3s}
+
+/* High-contrast animation fix: animation colours must never match text colour */
+.hero:after{z-index:0;background:radial-gradient(circle at 82% 18%,rgba(20,184,166,.20),transparent 42%)}
+.heroIn{position:relative;z-index:2}
+.heroIn h1,.heroIn .sub{text-shadow:0 2px 14px rgba(0,0,0,.95),0 1px 3px rgba(0,0,0,.95)}
+.heroIn h1 span{color:#ffd76a}
+.badge{background:rgba(5,4,2,.82);color:#ffd76a;border-color:#ffd76a}
+.logo span{text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.gold:after{background:linear-gradient(105deg,transparent,rgba(255,255,255,.16),transparent)}
+.gold,.howBig,.tab.on,.langChip.on,.srcType.on{color:#171106}
+.muted{color:#cfc2a6}.small{color:#c4b694}.tag{color:#cfc2a6}nav button{color:#cfc2a6}
+.liveStep{color:#cfc2a6}.liveStep.done{color:#d8cba9}
+.connect{text-shadow:0 1px 4px rgba(0,0,0,.65)}
+.connect.ig{background:linear-gradient(135deg,#5b21b6,#be123c 60%,#c2410c)}
+.connect.gmail{background:linear-gradient(135deg,#7f1d1d,#b91c1c 60%,#92400e)}
+.connect.pixabay{background:linear-gradient(135deg,#14532d,#047857 60%,#0369a1)}
+.connect.claude{background:linear-gradient(135deg,#7c2d12,#c2410c)}
+.elevenCard{background:linear-gradient(135deg,#171106,#2a1e05 60%,#3a2a08)}
+@keyframes softPulse{0%,100%{opacity:1}50%{opacity:.88}}
+.reveal{opacity:.25}
+.reveal.in{opacity:1}
 </style><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6674108051456605" crossorigin="anonymous"></script></head><body>
 <header><div><div class="logo">GOD <span>AI</span></div><div class="tag">YOUR SOCIAL MEDIA AGENT</div></div><div class="sp"></div>
 <button class="pill" onclick="installApp()">Install App</button><button class="gold" onclick="openModal('loginModal')">Login</button></header>
@@ -254,7 +275,7 @@ html{scroll-behavior:auto}
 <h2>⚡ ACTIVATE GOD</h2>
 <p class="muted">Sab kuch connect ho jaye, fir ek button dabao — <b>ACTIVATE GOD</b>. Uske baad GOD AI khud kaam karega: video banana, upload, title/hashtags, comments aur messages ka reply.</p>
 <div class="godStatus" id="godStatus"><span class="pulseDot" id="godPulse" hidden></span><div><b id="godStatusTitle">GOD AI is not active yet</b><div class="small" id="godStatusText">Neeche checklist dekho — jo baki hai pehle wo connect karo.</div></div></div>
-<div class="godStatus" id="serverStatus"><span class="pulseDot" id="serverPulse" hidden></span><div><b id="serverStatusTitle">Free server: checking…</b><div class="small" id="serverStatusText">Connecting to the free GOD AI server. First wake-up can take 30–60 seconds.</div></div></div>
+<div class="godStatus" id="serverStatus"><span class="pulseDot" id="serverPulse" hidden></span><div><b id="serverStatusTitle">Server: checking…</b><div class="small" id="serverStatusText">Connecting to the GOD AI server. First wake-up can take 30–60 seconds.</div></div></div>
 <p style="max-width:520px;margin:14px auto 4px;text-align:left"><label for="godEmail"><b>Your email</b> <span class="small">(activation isi email par save hoga)</span></label><input id="godEmail" type="email" placeholder="you@example.com" autocomplete="email" style="width:100%;padding:13px;border-radius:12px;margin-top:6px" oninput="store.set('godEmail',this.value.trim());renderGodActivation()"></p>
 <p class="small"><b>Sirf 2 cheez chahiye:</b> email + YouTube / Instagram / Facebook me se <b>koi EK</b> account connect. Gmail aur AI key baad me bhi connect kar sakte ho — wo activation nahi rokenge.</p>
 <div class="checkGrid" id="godChecklist"></div>
@@ -1886,7 +1907,7 @@ renderGodActivation();
 toast('⏸ GOD pause ho gaya');
 if(typeof logActivity==='function')logActivity('⏸ GOD paused by owner')}
 var GOD_SERVER='https://god-ai-server.onrender.com';
-function checkGodServer(){var t=$('serverStatusTitle'),x=$('serverStatusText'),pulse=$('serverPulse');if(!t)return;var ctrl=('AbortController' in window)?new AbortController():null;var timer=ctrl?setTimeout(function(){ctrl.abort()},70000):null;fetch(GOD_SERVER+'/health',ctrl?{signal:ctrl.signal}:{}).then(function(r){return r.json()}).then(function(d){if(timer)clearTimeout(timer);if(d&&d.ok){if(pulse)pulse.hidden=false;t.textContent='🟢 Free server: Online';x.textContent='Server is live and saving jobs safely.'+(d.supabaseConfigured?' Database connected.':'')+' AI keys and account permissions are connected separately.'}else{throw new Error('bad')}}).catch(function(){if(timer)clearTimeout(timer);if(pulse)pulse.hidden=true;t.textContent='🟡 Free server: Waking up';x.textContent='The free server sleeps when idle. Wait a minute and refresh — the website still works.'})}
+function checkGodServer(){var t=$('serverStatusTitle'),x=$('serverStatusText'),pulse=$('serverPulse');if(!t)return;var ctrl=('AbortController' in window)?new AbortController():null;var timer=ctrl?setTimeout(function(){ctrl.abort()},70000):null;fetch(GOD_SERVER+'/health',ctrl?{signal:ctrl.signal}:{}).then(function(r){return r.json()}).then(function(d){if(timer)clearTimeout(timer);if(d&&d.ok){if(pulse)pulse.hidden=false;t.textContent='🟢 Server: Online';x.textContent='Server is live and saving jobs safely.'+(d.supabaseConfigured?' Database connected.':'')+' AI keys and account permissions are connected separately.'}else{throw new Error('bad')}}).catch(function(){if(timer)clearTimeout(timer);if(pulse)pulse.hidden=true;t.textContent='🟡 Server: Waking up';x.textContent='The free server sleeps when idle. Wait a minute and refresh — the website still works.'})}
 window.checkGodServer=checkGodServer;checkGodServer();
 window.activateGod=activateGod;window.deactivateGod=deactivateGod;window.renderGodActivation=renderGodActivation;
 window.addEventListener('focus',function(){renderGodActivation();if(store.get('godActivationPending',null))registerActivationOnServer()});
