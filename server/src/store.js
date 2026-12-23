@@ -94,4 +94,81 @@ async function updateJob(id, patch) {
   return next;
 }
 
-module.exports = { createJob, getJob, listJobs, updateJob };
+
+/* ---- GOD AI users / activation ----
+   Preferred storage: public.god_users (supabase/002_god_users.sql).
+   Until that migration is run, records fall back to the existing jobs
+   table as done rows with payload.kind='god_user', so activation is
+   really persisted on the currently deployed database, not faked. */
+const memoryUsers = new Map();
+const cleanEmail = (e) => String(e || '').trim().toLowerCase();
+
+async function saveUserRecord(user) {
+  if (!config.supabase.configured) { memoryUsers.set(user.email, user); return user; }
+  try {
+    const [row] = await supabase('god_users?on_conflict=email', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+      body: JSON.stringify({
+        email: user.email, name: user.name || null, activated: user.activated,
+        connections: user.connections || {}, language: user.language || null,
+        niche: user.niche || null, updated_at: new Date().toISOString(),
+      }),
+    });
+    return { email: row.email, name: row.name, activated: row.activated,
+      connections: row.connections || {}, language: row.language, niche: row.niche,
+      createdAt: row.created_at, updatedAt: row.updated_at, storage: 'god_users' };
+  } catch (e) {
+    // god_users table not created yet -> persist in jobs table.
+    await supabase('jobs', { method: 'POST', body: JSON.stringify({
+      id: randomUUID(), user_id: null, type: 'daily_autopilot', status: 'done',
+      payload: { kind: 'god_user', ...user }, result: { stored: 'jobs_fallback' },
+      attempts: 0, max_attempts: 1, run_at: new Date().toISOString(),
+    }) });
+    return { ...user, storage: 'jobs_fallback (run supabase/002_god_users.sql)' };
+  }
+}
+
+async function listUsers(limit = 200) {
+  if (!config.supabase.configured) return [...memoryUsers.values()];
+  try {
+    const rows = await supabase(`god_users?select=*&order=created_at.desc&limit=${limit}`);
+    return rows.map((r) => ({ email: r.email, name: r.name, activated: r.activated,
+      connections: r.connections || {}, language: r.language, niche: r.niche,
+      createdAt: r.created_at, updatedAt: r.updated_at, storage: 'god_users' }));
+  } catch (e) {
+    const rows = await supabase('jobs?select=payload,created_at&order=created_at.desc&limit=500');
+    const byEmail = new Map();
+    for (const r of rows || []) {
+      const u = r.payload;
+      if (u && u.kind === 'god_user' && u.email && !byEmail.has(u.email)) {
+        byEmail.set(u.email, { ...u, createdAt: r.created_at, storage: 'jobs_fallback' });
+      }
+    }
+    return [...byEmail.values()].slice(0, limit);
+  }
+}
+
+async function getUser(email) {
+  const all = await listUsers(500);
+  return all.find((u) => u.email === cleanEmail(email)) || null;
+}
+
+async function upsertUser(input) {
+  const email = cleanEmail(input.email);
+  const existing = await getUser(email).catch(() => null);
+  const now = new Date().toISOString();
+  const user = {
+    email,
+    name: input.name || (existing && existing.name) || null,
+    activated: input.activated !== undefined ? !!input.activated : !!(existing && existing.activated),
+    connections: { ...((existing && existing.connections) || {}), ...(input.connections || {}) },
+    language: input.language || (existing && existing.language) || null,
+    niche: input.niche || (existing && existing.niche) || null,
+    createdAt: (existing && existing.createdAt) || now,
+    updatedAt: now,
+  };
+  return saveUserRecord(user);
+}
+
+module.exports = { createJob, getJob, listJobs, updateJob, upsertUser, listUsers, getUser };
