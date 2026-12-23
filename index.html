@@ -132,6 +132,19 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 .actLog div{background:#0f0d09;border:1px solid #2c2516;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5}
 .actLog time{color:#978a6d;font-size:12px;display:block}
 .engGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
+.fbPagesGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin-top:14px}
+.fbPageCard{background:#100d08;border:1px solid #3a3019;border-radius:18px;padding:16px}
+.fbPageCard.sel{border-color:#1877f2;box-shadow:0 0 0 1px #1877f2 inset}
+.fbPageHead{display:flex;gap:12px;align-items:flex-start}
+.fbAvatar{width:52px;height:52px;flex:0 0 auto;border-radius:50%;background:linear-gradient(135deg,#0d3b8c,#1877f2);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:#fff}
+.fbToggles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.fbToggles .switchRow{margin-top:0;padding:10px}
+@media(max-width:560px){.fbToggles{grid-template-columns:1fr}}
+.moneyGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin-top:14px}
+.moneyCard{background:#100d08;border:1px solid #3a3019;border-radius:18px;padding:16px}
+.moneyCard h3{color:#f2c14e}.progRow{margin-top:10px;font-size:14px;line-height:1.5}
+.progRow .progress{margin:5px 0 2px}.progRow b{color:#f5efe4}
+.goalBanner{border:1px solid #f2c14e;background:linear-gradient(135deg,#241b08,#15120c);border-radius:20px;padding:18px}
 [hidden]{display:none!important}
 @media(min-width:760px){.modal{align-items:center}.sheet{border-radius:24px}}
 </style><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6674108051456605" crossorigin="anonymous"></script></head><body>
@@ -143,7 +156,7 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 <p class="sub">GOD AI makes your videos, edits your files, analyses your uploads, writes titles and captions, posts every day at your time, and replies to comments — in your style, from your memory.</p>
 <button class="howBig" onclick="document.getElementById('howto').scrollIntoView({behavior:'smooth'})">📖 How to Use GOD AI<small>कैसे इस्तेमाल करें — step by step, simple Hindi / English</small></button>
 <button class="gold" onclick="document.getElementById('connect').scrollIntoView({behavior:'smooth'})">Connect my accounts</button> <button class="pill" onclick="show('live');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">🖥️ Live Virtual Screen</button>
-<button class="pill" onclick="show('make')">Make a video</button></div></section>
+<button class="pill" onclick="show('make')">Make a video</button> <button class="pill" onclick="show('money');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">💰 Monetization &amp; Earning</button></div></section>
 
 
 <section id="howto" aria-label="How to use GOD AI">
@@ -151,9 +164,9 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 <p class="muted" data-how-en>New here? Do these 7 steps once. After that, Autopilot does the daily work.</p>
 <p class="muted" data-how-hi hidden>Naye ho? Ye 7 step ek baar kar lo. Uske baad roz ka kaam Autopilot karega.</p></div>
 <div class="howToggle" role="group" aria-label="Guide language"><button id="howBtnEn" class="on" onclick="setHowLang('en')">English</button><button id="howBtnHi" onclick="setHowLang('hi')">हिंदी</button></div></div>
-<div data-how-en><div class="howGrid"><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?w=700&q=80&auto=format&fit=crop" alt="Connect social accounts + Gmail"><span class="howNum">1</span><span class="howIcon">🔗</span></div><div class="howBody"><h3>Connect social accounts + Gmail</h3><ol><li>Tap Connect YouTube, Instagram, Facebook and Gmail.</li><li>Sign in only on the official page. Never type your password on GOD AI.</li><li>Allow posting, comment and support-mail permission.</li></ol><button class="gold howGo" onclick="document.getElementById('connect').scrollIntoView({behavior:'smooth'})">Go to Connect →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=700&q=80&auto=format&fit=crop" alt="Connect AI + ElevenLabs voice"><span class="howNum">2</span><span class="howIcon">🤖</span></div><div class="howBody"><h3>Connect AI + ElevenLabs voice</h3><ol><li>Tap Connect Gemini, Claude, OpenAI or Grok.</li><li>Create an API key on the official page and paste it here. Keep it secret.</li><li>For natural human voice, connect ElevenLabs in the Voiceover tab.</li></ol><button class="gold howGo" onclick="document.getElementById('connect-ai').scrollIntoView({behavior:'smooth'})">Go to Connect AI →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=700&q=80&auto=format&fit=crop" alt="Choose your language"><span class="howNum">3</span><span class="howIcon">🌐</span></div><div class="howBody"><h3>Choose your language</h3><ol><li>Select Hindi, Assamese, Bengali, English or any language.</li><li>Script, voiceover, title and captions will use that language automatically.</li></ol><button class="gold howGo" onclick="document.getElementById('language').scrollIntoView({behavior:'smooth'})">Choose language →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=700&q=80&auto=format&fit=crop" alt="Turn ON Autopilot + write your wish"><span class="howNum">4</span><span class="howIcon">🚀</span></div><div class="howBody"><h3>Turn ON Autopilot + write your wish</h3><ol><li>Open Autopilot and turn it ON.</li><li>Write your topic/niche and videos per day.</li><li>In the Prompt Box, write any special request — GOD AI saves it in Memory.</li></ol><button class="gold howGo" onclick="show('autopilot');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">Open Autopilot →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?w=700&q=80&auto=format&fit=crop" alt="Make video, SEO and voice"><span class="howNum">5</span><span class="howIcon">🎬</span></div><div class="howBody"><h3>Make video, SEO and voice</h3><ol><li>Write a topic, or let Autopilot decide.</li><li>GOD AI writes the script, voiceover, title, description, hashtags, tags and thumbnail text.</li><li>Real free stock clips from Pexels/Pixabay can be used (Step 1C). If AI video fails, a code-animated video is made automatically.</li></ol><button class="gold howGo" onclick="show('make');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">Make a video →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1611926653458-09294b3142bf?w=700&q=80&auto=format&fit=crop" alt="Upload schedule"><span class="howNum">6</span><span class="howIcon">🕐</span></div><div class="howBody"><h3>Upload schedule</h3><ol><li>Set your daily time in Daily Schedule, or let Autopilot pick the best time.</li><li>GOD AI posts to your connected YouTube, Instagram and Facebook and replies to comments.</li></ol><button class="gold howGo" onclick="show('schedule');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">Open Schedule →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1626785774573-4b799315345d?w=700&q=80&auto=format&fit=crop" alt="Problem Solver"><span class="howNum">7</span><span class="howIcon">🛠️</span></div><div class="howBody"><h3>Problem Solver</h3><ol><li>Copyright, low views, strike or monetization problem? Open Problem Solver.</li><li>Choose the problem. GOD AI makes a fix plan and a support email draft.</li><li>Money, deals and deleting videos always need your approval first.</li></ol><button class="gold howGo" onclick="show('problem');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">Open Problem Solver →</button></div></article></div>
+<div data-how-en><div class="howGrid"><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?w=700&q=80&auto=format&fit=crop" alt="Connect social accounts + Gmail"><span class="howNum">1</span><span class="howIcon">🔗</span></div><div class="howBody"><h3>Connect social accounts + Gmail</h3><ol><li>Tap Connect YouTube, Instagram, Facebook and Gmail. For Facebook, connect your <b>profile</b>, then select <b>all Pages you manage</b> in the Facebook Pages tab.</li><li>Sign in only on the official page. Never type your password on GOD AI.</li><li>Allow posting, comment and support-mail permission.</li></ol><button class="gold howGo" onclick="document.getElementById('connect').scrollIntoView({behavior:'smooth'})">Go to Connect →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=700&q=80&auto=format&fit=crop" alt="Connect AI + ElevenLabs voice"><span class="howNum">2</span><span class="howIcon">🤖</span></div><div class="howBody"><h3>Connect AI + ElevenLabs voice</h3><ol><li>Tap Connect Gemini, Claude, OpenAI or Grok.</li><li>Create an API key on the official page and paste it here. Keep it secret.</li><li>For natural human voice, connect ElevenLabs in the Voiceover tab.</li></ol><button class="gold howGo" onclick="document.getElementById('connect-ai').scrollIntoView({behavior:'smooth'})">Go to Connect AI →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=700&q=80&auto=format&fit=crop" alt="Choose your language"><span class="howNum">3</span><span class="howIcon">🌐</span></div><div class="howBody"><h3>Choose your language</h3><ol><li>Select Hindi, Assamese, Bengali, English or any language.</li><li>Script, voiceover, title and captions will use that language automatically.</li></ol><button class="gold howGo" onclick="document.getElementById('language').scrollIntoView({behavior:'smooth'})">Choose language →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=700&q=80&auto=format&fit=crop" alt="Turn ON Autopilot + write your wish"><span class="howNum">4</span><span class="howIcon">🚀</span></div><div class="howBody"><h3>Turn ON Autopilot + write your wish</h3><ol><li>Open Autopilot and turn it ON.</li><li>Write your topic/niche and videos per day.</li><li>In the Prompt Box, write any special request — GOD AI saves it in Memory.</li></ol><button class="gold howGo" onclick="show('autopilot');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">Open Autopilot →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?w=700&q=80&auto=format&fit=crop" alt="Make video, SEO and voice"><span class="howNum">5</span><span class="howIcon">🎬</span></div><div class="howBody"><h3>Make video, SEO and voice</h3><ol><li>Write a topic, or let Autopilot decide.</li><li>GOD AI writes the script, voiceover, title, description, hashtags, tags and thumbnail text.</li><li>Real free stock clips from Pexels/Pixabay can be used (Step 1C). If AI video fails, a code-animated video is made automatically.</li></ol><button class="gold howGo" onclick="show('make');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">Make a video →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1611926653458-09294b3142bf?w=700&q=80&auto=format&fit=crop" alt="Upload schedule"><span class="howNum">6</span><span class="howIcon">🕐</span></div><div class="howBody"><h3>Upload schedule</h3><ol><li>Set your daily time in Daily Schedule, or let Autopilot pick the best time.</li><li>GOD AI posts to your connected YouTube, Instagram and Facebook and replies to comments.</li></ol><button class="gold howGo" onclick="show('schedule');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">Open Schedule →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1626785774573-4b799315345d?w=700&q=80&auto=format&fit=crop" alt="Problem Solver"><span class="howNum">7</span><span class="howIcon">🛠️</span></div><div class="howBody"><h3>Problem Solver</h3><ol><li>Copyright, low views, strike or monetization problem? Open Problem Solver.</li><li>Choose the problem. GOD AI makes a fix plan and a support email draft.</li><li>Money, deals and deleting videos always need your approval first.</li></ol><button class="gold howGo" onclick="show('problem');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">Open Problem Solver →</button></div></article></div>
 <h3 style="margin-top:24px">Common questions (FAQ)</h3><div class="faqWrap"><details><summary>Is GOD AI free?</summary><p>Yes, free to use with ads. Some AI/voice services have their own free limits; paid use is billed by that service to your own account.</p></details><details><summary>Do I type my password on GOD AI?</summary><p>No. Never. You always sign in on the official YouTube, Instagram, Facebook or Google page.</p></details><details><summary>What if I do nothing every day?</summary><p>Turn Autopilot ON once. GOD AI decides topic, making time and upload time, then posts daily to connected accounts.</p></details><details><summary>Video nahi bana toh? / What if the video fails?</summary><p>Video Fallback makes a code-animated video automatically, so the daily post does not stop.</p></details><details><summary>Will views and money come surely?</summary><p>No one can guarantee views or income. GOD AI does the daily work properly; results depend on content and audience.</p></details></div></div>
-<div data-how-hi hidden><div class="howGrid"><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?w=700&q=80&auto=format&fit=crop" alt="Social account + Gmail connect karo"><span class="howNum">1</span><span class="howIcon">🔗</span></div><div class="howBody"><h3>Social account + Gmail connect karo</h3><ol><li>Connect YouTube, Instagram, Facebook aur Gmail dabao.</li><li>Login sirf official page par karo. GOD AI par password kabhi mat likho.</li><li>Post, comment aur support-mail ki permission Allow karo.</li></ol><button class="gold howGo" onclick="document.getElementById('connect').scrollIntoView({behavior:'smooth'})">Connect par jao →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=700&q=80&auto=format&fit=crop" alt="AI + ElevenLabs voice connect karo"><span class="howNum">2</span><span class="howIcon">🤖</span></div><div class="howBody"><h3>AI + ElevenLabs voice connect karo</h3><ol><li>Connect Gemini, Claude, OpenAI ya Grok dabao.</li><li>Official page se API key banao aur yahan paste karo. Key kisi ko mat batao.</li><li>Asli insaan jaisi voice ke liye Voiceover tab me ElevenLabs connect karo.</li></ol><button class="gold howGo" onclick="document.getElementById('connect-ai').scrollIntoView({behavior:'smooth'})">Connect AI par jao →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=700&q=80&auto=format&fit=crop" alt="Apni language chuno"><span class="howNum">3</span><span class="howIcon">🌐</span></div><div class="howBody"><h3>Apni language chuno</h3><ol><li>Hindi, Assamese, Bengali, English ya koi bhi language chuno.</li><li>Script, voiceover, title aur captions automatic usi language me honge.</li></ol><button class="gold howGo" onclick="document.getElementById('language').scrollIntoView({behavior:'smooth'})">Language chuno →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=700&q=80&auto=format&fit=crop" alt="Autopilot ON karo + apni wish likho"><span class="howNum">4</span><span class="howIcon">🚀</span></div><div class="howBody"><h3>Autopilot ON karo + apni wish likho</h3><ol><li>Autopilot kholo aur ON karo.</li><li>Apna topic/niche aur roz kitne video, ye likho.</li><li>Prompt Box me koi special request likho — GOD AI Memory me save kar lega.</li></ol><button class="gold howGo" onclick="show('autopilot');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">Autopilot kholo →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?w=700&q=80&auto=format&fit=crop" alt="Video, SEO aur voice banao"><span class="howNum">5</span><span class="howIcon">🎬</span></div><div class="howBody"><h3>Video, SEO aur voice banao</h3><ol><li>Topic likho, ya Autopilot ko khud decide karne do.</li><li>GOD AI script, voiceover, title, description, hashtags, tags aur thumbnail text likhega.</li><li>Pexels/Pixabay ke real free stock clips bhi use honge (Step 1C). AI video na bane toh code-animated video automatic ban jayega.</li></ol><button class="gold howGo" onclick="show('make');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">Video banao →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1611926653458-09294b3142bf?w=700&q=80&auto=format&fit=crop" alt="Upload schedule set karo"><span class="howNum">6</span><span class="howIcon">🕐</span></div><div class="howBody"><h3>Upload schedule set karo</h3><ol><li>Daily Schedule me apna time set karo, ya Autopilot best time khud chune.</li><li>GOD AI connected YouTube, Instagram, Facebook par post karega aur comments ka reply dega.</li></ol><button class="gold howGo" onclick="show('schedule');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">Schedule kholo →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1626785774573-4b799315345d?w=700&q=80&auto=format&fit=crop" alt="Problem Solver"><span class="howNum">7</span><span class="howIcon">🛠️</span></div><div class="howBody"><h3>Problem Solver</h3><ol><li>Copyright, low views, strike ya monetization problem? Problem Solver kholo.</li><li>Problem chuno. GOD AI fix plan aur support email draft banayega.</li><li>Paisa, deal aur video delete — inme pehle tumhari approval lagegi.</li></ol><button class="gold howGo" onclick="show('problem');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">Problem Solver kholo →</button></div></article></div>
+<div data-how-hi hidden><div class="howGrid"><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?w=700&q=80&auto=format&fit=crop" alt="Social account + Gmail connect karo"><span class="howNum">1</span><span class="howIcon">🔗</span></div><div class="howBody"><h3>Social account + Gmail connect karo</h3><ol><li>Connect YouTube, Instagram, Facebook aur Gmail dabao. Facebook me <b>profile</b> connect karke Facebook Pages tab me <b>apne saare Pages select</b> karo.</li><li>Login sirf official page par karo. GOD AI par password kabhi mat likho.</li><li>Post, comment aur support-mail ki permission Allow karo.</li></ol><button class="gold howGo" onclick="document.getElementById('connect').scrollIntoView({behavior:'smooth'})">Connect par jao →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=700&q=80&auto=format&fit=crop" alt="AI + ElevenLabs voice connect karo"><span class="howNum">2</span><span class="howIcon">🤖</span></div><div class="howBody"><h3>AI + ElevenLabs voice connect karo</h3><ol><li>Connect Gemini, Claude, OpenAI ya Grok dabao.</li><li>Official page se API key banao aur yahan paste karo. Key kisi ko mat batao.</li><li>Asli insaan jaisi voice ke liye Voiceover tab me ElevenLabs connect karo.</li></ol><button class="gold howGo" onclick="document.getElementById('connect-ai').scrollIntoView({behavior:'smooth'})">Connect AI par jao →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=700&q=80&auto=format&fit=crop" alt="Apni language chuno"><span class="howNum">3</span><span class="howIcon">🌐</span></div><div class="howBody"><h3>Apni language chuno</h3><ol><li>Hindi, Assamese, Bengali, English ya koi bhi language chuno.</li><li>Script, voiceover, title aur captions automatic usi language me honge.</li></ol><button class="gold howGo" onclick="document.getElementById('language').scrollIntoView({behavior:'smooth'})">Language chuno →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=700&q=80&auto=format&fit=crop" alt="Autopilot ON karo + apni wish likho"><span class="howNum">4</span><span class="howIcon">🚀</span></div><div class="howBody"><h3>Autopilot ON karo + apni wish likho</h3><ol><li>Autopilot kholo aur ON karo.</li><li>Apna topic/niche aur roz kitne video, ye likho.</li><li>Prompt Box me koi special request likho — GOD AI Memory me save kar lega.</li></ol><button class="gold howGo" onclick="show('autopilot');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">Autopilot kholo →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?w=700&q=80&auto=format&fit=crop" alt="Video, SEO aur voice banao"><span class="howNum">5</span><span class="howIcon">🎬</span></div><div class="howBody"><h3>Video, SEO aur voice banao</h3><ol><li>Topic likho, ya Autopilot ko khud decide karne do.</li><li>GOD AI script, voiceover, title, description, hashtags, tags aur thumbnail text likhega.</li><li>Pexels/Pixabay ke real free stock clips bhi use honge (Step 1C). AI video na bane toh code-animated video automatic ban jayega.</li></ol><button class="gold howGo" onclick="show('make');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">Video banao →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1611926653458-09294b3142bf?w=700&q=80&auto=format&fit=crop" alt="Upload schedule set karo"><span class="howNum">6</span><span class="howIcon">🕐</span></div><div class="howBody"><h3>Upload schedule set karo</h3><ol><li>Daily Schedule me apna time set karo, ya Autopilot best time khud chune.</li><li>GOD AI connected YouTube, Instagram, Facebook par post karega aur comments ka reply dega.</li></ol><button class="gold howGo" onclick="show('schedule');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">Schedule kholo →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1626785774573-4b799315345d?w=700&q=80&auto=format&fit=crop" alt="Problem Solver"><span class="howNum">7</span><span class="howIcon">🛠️</span></div><div class="howBody"><h3>Problem Solver</h3><ol><li>Copyright, low views, strike ya monetization problem? Problem Solver kholo.</li><li>Problem chuno. GOD AI fix plan aur support email draft banayega.</li><li>Paisa, deal aur video delete — inme pehle tumhari approval lagegi.</li></ol><button class="gold howGo" onclick="show('problem');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">Problem Solver kholo →</button></div></article></div>
 <h3 style="margin-top:24px">Aam sawal (FAQ)</h3><div class="faqWrap"><details><summary>Kya GOD AI free hai?</summary><p>Ha, ads ke saath free hai. Kuch AI/voice service ki apni free limit hoti hai; paid use ka paisa wahi service tumhare account se legi.</p></details><details><summary>Kya password GOD AI par likhna hai?</summary><p>Nahi, kabhi nahi. Login hamesha official YouTube, Instagram, Facebook ya Google page par hota hai.</p></details><details><summary>Roz kuch na karu toh?</summary><p>Ek baar Autopilot ON kar do. Topic, video banane ka time aur upload time GOD AI khud decide karke roz post karega.</p></details><details><summary>Video nahi bana toh kya hoga?</summary><p>Video Fallback automatic code-animated video bana dega, daily post rukega nahi.</p></details><details><summary>Views aur paisa pakka milega?</summary><p>Views ya income ki guarantee koi nahi de sakta. GOD AI roz ka kaam sahi se karega; result content aur audience par hai.</p></details></div></div>
 <div class="note"><b>Safe rule:</b> <span data-how-en>Never share your password or API key with anyone. Money, brand deals, contracts and deleting videos always need the owner's approval first.</span><span data-how-hi hidden>Apna password ya API key kisi ko mat do. Paisa, brand deal, contract aur video delete karne me pehle owner ki approval lagegi.</span></div>
 </section>
@@ -168,8 +181,9 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 <h3>Instagram</h3><p>Post Reels and photos, write captions and hashtags, reply to comments.</p><div class="status" id="st-ig">Not connected</div>
 <button onclick="connectFlow('Instagram','ig')">Connect Instagram</button></div>
 <div class="connect fb"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M14 8h3V4h-3c-2.2 0-4 1.8-4 4v2H7v4h3v7h4v-7h3l1-4h-4V8Z"/></svg></div>
-<h3>Facebook</h3><p>Post to your Page, write captions, reply to comments.</p><div class="status" id="st-fb">Not connected</div>
-<button onclick="connectFlow('Facebook','fb')">Connect Facebook</button></div>
+<h3>Facebook — Profile + Pages</h3><p>Connect your Facebook <b>profile</b> once, then GOD AI can control <b>all Pages you manage</b> — post videos/reels/photos, reply to comments &amp; messages, like and share, separately for each Page.</p><div class="status" id="st-fb">Not connected</div>
+<button onclick="connectFlow('Facebook','fb')">Connect Facebook Profile + Pages</button>
+<button style="margin-top:8px;background:rgba(255,255,255,.22);color:#fff" onclick="show('fbpages');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">Manage my Pages →</button></div>
 <div class="connect gmail"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></div>
 <h3>Gmail — Support Mail</h3><p>So GOD AI can talk to YouTube / Instagram / Facebook support for you: read support replies, write drafts and follow up on your problem cases.</p><div class="status" id="st-gmail">Not connected</div>
 <button onclick="connectFlow('Gmail','gmail')">Connect Gmail</button></div>
@@ -257,6 +271,7 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 <button class="tab on" data-v="make" onclick="show('make')">Make Video</button>
 <button class="tab" data-v="live" onclick="show('live')">🖥️ Live Screen</button>
 <button class="tab" data-v="autopilot" onclick="show('autopilot')">Autopilot</button>
+<button class="tab" data-v="money" onclick="show('money')">💰 Monetization &amp; Earning</button>
 <button class="tab" data-v="seo" onclick="show('seo')">SEO Auto Writer</button>
 <button class="tab" data-v="voice" onclick="show('voice')">Voiceover</button>
 <button class="tab" data-v="edit" onclick="show('edit')">Edit Video</button>
@@ -264,6 +279,7 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 <button class="tab" data-v="memory" onclick="show('memory')">Memory</button>
 <button class="tab" data-v="schedule" onclick="show('schedule')">Daily Schedule</button>
 <button class="tab" data-v="comments" onclick="show('comments')">Messages &amp; Comments</button>
+<button class="tab" data-v="fbpages" onclick="show('fbpages')">Facebook Pages</button>
 <button class="tab" data-v="problem" onclick="show('problem')">Problem Solver</button>
 <button class="tab" data-v="ads" onclick="show('ads')">Ads Setup</button>
 </div>
@@ -443,6 +459,49 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 <div class="note"><b>Owner approval always:</b> brand deals, money, contracts, payments and deleting anything need your approval first — even if every auto-reply switch is ON. Spam, scams and abuse are ignored/reported, never liked or shared.</div>
 </div></section>
 
+
+<section class="view" id="v-fbpages"><div class="grid">
+<div class="card" style="border-color:#1877f2"><span class="badge">FACEBOOK PROFILE + ALL YOUR PAGES</span>
+<h3 style="margin-top:10px">Facebook Profile + Pages control</h3>
+<p class="muted">Connect your Facebook <b>profile</b> once (official Facebook login — password/PIN is never typed on GOD AI). After you allow official Meta permission and select your Pages, GOD AI controls your profile <b>and every Page you manage</b> from here. Each Page can have its own Autopilot, posting and reply settings.</p>
+<div class="status" id="fbProfileStatus">Facebook profile: not connected</div>
+<p><button class="gold" onclick="connectFlow('Facebook','fb')">Connect Facebook Profile</button>
+<button class="pill" onclick="loadFbPagesOfficial()">Load my Pages from Facebook</button></p>
+<label>Your Facebook profile name</label><input id="fbProfileName" placeholder="Example: your name as on Facebook">
+<div class="fbToggles">
+<div class="switchRow"><label class="switch"><input type="checkbox" id="fbProfilePost" onchange="saveFbProfile(false)"><span class="slider"></span></label><div><b>Post to my profile</b><div class="small">Share new videos/posts on your own profile too.</div></div></div>
+<div class="switchRow"><label class="switch"><input type="checkbox" id="fbProfileReply" checked onchange="saveFbProfile(false)"><span class="slider"></span></label><div><b>Profile replies</b><div class="small">Reply to profile comments/messages warmly.</div></div></div>
+</div>
+<p><button class="gold" onclick="saveFbProfile(true)">Save profile settings</button></p>
+<div id="fbProfileOut" class="muted"></div>
+<div class="note"><b>Official permission note:</b> GOD AI can control only the profile and Pages <b>you</b> allow on the official Facebook/Meta permission screen, and only Pages where you are admin/editor. No password, PIN or OTP is ever asked inside GOD AI — use Take Control on the Live Screen if Facebook asks. You can remove access anytime in Facebook Settings → Apps and websites. Money, deals, contracts and deleting posts always need your approval first.</div>
+</div>
+
+<div class="card"><h3>Add / select your Pages</h3>
+<p class="muted">After connecting, tap <b>Load my Pages from Facebook</b>. Until the server connection finishes, add each Page here once — GOD AI saves it on this device and applies your settings to every video/Autopilot job.</p>
+<label>Page name</label><input id="fbNewName" placeholder="Example: Suno Kahani">
+<label>Page username or link (optional)</label><input id="fbNewHandle" placeholder="Example: @sunokahani or facebook.com/...">
+<label>Page topic / niche</label><input id="fbNewNiche" placeholder="Example: Hindi moral story, comedy, devotional">
+<label>Videos per day on this Page</label><select id="fbNewPerDay"><option value="1">1 daily</option><option value="2">2 daily</option><option value="3">3 daily</option></select>
+<label>Daily post time</label><input type="time" id="fbNewTime" value="19:00">
+<p><button class="gold" onclick="addFbPage()">Add this Page</button>
+<button class="pill" onclick="selectAllFbPages(true)">Select all Pages</button>
+<button class="pill" onclick="selectAllFbPages(false)">Select none</button></p>
+<div id="fbPagesOut" class="muted"></div>
+<p class="small">Tick <b>Control this Page</b> on every Page GOD AI should run. Untick a Page and GOD AI will not post/reply there.</p>
+</div>
+</div>
+
+<div class="card" style="margin-top:14px"><h3>My Facebook Pages</h3>
+<p class="muted">Per-Page settings: Autopilot, post, reply, like and share — set each Page separately. Changes save automatically on this device.</p>
+<div class="fbPagesGrid" id="fbPagesList"></div>
+<p><button class="gold" onclick="saveFbPages(true)">Save all Page settings</button>
+<button class="pill" onclick="show('autopilot')">Open Autopilot</button>
+<button class="pill" onclick="show('live')">Watch on Live Screen</button></p>
+<div id="fbPagesSummary" class="muted"></div>
+<p class="small">Honest note: this page saves your profile/Pages and settings on this device. Real posting, replies, likes and shares on Facebook happen through the official Meta permission + server connection for the Pages you selected; if Facebook asks for login approval, Take Control on the Live Screen is how you do that part safely yourself. Views/income are not guaranteed.</p>
+</div></section>
+
 <section class="view" id="v-problem"><div class="grid">
 <div class="card"><img class="ph" src="https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=800&q=80&auto=format&fit=crop" alt="Problem solver">
 <h3>Problem Solver — GOD AI fixes account problems</h3>
@@ -478,6 +537,68 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 <h3 style="margin-top:18px">My problem cases</h3><div class="list" id="caseList"></div>
 </div>
 </div></section>
+
+
+<section class="view" id="v-money">
+<div class="goalBanner"><span class="badge">GOD AI GOAL — MAXIMUM BENEFIT FOR YOU</span>
+<h3 style="margin-top:10px;font-size:24px">💰 Monetization &amp; Earning Growth</h3>
+<p class="muted">This is GOD AI's main goal for every user: <b>if monetization is OFF, GOD AI works to get it ON. If monetization is already ON, GOD AI works to grow your earning as much as possible</b> — better topics, long + Shorts mix, right posting plan and daily tracking.</p>
+<label>Your channel / page topic (niche)</label><input id="monNiche" placeholder="Example: Hindi comedy, moral story, devotional, cooking, physiotherapy tips">
+<label>Your goal</label><select id="monGoal"><option value="both">First get monetized, then grow earning (recommended)</option><option value="monetize">Get monetization ON</option><option value="grow">Already monetized — grow my earning</option></select>
+<p><button class="gold" onclick="checkMonetization()">Check my eligibility</button> <button class="pill" onclick="makeEarningPlan()">Make my earning growth plan</button> <button class="pill" onclick="applyMonGoal()">Apply goal to Autopilot + Memory</button></p>
+<div id="monGoalOut" class="muted"></div>
+<p class="small">Honest note: eligibility rules are set by YouTube / Meta and can change; final approval is always theirs. Views, monetization approval and income are <b>not guaranteed</b>. GOD AI never buys views/subscribers, never uses copyrighted content and never breaks platform rules to chase money — that can kill monetization.</p>
+</div>
+
+<div class="moneyGrid">
+<div class="moneyCard"><h3>▶️ YouTube</h3>
+<p class="small">Full Partner Program (ad revenue): <b>1,000 subscribers</b> + <b>4,000 valid public watch hours</b> (12 months) <b>OR 10 million valid Shorts views</b> (90 days). Earlier fan-funding level: 500 subscribers + 3,000 watch hours or 3 million Shorts views.</p>
+<label>Subscribers now</label><input id="ytSubs" type="number" min="0" placeholder="Example: 2104">
+<label>Public watch hours (last 12 months)</label><input id="ytHours" type="number" min="0" placeholder="Example: 850">
+<label>Shorts views (last 90 days)</label><input id="ytShorts" type="number" min="0" placeholder="Example: 250000">
+<label>Monetization now</label><select id="ytMon"><option value="no">Not monetized yet</option><option value="early">Early level (fan funding)</option><option value="yes">Fully monetized ✓</option></select>
+</div>
+
+<div class="moneyCard"><h3>📘 Facebook Page</h3>
+<p class="small">Facebook content monetization is mostly <b>invite / eligibility based</b> — check Professional Dashboard → Monetization. Common guideposts: <b>Stars: 500 followers</b> (30 days); in-stream ads guidepost: <b>10,000 followers + 600,000 minutes viewed</b> (60 days) + 5 active videos. Original content + policy clean Page is a must.</p>
+<label>Page followers now</label><input id="fbFollowers" type="number" min="0" placeholder="Example: 1200">
+<label>Minutes viewed (last 60 days)</label><input id="fbMinutes" type="number" min="0" placeholder="Example: 45000">
+<label>Active videos on Page</label><input id="fbVideos" type="number" min="0" placeholder="Example: 20">
+<label>Monetization now</label><select id="fbMon"><option value="no">Not monetized yet</option><option value="stars">Stars only</option><option value="yes">Content monetization ON ✓</option></select>
+</div>
+
+<div class="moneyCard"><h3>📸 Instagram</h3>
+<p class="small">Instagram earning is feature-based: <b>Gifts, Subscriptions, branded content / brand deals</b> and bonuses where available. Needs a professional (Creator/Business) account, 18+, original content and clean policy status. Subscriptions commonly need about <b>10,000 followers</b>; exact eligibility shows in Professional Dashboard → Monetization.</p>
+<label>Followers now</label><input id="igFollowers" type="number" min="0" placeholder="Example: 850">
+<label>Account type</label><select id="igType"><option value="creator">Creator account</option><option value="business">Business account</option><option value="personal">Personal account (change to Creator)</option></select>
+<label>Monetization now</label><select id="igMon"><option value="no">Not earning yet</option><option value="gifts">Gifts / brand deals sometimes</option><option value="yes">Earning regularly ✓</option></select>
+</div>
+</div>
+
+<div class="card" style="margin-top:14px"><h3>Your eligibility report &amp; steps to get monetized</h3>
+<div id="monOut" class="muted">Fill your numbers above and tap <b>Check my eligibility</b>. GOD AI will show how much is done, how much is left, and the exact next steps for each platform.</div></div>
+
+<div class="card" style="margin-top:14px"><h3>Earning growth plan (when monetization is ON)</h3>
+<p class="muted">Higher-RPM topics, long video + Shorts mix and a weekly posting plan for your niche. Optional: write your monthly views and RPM to see a rough estimate (estimate only, never a promise).</p>
+<label>Monthly views now (optional)</label><input id="monViews" type="number" min="0" placeholder="Example: 100000">
+<label>Your RPM — ₹ per 1,000 views (optional, from YouTube Studio)</label><input id="monRpm" type="number" min="0" placeholder="Example: 60">
+<p><button class="gold" onclick="makeEarningPlan()">Make my earning growth plan</button></p>
+<div id="planOut" class="muted"></div></div>
+
+<div class="card" style="margin-top:14px"><h3>📈 Earning tracker</h3>
+<p class="muted">Save a snapshot whenever you check: followers, views, watch time and earning. GOD AI keeps the history on this device so growth is visible week by week.</p>
+<label>Platform</label><select id="trPlatform"><option>YouTube</option><option>Facebook</option><option>Instagram</option></select>
+<label>Subscribers / followers</label><input id="trFollowers" type="number" min="0" placeholder="Example: 2104">
+<label>Views (last 28 days)</label><input id="trViews" type="number" min="0" placeholder="Example: 50000">
+<label>Watch hours / minutes viewed</label><input id="trWatch" type="number" min="0" placeholder="Example: 850">
+<label>Earning this month (₹, if any)</label><input id="trEarnings" type="number" min="0" placeholder="Example: 0">
+<label>Note (optional)</label><input id="trNote" placeholder="Example: Shorts views low, long video did well">
+<p><button class="gold" onclick="addTracker()">Save snapshot</button></p>
+<div id="trackerSummary" class="muted"></div>
+<div class="list" id="trackerList"></div>
+<p class="small">Tracker data stays on this device. Money, brand deals, contracts and payout/bank details always need your approval and are done by you personally on the official platform.</p>
+</div>
+</section>
 
 <section class="view" id="v-ads"><div class="grid">
 <div class="card"><h3>Ads Setup (Owner)</h3>
@@ -597,6 +718,7 @@ function openModal(id){$(id).classList.add('on')}function closeModal(id){$(id).c
 let pendingConnect=null;
 function connectFlow(name,key){pendingConnect={name,key};$('cTitle').textContent='Connect '+name;
 if(key==='gmail'){$('cBody').innerHTML='<p><b>Step 1:</b> Tap Continue. The official Google sign-in page opens.</p><p><b>Step 2:</b> Sign in there. Never type your Gmail password on GOD AI.</p><p><b>Step 3:</b> Allow mail permission so GOD AI can read support replies and prepare drafts.</p><p><b>Step 4:</b> Come back here and set auto-draft / auto-reply in Problem Solver. Money, deals and contracts always need your approval first.</p>'}
+else if(key==='fb'){$('cBody').innerHTML='<p><b>Step 1:</b> Tap Continue. The official Facebook sign-in page opens.</p><p><b>Step 2:</b> Sign in with your Facebook <b>profile</b> there. Never type your Facebook password or PIN on GOD AI.</p><p><b>Step 3:</b> Allow official Meta permission for your profile <b>and select every Page you manage</b> that GOD AI should control (posting, comments, messages).</p><p><b>Step 4:</b> Come back and open the <b>Facebook Pages</b> tab — tick your Pages and set Autopilot / post / reply separately for each Page. You can remove access anytime in Facebook Settings.</p>'}
 else{$('cBody').innerHTML='<p><b>Step 1:</b> Tap Continue. The official '+name+' sign-in page opens.</p><p><b>Step 2:</b> Sign in there. Never type your '+name+' password on GOD AI.</p><p><b>Step 3:</b> Allow posting and comment reply permission.</p><p><b>Step 4:</b> Come back here. Your status will show Connected.</p>'}
 $('cBtn').textContent='Continue to official '+name+' sign-in';openModal('connectModal')}
 $('cBtn').onclick=()=>{if(!pendingConnect)return;const{name,key}=pendingConnect;
@@ -701,7 +823,7 @@ function openSeoWriter(){if($('topic').value.trim()&&!$('seoTopic').value.trim()
 
 function makeVideo(){const t=$('topic').value.trim();if(!t){toast('Please write a topic first');return}
 const L=selectedLanguage();const seo=generateSeoData(t,{category:$('seoCategory')?$('seoCategory').value:'',audience:$('seoAudience')?$('seoAudience').value:'',type:$('vtype').value});
-const job={type:$('vtype').value,topic:t,lang:L.name,langCode:L.code,locale:L.locale,scriptLang:L.name,voiceLang:L.name,titleLang:L.name,captionLang:L.name,len:$('len').value,dest:$('dest').value,fallback:store.get('videoFallback',true),ai:['gemini','claude','openai','grok'].filter(k=>store.get('ai_'+k,'')),voice:store.get('voice',null),stock:stockJobInfo(($('stockQuery')&&$('stockQuery').value.trim())||t,true),seo:seo,specialPrompt:store.get('specialPrompt',''),autopilot:!!(store.get('autopilot',{})||{}).on,at:new Date().toISOString()};
+const job={type:$('vtype').value,topic:t,lang:L.name,langCode:L.code,locale:L.locale,scriptLang:L.name,voiceLang:L.name,titleLang:L.name,captionLang:L.name,len:$('len').value,dest:$('dest').value,fallback:store.get('videoFallback',true),ai:['gemini','claude','openai','grok'].filter(k=>store.get('ai_'+k,'')),voice:store.get('voice',null),stock:stockJobInfo(($('stockQuery')&&$('stockQuery').value.trim())||t,true),seo:seo,specialPrompt:store.get('specialPrompt',''),autopilot:!!(store.get('autopilot',{})||{}).on,facebookProfile:fbProfileSettings(),facebookPages:selectedFbPages(),at:new Date().toISOString()};
 const q=store.get('queue',[]);q.push(job);store.set('queue',q);store.set('seoLatest',seo);
 if($('seoTopic'))$('seoTopic').value=t;renderSeo(seo);
 $('makeOut').innerHTML='<b>Added to queue ✓</b><br>'+job.type+' · '+job.len+' min · '+job.lang+'<br>Topic: '+t+'<br>Post to: '+job.dest+'<br>Real clips: '+stockSummary(job.stock)+'<br>Voiceover: '+voiceSummary()+'<br><span class="small">SEO Auto Writer saved with this job: separate YouTube / Instagram / Facebook title, description, hashtags, tags, keywords, category ('+job.seo.category+'), pinned comment and thumbnail text in '+job.lang+'. Open the SEO Auto Writer tab to copy any part.'+(job.specialPrompt?'<br>Your special request applied: '+escHtml(job.specialPrompt):'')+' GOD AI will automatically write the script, voiceover and captions in '+job.lang+', then upload to your connected accounts.'+(job.fallback?'<br>Video Fallback ON: if AI video fails, a code-animated video is made automatically so the daily post never stops.':'')+(job.ai.length?'':'<br>Tip: connect Gemini, Claude, OpenAI or Grok above for better scripts.')+'</span>';
@@ -969,7 +1091,7 @@ function toggleAutopilot(){saveAutopilot(true)}
 function queueAutopilotToday(){saveAutopilot(false);const a=autopilotSettings(),plan=buildAutopilotPlan(),L=selectedLanguage();
 const q=store.get('queue',[]);let added=0;
 plan[0].videos.forEach(v=>{const seo=generateSeoData(v.topic,{type:'Short / Reel'});
-q.push({type:'Short / Reel',topic:v.topic,lang:L.name,langCode:L.code,locale:L.locale,scriptLang:L.name,voiceLang:L.name,titleLang:L.name,captionLang:L.name,len:'1',dest:a.dest,fallback:store.get('videoFallback',true),ai:['gemini','claude','openai','grok'].filter(k=>store.get('ai_'+k,'')),voice:store.get('voice',null),stock:stockJobInfo(v.topic,false),seo:seo,specialPrompt:store.get('specialPrompt',''),autopilot:true,makeAt:v.makeAt,uploadTimes:{youtube:v.youtube,instagram:v.instagram,facebook:v.facebook},at:new Date().toISOString()});added++});
+q.push({type:'Short / Reel',topic:v.topic,lang:L.name,langCode:L.code,locale:L.locale,scriptLang:L.name,voiceLang:L.name,titleLang:L.name,captionLang:L.name,len:'1',dest:a.dest,fallback:store.get('videoFallback',true),ai:['gemini','claude','openai','grok'].filter(k=>store.get('ai_'+k,'')),voice:store.get('voice',null),stock:stockJobInfo(v.topic,false),seo:seo,specialPrompt:store.get('specialPrompt',''),autopilot:true,facebookProfile:fbProfileSettings(),facebookPages:selectedFbPages(),makeAt:v.makeAt,uploadTimes:{youtube:v.youtube,instagram:v.instagram,facebook:v.facebook},at:new Date().toISOString()});added++});
 store.set('queue',q);
 $('autoOut').innerHTML='<b>Today added to queue ✓</b><br>'+added+' video job(s) with topic, making time, upload times, SEO and your special request saved.';
 toast('Today Autopilot video added to queue')}
@@ -1068,5 +1190,143 @@ if(e){ENG_IDS.forEach(id=>{if($(id)&&id in e)$(id).checked=!!e[id]});
 if(e.block)$('engBlock').value=e.block}
 const t=store.get('tone',null);if(t)$('tone').value=t;
 renderLiveSteps();renderActivity()})();
+
+
+/* Facebook Profile + Pages control */
+function fbProfileSettings(){return store.get('fbProfile',{name:'',post:false,reply:true})}
+function getFbPages(){const p=store.get('fbPages',[]);return Array.isArray(p)?p:[]}
+function selectedFbPages(){return getFbPages().filter(p=>p.selected).map(p=>({name:p.name,handle:p.handle||'',niche:p.niche||'',perDay:p.perDay||1,time:p.time||'19:00',autopilot:!!p.autopilot,post:!!p.post,photo:!!p.photo,replyComments:!!p.replyComments,replyMessages:!!p.replyMessages,like:!!p.like,share:!!p.share}))}
+function fbToggle(i,field,label,small,on){return '<div class="switchRow"><label class="switch"><input type="checkbox" '+(on?'checked':'')+' onchange="updateFbPage('+i+',\''+field+'\',this)"><span class="slider"></span></label><div><b>'+label+'</b><div class="small">'+small+'</div></div></div>'}
+function renderFbPages(){const list=$('fbPagesList');if(!list)return;const pages=getFbPages();
+const prof=fbProfileSettings(),conn=store.get('conn_fb',false);
+if($('fbProfileStatus'))$('fbProfileStatus').textContent=conn?('Facebook profile: Connected ✓'+(prof.name?' — '+prof.name:'')):'Facebook profile: not connected';
+if($('fbProfileName')&&document.activeElement!==$('fbProfileName'))$('fbProfileName').value=prof.name||'';
+if($('fbProfilePost'))$('fbProfilePost').checked=!!prof.post;
+if($('fbProfileReply'))$('fbProfileReply').checked=prof.reply!==false;
+if(!pages.length){list.innerHTML='<p class="muted">No Pages added yet. Connect your Facebook profile, tap “Load my Pages from Facebook”, or add your first Page in the form above.</p>'}
+else list.innerHTML=pages.map((p,i)=>'<div class="fbPageCard'+(p.selected?' sel':'')+'">'+
+'<div class="fbPageHead"><div class="fbAvatar">'+escHtml((p.name||'F').trim().charAt(0).toUpperCase()||'F')+'</div><div style="flex:1"><h3>'+escHtml(p.name)+'</h3><div class="small">'+escHtml(p.handle||'Facebook Page')+(p.niche?' · '+escHtml(p.niche):'')+'</div></div>'+
+'<button class="del" onclick="removeFbPage('+i+')">Remove</button></div>'+
+'<div class="switchRow"><label class="switch"><input type="checkbox" '+(p.selected?'checked':'')+' onchange="updateFbPage('+i+',\'selected\',this)"><span class="slider"></span></label><div><b>Control this Page</b><div class="small">GOD AI runs only selected Pages.</div></div></div>'+
+'<div class="fbToggles">'+
+fbToggle(i,'autopilot','Autopilot','Daily topic/time decided by GOD AI.',p.autopilot)+
+fbToggle(i,'post','Post videos / reels','Upload daily video/reel to this Page.',p.post)+
+fbToggle(i,'photo','Photo posts','Occasional picture/comic posts.',p.photo)+
+fbToggle(i,'replyComments','Reply to comments','Warm replies in viewer language.',p.replyComments)+
+fbToggle(i,'replyMessages','Reply to messages','Page inbox / Messenger replies.',p.replyMessages)+
+fbToggle(i,'like','Like good comments','Never spam/scams.',p.like)+
+fbToggle(i,'share','Auto-share','Share new posts where allowed.',p.share)+
+'</div>'+
+'<label>Page topic / niche</label><input value="'+escHtml(p.niche||'')+'" placeholder="Example: Hindi moral story" onchange="updateFbPage('+i+',\'niche\',this)">'+
+'<label>Videos per day</label><select onchange="updateFbPage('+i+',\'perDay\',this)">'+[1,2,3].map(n=>'<option value="'+n+'"'+(Number(p.perDay)===n?' selected':'')+'>'+n+' daily</option>').join('')+'</select>'+
+'<label>Daily post time</label><input type="time" value="'+escHtml(p.time||'19:00')+'" onchange="updateFbPage('+i+',\'time\',this)">'+
+'</div>').join('');
+renderFbSummary()}
+function renderFbSummary(){const el=$('fbPagesSummary');if(!el)return;const pages=getFbPages(),sel=pages.filter(p=>p.selected);
+el.innerHTML=pages.length?('<b>'+sel.length+' of '+pages.length+' Page(s) selected for GOD AI control</b>'+(sel.length?': '+sel.map(p=>escHtml(p.name)+(p.autopilot?' (Autopilot ON)':'')).join(', '):'. Tick “Control this Page” to start.')+'<br><span class="small">Selected Pages are saved with every Make Video / Autopilot job.</span>'):'<span class="small">Add your Pages above — you can control many Pages from one Facebook profile.</span>'}
+function addFbPage(){const name=$('fbNewName').value.trim();if(!name){toast('Please write the Page name first');return}
+const pages=getFbPages();
+if(pages.some(p=>p.name.toLowerCase()===name.toLowerCase())){toast('This Page is already added');return}
+pages.push({name:name,handle:$('fbNewHandle').value.trim(),niche:$('fbNewNiche').value.trim(),perDay:Number($('fbNewPerDay').value)||1,time:$('fbNewTime').value||'19:00',selected:true,autopilot:true,post:true,photo:true,replyComments:true,replyMessages:true,like:true,share:true,addedAt:new Date().toISOString()});
+store.set('fbPages',pages);$('fbNewName').value='';$('fbNewHandle').value='';$('fbNewNiche').value='';
+renderFbPages();$('fbPagesOut').innerHTML='<b>Page added ✓</b> '+escHtml(name)+' — Autopilot, post and reply are ON. Change them on the Page card below.';
+if(typeof logActivity==='function')logActivity('Facebook Page added for GOD AI control: '+name);
+toast('Facebook Page added: '+name)}
+function removeFbPage(i){const pages=getFbPages();const gone=pages[i];pages.splice(i,1);store.set('fbPages',pages);renderFbPages();
+if(gone)toast('Page removed: '+gone.name)}
+function updateFbPage(i,field,el){const pages=getFbPages();if(!pages[i])return;
+pages[i][field]=(el.type==='checkbox')?el.checked:(field==='perDay'?Number(el.value)||1:el.value);
+store.set('fbPages',pages);renderFbPages()}
+function selectAllFbPages(on){const pages=getFbPages();pages.forEach(p=>p.selected=!!on);store.set('fbPages',pages);renderFbPages();
+toast(on?'All Pages selected':'No Pages selected')}
+function saveFbPages(announce){store.set('fbPages',getFbPages());renderFbPages();
+if(announce){const sel=selectedFbPages();
+if(typeof logActivity==='function')logActivity('Facebook Pages settings saved: '+sel.length+' selected ('+sel.map(p=>p.name).join(', ')+').');
+toast('Facebook Page settings saved — '+sel.length+' Page(s) selected')}}
+function saveFbProfile(announce){const prof={name:$('fbProfileName').value.trim(),post:!!$('fbProfilePost').checked,reply:!!$('fbProfileReply').checked,savedAt:new Date().toISOString()};
+store.set('fbProfile',prof);renderFbPages();
+$('fbProfileOut').innerHTML='<b>Profile settings saved ✓</b>'+(prof.name?' '+escHtml(prof.name):'')+' — post to profile: '+(prof.post?'ON':'OFF')+', profile replies: '+(prof.reply?'ON':'OFF')+'.';
+if(announce){if(typeof logActivity==='function')logActivity('Facebook profile settings saved'+(prof.name?' for '+prof.name:'')+'.');toast('Facebook profile settings saved')}}
+function loadFbPagesOfficial(){if(!store.get('conn_fb',false)){toast('First connect your Facebook profile above');
+document.getElementById('connect').scrollIntoView({behavior:'smooth'});return}
+$('fbPagesOut').innerHTML='<b>Official Facebook permission:</b> on the official Meta screen, select <b>every Page you manage</b> and allow posting/comment/message permission. The server connection then lists those Pages here automatically. Until that finishes, add your Pages in this form once — your per-Page Autopilot/post/reply settings are saved and used for every job.';
+if(typeof logActivity==='function')logActivity('Owner asked to load Facebook Pages via official Meta permission.');
+toast('Allow Pages on the official Facebook screen')}
+(function initFbPages(){renderFbPages()})();
+
+
+/* Monetization & Earning Growth */
+const MON_IDS=['monNiche','monGoal','ytSubs','ytHours','ytShorts','ytMon','fbFollowers','fbMinutes','fbVideos','fbMon','igFollowers','igType','igMon','monViews','monRpm'];
+function monNum(id){const v=parseFloat(($(id)||{}).value);return isNaN(v)||v<0?0:v}
+function fmtN(n){return Math.round(n).toLocaleString('en-IN')}
+function progBar(label,cur,target,unit){const pct=Math.min(100,target?Math.round(cur/target*100):0);
+const left=Math.max(0,target-cur);
+return '<div class="progRow"><b>'+label+':</b> '+fmtN(cur)+' / '+fmtN(target)+' '+unit+' ('+pct+'%)'+(left?' — <b>'+fmtN(left)+' more needed</b>':' — <b>done ✓</b>')+'<div class="progress"><i style="width:'+pct+'%"></i></div></div>'}
+function saveMoneyData(){const d={};MON_IDS.forEach(id=>{if($(id))d[id]=$(id).value});d.savedAt=new Date().toISOString();store.set('monetization',d);return d}
+function checkMonetization(){saveMoneyData();
+const ytS=monNum('ytSubs'),ytH=monNum('ytHours'),ytV=monNum('ytShorts');
+const fbF=monNum('fbFollowers'),fbM=monNum('fbMinutes'),fbVid=monNum('fbVideos');
+const igF=monNum('igFollowers');
+const ytFull=ytS>=1000&&(ytH>=4000||ytV>=10000000);
+const ytEarly=ytS>=500&&(ytH>=3000||ytV>=3000000);
+let h='';
+h+='<h3 style="color:#f2c14e">▶️ YouTube — '+(ytFull?'ready to apply for full monetization ✓':ytEarly?'early level reached, full level is next':'not yet, GOD AI will close the gap')+'</h3>';
+h+=progBar('Subscribers',ytS,1000,'subscribers');
+h+=progBar('Watch hours (12 months)',ytH,4000,'hours');
+h+=progBar('OR Shorts views (90 days)',ytV,10000000,'views');
+h+='<p><b>Steps:</b> '+(ytFull?'YouTube Studio → Earn → apply for Partner Program, link AdSense (owner does bank/tax personally), keep every video original and advertiser-friendly.'
+:'1) Daily Short for reach + 2–3 long videos/week for watch hours (long videos build hours fastest). 2) Series/playlist so one video pushes the next. 3) Strong first 3 seconds + question at the end for comments. 4) No reused/copyrighted clips — reused content is the top rejection reason. 5) When numbers complete: Studio → Earn → apply.')+'</p>';
+h+='<h3 style="color:#f2c14e;margin-top:18px">📘 Facebook — '+(fbF>=10000&&fbM>=600000&&fbVid>=5?'guideposts complete, check invite/eligibility ✓':fbF>=500?'Stars guidepost complete, content monetization is next':'building towards eligibility')+'</h3>';
+h+=progBar('Followers (Stars guidepost)',fbF,500,'followers');
+h+=progBar('Followers (in-stream guidepost)',fbF,10000,'followers');
+h+=progBar('Minutes viewed (60 days)',fbM,600000,'minutes');
+h+=progBar('Active videos',fbVid,5,'videos');
+h+='<p><b>Steps:</b> 1) Post original reels daily + longer videos (3+ min) for minutes viewed. 2) Keep Page policy-clean: Professional Dashboard → Monetization → check violations. 3) Turn ON Stars when eligible. 4) Content monetization is invite/eligibility based — GOD AI keeps posting original content so the invite can come. 5) Payout account is set by you personally.</p>';
+h+='<h3 style="color:#f2c14e;margin-top:18px">📸 Instagram — '+(igF>=10000?'subscriptions guidepost complete ✓':'growing towards earning features')+'</h3>';
+h+=progBar('Followers (subscriptions guidepost)',igF,10000,'followers');
+if($('igType').value==='personal')h+='<p><b>First step:</b> change to a Creator account (Settings → Account type) — personal accounts cannot earn.</p>';
+h+='<p><b>Steps:</b> 1) Creator account + original reels daily. 2) Professional Dashboard → Monetization → turn ON Gifts/Subscriptions when shown eligible. 3) Brand deals: GOD AI flags every offer to you; price/terms need your approval, payment link hides your personal name. 4) Save/share-worthy content (tips, lists, before-after) grows followers fastest.</p>';
+h+='<div class="note"><b>GOD AI promise:</b> daily original content, right topics, right times, comments replied, problems fixed. <b>Not promised:</b> approval, views or any fixed income — platforms decide eligibility and RPM.</div>';
+$('monOut').innerHTML=h;
+if(typeof logActivity==='function')logActivity('Monetization eligibility checked for YouTube, Facebook and Instagram.');
+toast('Eligibility report ready')}
+function makeEarningPlan(){saveMoneyData();
+const niche=($('monNiche').value||'').trim()||'your niche';
+const views=monNum('monViews'),rpm=monNum('monRpm');
+const monetized=($('ytMon').value==='yes'||$('fbMon').value==='yes'||$('igMon').value==='yes');
+let h='<p><b>Plan for:</b> '+escHtml(niche)+' · '+(monetized?'monetization ON — now grow earning':'monetization not fully ON yet — this plan builds eligibility and earning together')+'</p>';
+h+='<p><b>Higher-RPM topic angles</b> (advertisers pay more; mix these into '+escHtml(niche)+'): how-to / tutorial, problem-solution, money-saving tips, product/tool reviews (honest, disclosed), education/exam help, health &amp; fitness information (safe, no medical claims), business/creator tips, comparisons (X vs Y), mistakes to avoid, step-by-step guides. Pure entertainment usually earns lower RPM — keep it for reach, add these for revenue.</p>';
+h+='<p><b>Long + Shorts mix (weekly):</b></p><div class="planGrid">'+
+[['Mon','1 Short (hook) + reply to all comments'],['Tue','Long video 8–15 min (watch hours + RPM)'],['Wed','1 Short from long video best part'],['Thu','1 Short (question / community post)'],['Fri','Long video 8–15 min (series part)'],['Sat','1–2 Shorts (trend format, original)'],['Sun','Best-of / live or community + plan next week']]
+.map(d=>'<div class="planDay"><b>'+d[0]+'</b><div style="margin-top:6px">'+d[1]+'</div></div>').join('')+'</div>';
+h+='<p style="margin-top:14px"><b>Posting plan:</b> Shorts daily at your audience peak time (Autopilot picks it), long videos 2–3×/week same time, same video adapted for YouTube + Instagram + Facebook with platform-wise title/hashtags (SEO Auto Writer). Pin a question comment, reply within first hours, end screen/playlist to next video.</p>';
+h+='<p><b>30-day growth actions:</b> 1) One series name viewers can follow. 2) Thumbnail text 3–4 big words, one face/object. 3) First 3 seconds = result/question, no long intro. 4) Check Studio analytics weekly: double the topic with best retention + RPM, drop the weakest. 5) Extra income: brand deals (your approval), digital product, affiliate links with disclosure — never fake claims.</p>';
+if(views>0&&rpm>0)h+='<div class="note"><b>Rough estimate only:</b> '+fmtN(views)+' views × ₹'+fmtN(rpm)+' RPM ≈ <b>₹'+fmtN(views/1000*rpm)+'/month</b>. Real RPM changes with topic, country, season and advertiser demand — this is not a guarantee.</div>';
+else h+='<p class="small">Tip: add monthly views + RPM above for a rough earning estimate.</p>';
+h+='<p class="small">No income is guaranteed. GOD AI grows the chances: original content, consistency, retention and higher-RPM topics — results depend on audience and platform.</p>';
+$('planOut').innerHTML=h;
+if(typeof logActivity==='function')logActivity('Earning growth plan made for niche: '+niche);
+toast('Earning growth plan ready')}
+function applyMonGoal(){const d=saveMoneyData();const niche=(d.monNiche||'').trim();
+const goalText='Monetization goal: '+(d.monGoal==='grow'?'already monetized — grow earning maximum':d.monGoal==='monetize'?'get monetization ON first':'first get monetization ON, then grow earning maximum')+(niche?' · Niche: '+niche:'')+'. Daily original content, long + Shorts mix, higher-RPM topics, no copyright/reused content.';
+const m=store.get('memory',[]);if(!m.includes(goalText)){m.push(goalText);store.set('memory',m);if(typeof renderMem==='function')renderMem()}
+if(niche&&$('autoNiche')){$('autoNiche').value=niche;if(typeof saveAutopilot==='function')saveAutopilot(false)}
+$('monGoalOut').innerHTML='<b>Goal applied ✓</b> Saved in Memory'+(niche?' and Autopilot niche set to '+escHtml(niche):'')+'. GOD AI will work for monetization first, then maximum earning growth.';
+if(typeof logActivity==='function')logActivity('Monetization & earning goal applied to Autopilot + Memory.');
+toast('Monetization goal applied')}
+function getTracker(){const t=store.get('earningTracker',[]);return Array.isArray(t)?t:[]}
+function addTracker(){const t=getTracker();
+t.unshift({at:new Date().toISOString(),platform:$('trPlatform').value,followers:monNum('trFollowers'),views:monNum('trViews'),watch:monNum('trWatch'),earnings:monNum('trEarnings'),note:$('trNote').value.trim()});
+store.set('earningTracker',t.slice(0,100));$('trNote').value='';renderTracker();
+if(typeof logActivity==='function')logActivity('Earning tracker snapshot saved ('+$('trPlatform').value+').');
+toast('Snapshot saved in tracker')}
+function delTracker(i){const t=getTracker();t.splice(i,1);store.set('earningTracker',t);renderTracker()}
+function renderTracker(){const el=$('trackerList');if(!el)return;const t=getTracker();
+const totalEarn=t.reduce((a,x)=>a+(Number(x.earnings)||0),0);
+$('trackerSummary').innerHTML=t.length?'<b>'+t.length+' snapshot(s) saved</b> · total earning recorded: <b>₹'+fmtN(totalEarn)+'</b> · latest: '+escHtml(t[0].platform)+' '+fmtN(t[0].followers)+' followers, '+fmtN(t[0].views)+' views.':'No snapshot yet. Save your first one above.';
+el.innerHTML=t.map((x,i)=>'<div><span><b>'+escHtml(x.platform)+'</b> · '+new Date(x.at).toLocaleDateString()+'<br><span class="small">'+fmtN(x.followers)+' followers · '+fmtN(x.views)+' views · '+fmtN(x.watch)+' watch · ₹'+fmtN(x.earnings)+(x.note?' · '+escHtml(x.note):'')+'</span></span><button class="del" onclick="delTracker('+i+')">Delete</button></div>').join('')}
+(function initMoney(){const d=store.get('monetization',null);
+if(d)MON_IDS.forEach(id=>{if($(id)&&d[id]!==undefined)$(id).value=d[id]});
+renderTracker()})();
 
 </script></body></html>
