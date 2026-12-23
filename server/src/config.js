@@ -9,6 +9,7 @@ const config = {
   corsOrigins: (process.env.CORS_ORIGINS || 'https://desihasidaily.github.io')
     .split(',').map((s) => s.trim()).filter(Boolean),
   apiKey: process.env.API_KEY || '',
+  adminKey: process.env.ADMIN_KEY || '', // owner-only admin panel key (Render env, never in browser code)
   supabase: {
     url: (process.env.SUPABASE_URL || '').replace(/\/$/, ''),
     serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
@@ -52,6 +53,7 @@ function publicStatus() {
     },
     providersConfigured: config.providers,
     apiKeyRequired: bool(config.apiKey),
+    adminConfigured: bool(config.adminKey),
   };
 }
 

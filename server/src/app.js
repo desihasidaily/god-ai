@@ -48,7 +48,7 @@ async function handler(req, res) {
   if (origin && config.corsOrigins.includes(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-api-key');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-api-key, x-admin-key');
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
   }
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
@@ -73,6 +73,61 @@ async function handler(req, res) {
     if (req.method === 'GET' && oauthCb) {
       const r = oauth.callback(oauthCb[1], Object.fromEntries(url.searchParams));
       return send(res, r.status, r.body);
+    }
+
+
+    // Activation: email + at least ONE connected account. Gmail/AI key are
+    // recommended, never blockers (that was why real users could not activate).
+    if (req.method === 'POST' && path === '/api/activate') {
+      const body = await readJson(req);
+      const email = String(body.email || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return send(res, 400, { error: 'valid_email_required', message: 'Apna sahi email likho, phir ACTIVATE GOD dabao.' });
+      }
+      const c = body.connections || {};
+      const connections = { youtube: !!c.youtube, instagram: !!c.instagram, facebook: !!c.facebook,
+        gmail: !!c.gmail, ai: !!c.ai, elevenlabs: !!c.elevenlabs, stock: !!c.stock };
+      if (!connections.youtube && !connections.instagram && !connections.facebook) {
+        return send(res, 400, { error: 'connect_one_account', message: 'Pehle YouTube, Instagram ya Facebook me se koi EK connect karo.' });
+      }
+      const user = await store.upsertUser({ email, name: body.name, activated: true,
+        connections, language: body.language, niche: body.niche });
+      const recommended = [];
+      if (!connections.gmail) recommended.push('Gmail (support mail)');
+      if (!connections.ai) recommended.push('AI brain (Gemini/Claude/OpenAI/Grok)');
+      return send(res, 200, { ok: true, activated: true, user, recommended,
+        message: 'GOD ACTIVATED — AI IS WORKING' });
+    }
+    if (req.method === 'GET' && path === '/api/activate/status') {
+      const user = await store.getUser(url.searchParams.get('email') || '');
+      return send(res, 200, { ok: true, found: !!user, activated: !!(user && user.activated), user });
+    }
+
+    // Owner admin: requires ADMIN_KEY env on the server. No key in code/browser.
+    if (path.startsWith('/api/admin/')) {
+      if (!config.adminKey) {
+        return send(res, 503, { error: 'admin_not_configured',
+          message: 'Server par ADMIN_KEY set karo (Render > Environment), phir admin panel khulega.' });
+      }
+      if (req.headers['x-admin-key'] !== config.adminKey) {
+        return send(res, 401, { error: 'admin_unauthorized', message: 'Galat admin key.' });
+      }
+      if (req.method === 'GET' && path === '/api/admin/overview') {
+        const [users, jobs] = await Promise.all([store.listUsers(200), store.listJobs({ limit: 100 })]);
+        const realJobs = jobs.filter((j) => !(j.payload && j.payload.kind === 'god_user'));
+        return send(res, 200, { ok: true,
+          counts: { users: users.length, activated: users.filter((u) => u.activated).length, jobs: realJobs.length },
+          users, jobs: realJobs });
+      }
+      if (req.method === 'POST' && path === '/api/admin/activate') {
+        const body = await readJson(req);
+        const email = String(body.email || '').trim().toLowerCase();
+        if (!email) return send(res, 400, { error: 'email_required' });
+        const user = await store.upsertUser({ email, activated: body.activated !== false,
+          connections: body.connections || {} });
+        return send(res, 200, { ok: true, user });
+      }
+      return send(res, 404, { error: 'admin_route_not_found' });
     }
 
     // Everything below needs the API key when one is configured.
@@ -126,7 +181,8 @@ async function handler(req, res) {
       error: 'not_found',
       routes: ['GET /health', 'GET /api/status', 'POST /api/jobs', 'GET /api/jobs',
         'GET /api/jobs/:id', 'POST /api/jobs/:id/cancel', 'POST /api/jobs/:id/retry',
-        'GET /api/oauth/:provider/start', 'GET /api/oauth/:provider/callback'],
+        'GET /api/oauth/:provider/start', 'GET /api/oauth/:provider/callback',
+        'POST /api/activate', 'GET /api/activate/status', 'GET /api/admin/overview (x-admin-key)'],
     });
   } catch (err) {
     const code = err.message === 'invalid_json' || err.message === 'body_too_large' ? 400 : 500;
