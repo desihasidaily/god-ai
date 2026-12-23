@@ -508,7 +508,7 @@ html{scroll-behavior:auto}
 
 <section class="view" id="v-live"><div class="grid">
 <div class="card" style="grid-column:1/-1"><h3>🖥️ Live Virtual Screen — watch GOD AI work</h3>
-<p class="muted">See step by step what GOD AI is doing, like a live browser screen. If a PIN, password, OTP or approval is needed, tap <b>Take Control</b> — GOD AI pauses, you enter it yourself on the <b>official page only</b> (never type PIN/password inside GOD AI), then tap <b>Give Control</b> and GOD AI continues.</p>
+<p class="muted">See step by step what GOD AI is doing, always live. Your accounts stay safe — GOD AI never asks for your PIN or password here.</p>
 <div class="liveScreen">
 <div class="liveBar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="addr" id="liveAddr">god-ai://live-screen</span><span class="liveBadge paused" id="liveBadge">READY</span></div>
 <div class="liveBody">
@@ -516,24 +516,24 @@ html{scroll-behavior:auto}
 <div class="progress"><i id="liveProgress"></i></div>
 <div class="small" id="liveMeta">Nothing is running yet. Your accounts stay safe — GOD AI never asks for your PIN or password here.</div>
 <div class="liveSteps" id="liveSteps"></div>
-<div class="controlOverlay" id="controlOverlay" hidden><b>✋ You have control.</b><br>GOD AI is paused. Open the official page below and enter your PIN / password / OTP <b>yourself, only on that official page</b>. Never type it in GOD AI or send it in chat. When finished, tap <b>Give Control</b>.
+<div class="controlOverlay" id="controlOverlay" hidden><b>✋ You have control.</b><br>GOD AI is paused. Open the official page below and enter your PIN / password / OTP <b>yourself, only on that official page</b>. Never type it in GOD AI or send it in chat. When finished, tap <b>Continue</b>.
 <p><button class="pill" onclick="openOfficial('yt')">Official Google / YouTube</button> <button class="pill" onclick="openOfficial('ig')">Official Instagram</button> <button class="pill" onclick="openOfficial('fb')">Official Facebook</button></p></div>
 </div></div>
 <p>
 
 </p>
 <div id="liveOut" class="muted"></div>
-<p class="small">This screen shows GOD AI's work steps and activity. Real posting, replies, likes and shares happen on your connected accounts through the server/OAuth connection; if a platform asks for login approval, Take Control is how you do that part safely yourself.</p>
+<p class="small">This screen shows GOD AI's work steps and activity. Real posting, replies, likes and shares happen on your connected accounts through the server/OAuth connection; if a platform asks for login approval, Live Screen is how you do that part safely yourself.</p>
 </div>
 <div class="card"><h3>Activity Log</h3><p class="muted">Everything GOD AI does is written here with time, so you can check later.</p>
 <div class="actLog" id="activityLog"></div>
 <p><button class="pill" onclick="clearActivity()">Clear log</button></p></div>
-<div class="card"><h3>How Take Control works</h3>
+<div class="card"><h3>How Live Screen works</h3>
 <ol class="muted" style="line-height:1.8;padding-left:20px;margin:0">
 <li>GOD AI works and shows each step on the Live Screen.</li>
-<li>PIN / password / OTP needed? Tap <b>Take Control</b>. GOD AI pauses at once.</li>
+<li>PIN / password / OTP needed? Tap <b>Live Screen</b>. GOD AI pauses at once.</li>
 <li>You enter it yourself on the official YouTube / Instagram / Facebook / Google page.</li>
-<li>Tap <b>Give Control</b>. GOD AI continues from the same step.</li></ol>
+<li>Tap <b>Continue</b>. GOD AI continues from the same step.</li></ol>
 <div class="note"><b>Safety rule:</b> GOD AI will never ask you to type your PIN, password or OTP inside GOD AI. Anyone asking that is not GOD AI.</div></div>
 </div></section>
 
@@ -1474,7 +1474,7 @@ $('howBtnEn').classList.toggle('on',!hi);$('howBtnHi').classList.toggle('on',hi)
 store.set('howLang',hi?'hi':'en')}
 (function initHowLang(){setHowLang(store.get('howLang','en')==='hi'?'hi':'en')})();
 
-/* Live Virtual Screen + Take Control + Messages/Comments engagement */
+/* Live Virtual Screen + Live Screen + Messages/Comments engagement */
 const LIVE_STEPS=[
 ['Checking connected accounts','god-ai://accounts'],
 ['Reading today\'s plan and Memory','god-ai://autopilot'],
@@ -1501,10 +1501,10 @@ logActivity('Live Screen: all steps done — video, upload, replies, likes and s
 $('liveStartBtn').textContent='▶ Start again';return}
 liveIdx++;const st=LIVE_STEPS[liveIdx];
 $('liveAddr').textContent=st[1];$('liveNow').innerHTML='GOD AI is working: <span>'+escHtml(st[0])+'</span>';
-$('liveMeta').textContent='Step '+(liveIdx+1)+' of '+LIVE_STEPS.length+' — watch here. Need to enter PIN/password? Tap Take Control.';
+$('liveMeta').textContent='Step '+(liveIdx+1)+' of '+LIVE_STEPS.length+' — watch here. Need to enter PIN/password? Tap Live Screen.';
 renderLiveSteps();logActivity('Live Screen step '+(liveIdx+1)+': '+st[0]);
 liveTimer=setTimeout(liveStepGo,2600)}
-function startLiveWork(){if(youControl){toast('You have control — tap Give Control first');return}
+function startLiveWork(){if(youControl){toast('You have control — tap Continue first');return}
 clearTimeout(liveTimer);liveIdx=-1;liveRunning=true;livePaused=false;
 setLiveBadge('● LIVE','');$('livePauseBtn').textContent='⏸ Pause';$('liveStartBtn').textContent='↻ Restart';
 $('liveOut').innerHTML='<b>Live Screen started.</b> GOD AI steps will appear one by one above.';
@@ -1517,7 +1517,7 @@ else{setLiveBadge('● LIVE','');$('livePauseBtn').textContent='⏸ Pause';logAc
 liveTimer=setTimeout(liveStepGo,900)}}
 function toggleControl(){youControl=!youControl;clearTimeout(liveTimer);
 $('controlOverlay').hidden=!youControl;
-$('controlBtn').textContent=youControl?'🤖 Give Control to GOD AI':'✋ Take Control';
+$('controlBtn').textContent=youControl?'🤖 Continue to GOD AI':'✋ Live Screen';
 if(youControl){setLiveBadge('YOU HAVE CONTROL','you');
 $('liveNow').innerHTML='✋ You have control. <span>GOD AI is paused.</span>';
 $('liveMeta').textContent='Enter PIN/password/OTP yourself only on the official page. Never inside GOD AI.';
@@ -1527,7 +1527,7 @@ $('liveNow').innerHTML=liveRunning?'GOD AI is working again: <span>'+escHtml(LIV
 logActivity('Owner gave control back to GOD AI.');
 if(liveRunning&&!livePaused)liveTimer=setTimeout(liveStepGo,900);toast('GOD AI has control again')}}
 function openOfficial(k){const urls={yt:'https://accounts.google.com/',ig:'https://www.instagram.com/accounts/login/',fb:'https://www.facebook.com/login/'};
-window.open(urls[k],'_blank');logActivity('Owner opened official '+({yt:'Google/YouTube',ig:'Instagram',fb:'Facebook'})[k]+' page from Take Control.')}
+window.open(urls[k],'_blank');logActivity('Owner opened official '+({yt:'Google/YouTube',ig:'Instagram',fb:'Facebook'})[k]+' page from Live Screen.')}
 const ENG_IDS=['engMsgReply','engMsgLike','engCmtReply','engCmtLike','engPin','engShare','engShareAsk'];
 function saveEngage(announce){const e={};ENG_IDS.forEach(id=>e[id]=!!$(id).checked);
 e.tone=$('tone').value;e.block=$('engBlock').value.trim();store.set('engage',e);store.set('tone',e.tone);
