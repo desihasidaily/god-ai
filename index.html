@@ -211,6 +211,21 @@ html{scroll-behavior:auto}
 .notifGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
 .notifGrid .switchRow{margin-top:0}
 #notifStatus{font-weight:800;color:#f2c14e}
+
+.activateGod{background:linear-gradient(160deg,rgba(242,193,78,.14),rgba(0,0,0,.35));border:1px solid #8a6d1f;border-radius:22px;padding:22px;margin:22px 0;text-align:center}
+.activateGod h2{margin:0 0 6px;font-size:30px;letter-spacing:.5px}
+.godStatus{display:flex;align-items:center;gap:14px;justify-content:center;background:rgba(0,0,0,.35);border:1px solid #4a3d1e;border-radius:16px;padding:14px 18px;margin:16px auto;max-width:640px;text-align:left}
+.godStatus b{font-size:19px}
+.pulseDot{flex:0 0 auto;width:16px;height:16px;border-radius:50%;background:#37e08b;animation:godPulse 1.4s ease-out infinite}
+@keyframes godPulse{0%{box-shadow:0 0 0 0 rgba(55,224,139,.55)}70%{box-shadow:0 0 0 16px rgba(55,224,139,0)}100%{box-shadow:0 0 0 0 rgba(55,224,139,0)}}
+.checkGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:14px 0;text-align:left}
+.checkItem{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.28);border:1px solid #3a3a3a;border-radius:14px;padding:11px 13px}
+.checkItem.ok{border-color:#1f6b45}
+.checkItem.miss{border-color:#7a2e2e}
+.checkItem .ck{font-size:19px}
+.checkItem button{margin-left:auto;padding:7px 12px;font-size:13px}
+.bigActivate{font-size:23px;font-weight:900;letter-spacing:1px;padding:18px 40px;border-radius:999px;margin:10px 6px}
+#godMissing{color:#ffb3b3;font-weight:700;margin:8px 0}
 </style><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6674108051456605" crossorigin="anonymous"></script></head><body>
 <header><div><div class="logo">GOD <span>AI</span></div><div class="tag">YOUR SOCIAL MEDIA AGENT</div></div><div class="sp"></div>
 <button class="pill" onclick="installApp()">Install App</button><button class="gold" onclick="openModal('loginModal')">Login</button></header>
@@ -219,9 +234,21 @@ html{scroll-behavior:auto}
 <h1>One agent for <span>YouTube, Instagram &amp; Facebook</span></h1>
 <p class="sub">GOD AI makes your videos, edits your files, analyses your uploads, writes titles and captions, posts every day at your time, and replies to comments — in your style, from your memory.</p>
 <button class="howBig" onclick="document.getElementById('howto').scrollIntoView({behavior:'smooth'})">📖 How to Use GOD AI<small>कैसे इस्तेमाल करें — step by step, simple Hindi / English</small></button>
-<button class="gold" onclick="document.getElementById('connect').scrollIntoView({behavior:'smooth'})">Connect my accounts</button> <button class="pill" onclick="show('live');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">🖥️ Live Virtual Screen</button>
+<button class="gold" onclick="document.getElementById('activate-god').scrollIntoView({behavior:'smooth'})">⚡ ACTIVATE GOD</button> <button class="gold" onclick="document.getElementById('connect').scrollIntoView({behavior:'smooth'})">Connect my accounts</button> <button class="pill" onclick="show('live');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">🖥️ Live Virtual Screen</button>
 <button class="pill" onclick="show('make')">Make a video</button> <button class="pill" onclick="show('money');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">💰 Monetization &amp; Earning</button> <button class="pill" onclick="document.getElementById('ai-messages').scrollIntoView({behavior:'smooth'})">🔔 GOD AI Messages <span class="aiMsgBadge" id="aiMsgBadgeHero">0</span></button></div></section>
 
+
+
+<section class="activateGod" id="activate-god" aria-label="Activate GOD AI">
+<h2>⚡ ACTIVATE GOD</h2>
+<p class="muted">Sab kuch connect ho jaye, fir ek button dabao — <b>ACTIVATE GOD</b>. Uske baad GOD AI khud kaam karega: video banana, upload, title/hashtags, comments aur messages ka reply.</p>
+<div class="godStatus" id="godStatus"><span class="pulseDot" id="godPulse" hidden></span><div><b id="godStatusTitle">GOD AI is not active yet</b><div class="small" id="godStatusText">Neeche checklist dekho — jo baki hai pehle wo connect karo.</div></div></div>
+<div class="checkGrid" id="godChecklist"></div>
+<div id="godMissing"></div>
+<button class="gold bigActivate" id="activateGodBtn" onclick="activateGod()">⚡ ACTIVATE GOD</button>
+<button class="pill" id="deactivateGodBtn" onclick="deactivateGod()" hidden>⏸ Pause GOD</button>
+<p class="small">ElevenLabs voice aur Pexels/Pixabay stock clips optional hai — bina inke bhi GOD activate ho jayega. Real posting/replies connected accounts aur server/OAuth permission se hote hai; paisa, deal aur video delete hamesha tumhari approval se.</p>
+</section>
 
 <section class="aiMsgDisplay" id="ai-messages" aria-label="Messages from GOD AI">
 <div class="aiMsgHead"><div><h2>🔔 GOD AI Message Display <span class="aiMsgBadge" id="aiMsgBadge">0 new</span></h2>
@@ -1502,6 +1529,69 @@ window.testNotification=testNotification;window.requestNotifPermission=requestNo
 (function initNotifications(){renderNotifSettings()})();
 
 
+
+
+/* ACTIVATE GOD */
+var godWorkTimer=null,godWorkIdx=0;
+var GOD_WORK_LINES=['AI IS WORKING — aaj ka video plan bana raha hai…','AI IS WORKING — comments aur messages dekh raha hai…','AI IS WORKING — title, hashtags aur description likh raha hai…','AI IS WORKING — upload time ka intezaar kar raha hai…','AI IS WORKING — monetization aur earning par nazar rakh raha hai…'];
+function godChecks(){return[
+{label:'YouTube connected',ok:!!store.get('conn_yt',false),fix:'Connect',go:"document.getElementById('connect').scrollIntoView({behavior:'smooth'})"},
+{label:'Instagram connected',ok:!!store.get('conn_ig',false),fix:'Connect',go:"document.getElementById('connect').scrollIntoView({behavior:'smooth'})"},
+{label:'Facebook Profile + Pages connected',ok:!!store.get('conn_fb',false),fix:'Connect',go:"document.getElementById('connect').scrollIntoView({behavior:'smooth'})"},
+{label:'Gmail connected (support mail)',ok:!!store.get('conn_gmail',false),fix:'Connect',go:"document.getElementById('connect').scrollIntoView({behavior:'smooth'})"},
+{label:'AI brain connected (Gemini / Claude / OpenAI / Grok — koi ek)',ok:['gemini','claude','openai','grok'].some(function(k){return !!store.get('ai_'+k,'')}),fix:'Connect AI',go:"document.getElementById('connect-ai').scrollIntoView({behavior:'smooth'})"},
+{label:'ElevenLabs natural voice (optional)',ok:!!store.get('voice_eleven',''),optional:true,fix:'Voiceover',go:"show('voice');document.getElementById('step2').scrollIntoView({behavior:'smooth'})"},
+{label:'Free stock clips — Pexels / Pixabay (optional)',ok:!!(store.get('ai_pexels','')||store.get('ai_pixabay','')),optional:true,fix:'Connect',go:"document.getElementById('connect-stock').scrollIntoView({behavior:'smooth'})"}
+]}
+function renderGodActivation(){
+var checks=godChecks();
+var missing=checks.filter(function(c){return !c.ok&&!c.optional});
+var active=store.get('godActivated',null);
+if(active&&missing.length){store.set('godActivated',null);active=null}
+var list=$('godChecklist');
+if(list)list.innerHTML=checks.map(function(c){
+return '<div class="checkItem '+(c.ok?'ok':'miss')+'"><span class="ck">'+(c.ok?'✅':'❌')+'</span><span>'+escHtml(c.label)+'</span>'+(c.ok?'':'<button class="pill" onclick="'+c.go+'">'+escHtml(c.fix)+' →</button>')+'</div>'}).join('');
+var pulse=$('godPulse'),title=$('godStatusTitle'),text=$('godStatusText'),miss=$('godMissing'),btn=$('activateGodBtn'),pause=$('deactivateGodBtn');
+if(godWorkTimer){clearInterval(godWorkTimer);godWorkTimer=null}
+if(active){
+if(pulse)pulse.hidden=false;
+if(title)title.textContent='🟢 AI IS WORKING';
+if(text)text.textContent=GOD_WORK_LINES[0];
+godWorkIdx=0;
+godWorkTimer=setInterval(function(){godWorkIdx=(godWorkIdx+1)%GOD_WORK_LINES.length;var t=$('godStatusText');if(t)t.textContent=GOD_WORK_LINES[godWorkIdx]},4000);
+if(miss)miss.textContent='';
+if(btn)btn.textContent='✅ GOD IS ACTIVE';
+if(pause)pause.hidden=false;
+}else{
+if(pulse)pulse.hidden=true;
+if(title)title.textContent='GOD AI is not active yet';
+if(text)text.textContent=missing.length?('Abhi '+missing.length+' cheez baki hai — pehle connect karo, fir ACTIVATE GOD dabao.'):'Sab connected hai! 🎉 Ab ACTIVATE GOD dabao.';
+if(miss)miss.textContent=missing.length?('⚠️ Baki hai: '+missing.map(function(c){return c.label}).join(' · ')):'';
+if(btn)btn.textContent='⚡ ACTIVATE GOD';
+if(pause)pause.hidden=true;
+}
+return{missing:missing,active:!!active}}
+function activateGod(){
+var r=renderGodActivation();
+if(r.active){toast('🟢 AI IS WORKING — GOD pehle se active hai');return}
+if(r.missing.length){
+toast('Pehle ye connect karo: '+r.missing.map(function(c){return c.label}).join(', '));
+document.getElementById('activate-god').scrollIntoView({behavior:'smooth'});
+return}
+store.set('godActivated',{on:true,at:Date.now()});
+renderGodActivation();
+toast('⚡ GOD ACTIVATED — AI IS WORKING');
+if(typeof pushAiMessage==='function')pushAiMessage('info','⚡ GOD ACTIVATED — AI IS WORKING','Sab accounts connect hai aur GOD AI active ho gaya hai. Ab wo khud video, upload, title/hashtags aur replies ka kaam karega. Paisa/deal/delete me pehle tumhari approval lagegi.');
+if(typeof logActivity==='function')logActivity('⚡ GOD ACTIVATED — AI IS WORKING')}
+function deactivateGod(){
+store.set('godActivated',null);
+renderGodActivation();
+toast('⏸ GOD pause ho gaya');
+if(typeof logActivity==='function')logActivity('⏸ GOD paused by owner')}
+window.activateGod=activateGod;window.deactivateGod=deactivateGod;window.renderGodActivation=renderGodActivation;
+window.addEventListener('focus',function(){renderGodActivation()});
+window.addEventListener('storage',function(){renderGodActivation()});
+renderGodActivation();
 
 /* Gentle scroll-reveal animations */
 (function initAnimations(){
