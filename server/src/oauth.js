@@ -62,12 +62,12 @@ const PROVIDERS = {
     authUrl(state) {
       const p = new URLSearchParams({
         client_id: config.oauth.metaAppId,
-        redirect_uri: `${config.publicBaseUrl}/api/oauth/facebook/callback`,
+        redirect_uri: `${config.publicBaseUrl}/api/oauth/meta/callback`,
         response_type: 'code', state, scope: this.scopes.join(','),
       });
       return `https://www.facebook.com/v21.0/dialog/oauth?${p}`;
     },
-    setup: 'developers.facebook.com: app, Facebook Login, redirect URI <PUBLIC_BASE_URL>/api/oauth/facebook/callback, set META_APP_ID/SECRET + TOKEN_ENCRYPTION_KEY. Page publish permissions need Meta App Review for public users.',
+    setup: 'developers.facebook.com: app, Facebook Login, redirect URI <PUBLIC_BASE_URL>/api/oauth/meta/callback (single Meta callback for Facebook+Instagram), set META_APP_ID/SECRET + TOKEN_ENCRYPTION_KEY. Page publish permissions need Meta App Review for public users.',
   },
   instagram: {
     label: 'Instagram (Meta)', configured: metaConfigured,
@@ -76,12 +76,31 @@ const PROVIDERS = {
     authUrl(state) {
       const p = new URLSearchParams({
         client_id: config.oauth.metaAppId,
-        redirect_uri: `${config.publicBaseUrl}/api/oauth/instagram/callback`,
+        redirect_uri: `${config.publicBaseUrl}/api/oauth/meta/callback`,
         response_type: 'code', state, scope: this.scopes.join(','),
       });
       return `https://www.facebook.com/v21.0/dialog/oauth?${p}`;
     },
     setup: 'Same Meta app; Instagram must be Creator/Business linked to a Facebook Page. Publish/comment permissions need Meta App Review.',
+  },
+  // One Meta consent connects BOTH Facebook Page(s) and linked Instagram.
+  // This is the route users were given (/api/oauth/meta/start) and the
+  // callback registered in the Meta app (/api/oauth/meta/callback).
+  meta: {
+    label: 'Facebook + Instagram (Meta)', configured: metaConfigured,
+    scopes: ['pages_show_list', 'pages_manage_posts', 'pages_read_engagement',
+      'pages_manage_engagement', 'pages_messaging', 'public_profile',
+      'instagram_basic', 'instagram_content_publish', 'instagram_manage_comments',
+      'instagram_manage_messages'],
+    authUrl(state) {
+      const p = new URLSearchParams({
+        client_id: config.oauth.metaAppId,
+        redirect_uri: `${config.publicBaseUrl}/api/oauth/meta/callback`,
+        response_type: 'code', state, scope: this.scopes.join(','),
+      });
+      return `https://www.facebook.com/v21.0/dialog/oauth?${p}`;
+    },
+    setup: 'developers.facebook.com: app, Facebook Login, redirect URI <PUBLIC_BASE_URL>/api/oauth/meta/callback, set META_APP_ID/SECRET + TOKEN_ENCRYPTION_KEY. Instagram must be Creator/Business linked to a Facebook Page. Publish permissions need Meta App Review for public users.',
   },
 };
 
@@ -160,7 +179,7 @@ async function connectMeta(provider, email, code) {
   const short = await jsonOrThrow(await fetchImpl(
     'https://graph.facebook.com/v21.0/oauth/access_token?' + new URLSearchParams({
       client_id: config.oauth.metaAppId, client_secret: config.oauth.metaAppSecret,
-      redirect_uri: `${config.publicBaseUrl}/api/oauth/${provider}/callback`, code,
+      redirect_uri: `${config.publicBaseUrl}/api/oauth/meta/callback`, code,
     })), 'meta_token_exchange');
   const long = await jsonOrThrow(await fetchImpl(
     'https://graph.facebook.com/v21.0/oauth/access_token?' + new URLSearchParams({
@@ -175,17 +194,18 @@ async function connectMeta(provider, email, code) {
   if (!list.length) throw new Error('no_facebook_page_found_admin_a_page_first');
   const saved = [];
   for (const page of list) {
-    if (provider === 'facebook') {
+    if (provider === 'facebook' || provider === 'meta') {
       saved.push(await store.saveAccount({
-        email, provider, accountId: page.id, displayName: page.name,
+        email, provider: 'facebook', accountId: page.id, displayName: page.name,
         scopes: PROVIDERS.facebook.scopes,
         accessTokenEncrypted: vault.encrypt(page.access_token),
         refreshTokenEncrypted: vault.encrypt(userToken),
         tokenExpiresAt: expiresAt, meta: { pageName: page.name }, status: 'connected',
       }));
-    } else if (page.instagram_business_account?.id) {
+    }
+    if ((provider === 'instagram' || provider === 'meta') && page.instagram_business_account?.id) {
       saved.push(await store.saveAccount({
-        email, provider, accountId: page.instagram_business_account.id,
+        email, provider: 'instagram', accountId: page.instagram_business_account.id,
         displayName: page.instagram_business_account.username || page.name,
         scopes: PROVIDERS.instagram.scopes,
         accessTokenEncrypted: vault.encrypt(page.access_token),
@@ -211,7 +231,10 @@ async function callback(provider, query) {
   const { code, state, error } = query;
   if (error) return { status: 400, body: { error: 'consent_denied', provider } };
   const savedState = state && states.get(state);
-  if (!savedState || savedState.provider !== provider || Date.now() - savedState.at > 10 * 60 * 1000) {
+  const metaFamily = ['facebook', 'instagram', 'meta'];
+  const providerMatches = savedState && (savedState.provider === provider ||
+    (metaFamily.includes(savedState.provider) && metaFamily.includes(provider)));
+  if (!savedState || !providerMatches || Date.now() - savedState.at > 10 * 60 * 1000) {
     return { status: 400, body: { error: 'invalid_or_expired_state', provider } };
   }
   states.delete(state);
@@ -219,11 +242,13 @@ async function callback(provider, query) {
   try {
     const accounts = (provider === 'youtube' || provider === 'gmail')
       ? await connectGoogle(provider, savedState.email, code)
-      : await connectMeta(provider, savedState.email, code);
+      : await connectMeta(savedState.provider, savedState.email, code);
     const user = await store.getUser(savedState.email).catch(() => null);
     if (user) {
-      await store.upsertUser({ email: savedState.email,
-        connections: { ...(user.connections || {}), [provider]: true } });
+      const conn = { ...(user.connections || {}) };
+      for (const a of accounts) conn[a.provider] = true;
+      if (provider !== 'meta') conn[provider] = true;
+      await store.upsertUser({ email: savedState.email, connections: conn });
     }
     return { status: 200, html: successPage(p.label, accounts) };
   } catch (err) {

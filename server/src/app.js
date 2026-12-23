@@ -5,6 +5,8 @@ const store = require('./store');
 const queue = require('./queue');
 const oauth = require('./oauth');
 const scheduler = require('./scheduler');
+const legal = require('./legal');
+const { timingSafeEqual } = require('node:crypto');
 const render = require('./render');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -67,6 +69,20 @@ async function handler(req, res) {
     }
     if (req.method === 'GET' && path === '/api/status') return send(res, 200, publicStatus());
 
+    // Legal pages (Meta publish/App Review + Google verification need these URLs)
+    if (req.method === 'GET' && ['/privacy', '/terms', '/data-deletion'].includes(path)) {
+      const html = path === '/privacy' ? legal.privacy()
+        : path === '/terms' ? legal.terms() : legal.dataDeletion();
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      return res.end(html);
+    }
+    // Public wake ping for free external cron (cron-job.org): wakes the
+    // sleeping free instance; does not queue posts by itself.
+    if (req.method === 'GET' && path === '/api/cron/wake') {
+      return send(res, 200, { ok: true, awake: true, time: new Date().toISOString(),
+        cronConfigured: Boolean(config.cronSecret) });
+    }
+
     const oauthStart = path.match(/^\/api\/oauth\/(\w+)\/start$/);
     if (req.method === 'GET' && oauthStart) {
       const r = oauth.start(oauthStart[1], url.searchParams.get('email'));
@@ -95,7 +111,9 @@ async function handler(req, res) {
     if (req.method === 'POST' && path === '/api/cron/tick') {
       if (!config.cronSecret) return send(res, 503, { error: 'cron_not_configured',
         message: 'Render Environment me CRON_SECRET set karo.' });
-      if (req.headers['x-cron-secret'] !== config.cronSecret) {
+      const given = String(req.headers['x-cron-secret'] || url.searchParams.get('secret') || '');
+      const a = Buffer.from(given); const b = Buffer.from(config.cronSecret);
+      if (a.length !== b.length || !timingSafeEqual(a, b)) {
         return send(res, 401, { error: 'cron_unauthorized' });
       }
       const queued = await scheduler.tick();
@@ -250,7 +268,7 @@ async function handler(req, res) {
         'GET /api/oauth/:provider/start', 'GET /api/oauth/:provider/callback',
         'POST /api/activate', 'GET /api/activate/status', 'GET /api/admin/overview (x-admin-key)',
         'GET /api/accounts?email=', 'GET|POST /api/schedule', 'POST /api/cron/tick (x-cron-secret)',
-        'GET /media/:file.mp4'],
+        'GET /media/:file.mp4', 'GET /privacy', 'GET /terms', 'GET /data-deletion', 'GET /api/cron/wake'],
     });
   } catch (err) {
     const code = err.message === 'invalid_json' || err.message === 'body_too_large' ? 400 : 500;
