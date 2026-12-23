@@ -73,6 +73,13 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 .langAuto{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:12px}
 .langAuto div{background:#0f0d09;border:1px solid #2c2516;border-radius:12px;padding:10px;font-size:13px}
 .langAuto b{color:#f2c14e;display:block;margin-bottom:3px}
+
+.seoGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin-top:14px}
+.seoCard{background:#100d08;border:1px solid #3a3019;border-radius:18px;padding:16px}
+.seoCard h3{color:#f2c14e}.seoField{background:#17130c;border:1px solid #2c2516;border-radius:12px;padding:11px;margin-top:9px}
+.seoField b{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#d8cba9;font-size:12px;letter-spacing:.4px;text-transform:uppercase}
+.seoField p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;margin:7px 0 0;color:#f5efe4}
+.copyBtn{border:1px solid #6b571f;background:#241b08;color:#f2c14e;border-radius:99px;padding:4px 10px;font-size:11px;font-weight:900;text-transform:none;letter-spacing:0}
 @media(min-width:760px){.modal{align-items:center}.sheet{border-radius:24px}}
 </style><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6674108051456605" crossorigin="anonymous"></script></head><body>
 <header><div><div class="logo">GOD <span>AI</span></div><div class="tag">YOUR SOCIAL MEDIA AGENT</div></div><div class="sp"></div>
@@ -168,6 +175,7 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 <h2>Step 2 — What should GOD AI do?</h2>
 <div class="tabs" id="tabs">
 <button class="tab on" data-v="make" onclick="show('make')">Make Video</button>
+<button class="tab" data-v="seo" onclick="show('seo')">SEO Auto Writer</button>
 <button class="tab" data-v="voice" onclick="show('voice')">Voiceover</button>
 <button class="tab" data-v="edit" onclick="show('edit')">Edit Video</button>
 <button class="tab" data-v="analyse" onclick="show('analyse')">Analyse Video</button>
@@ -186,9 +194,22 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 <label for="lang">Language (automatic for script, voice, title &amp; captions)</label><select id="lang" onchange="setLanguage(this.value,true)"></select><p class="small" id="makeLangNote"></p>
 <label>Length: <span id="lenOut">1</span> minute(s)</label><input type="range" id="len" min="1" max="15" value="1" oninput="lenOut.textContent=this.value">
 <label>Post to</label><select id="dest"><option>YouTube + Instagram + Facebook</option><option>YouTube only</option><option>Instagram only</option><option>Facebook only</option></select>
-<p><button class="gold" onclick="makeVideo()">Make my video</button></p><div id="makeOut" class="muted"></div></div>
+<p><button class="gold" onclick="makeVideo()">Make my video</button> <button class="pill" onclick="openSeoWriter()">SEO Auto Writer</button></p><p class="small">For every video, GOD AI automatically writes separate YouTube, Instagram and Facebook title, description/caption, hashtags, tags, keywords, category, pinned comment and thumbnail text in your selected language — and saves them with the job.</p><div id="makeOut" class="muted"></div></div>
 <div class="card"><h3>How GOD AI makes it</h3><p class="muted">Script → free stock clips and animation → your chosen voiceover → captions → music from free sources → thumbnail → title, description and hashtags for each platform → scheduled upload.</p>
 <div class="ad"><b>ADVERTISEMENT</b><p class="muted">One short ad before video making starts.</p></div></div>
+</div></section>
+
+
+<section class="view" id="v-seo"><div class="card">
+<h3>SEO Auto Writer — title, description, hashtags &amp; more</h3>
+<p class="muted">Write the topic once. GOD AI automatically writes everything separately for <b>YouTube, Instagram and Facebook</b> in your selected language: title, description/caption, hashtags, tags, keywords, category, pinned comment and thumbnail text. Use the Copy buttons, or make a video and it is saved with that job automatically.</p>
+<label>Video topic</label><input id="seoTopic" placeholder="Example: funny Hindi comedy, moral story, devotional song">
+<label>Category</label><select id="seoCategory"><option value="">Auto detect from topic</option><option>Entertainment</option><option>Comedy</option><option>Education</option><option>How-to &amp; Style</option><option>Music</option><option>Film &amp; Animation</option><option>People &amp; Blogs</option><option>News &amp; Politics</option><option>Sports</option><option>Gaming</option><option>Science &amp; Technology</option><option>Travel &amp; Events</option><option>Pets &amp; Animals</option><option>Autos &amp; Vehicles</option><option>Nonprofits &amp; Activism</option></select>
+<label>Audience / channel niche (optional)</label><input id="seoAudience" placeholder="Example: Hindi family audience, kids moral stories">
+<p><button class="gold" onclick="generateSeo(true)">Write SEO for all platforms</button> <button class="pill" onclick="saveSeoToLatestJob()">Save to latest job</button></p>
+<div id="seoStatus" class="muted">No SEO written yet. It is also created automatically when you tap “Make my video”.</div>
+<div id="seoOut"></div>
+<p class="small">Honest note: SEO text helps platforms understand your video; views are not guaranteed. Keep titles truthful — no clickbait that the video does not deliver.</p>
 </div></section>
 
 <section class="view" id="v-voice"><div class="grid">
@@ -414,10 +435,107 @@ const urls={yt:'https://accounts.google.com/',ig:'https://www.instagram.com/acco
 window.open(urls[key],'_blank');store.set('conn_'+key,true);$('st-'+key).textContent='Connected ✓ (permission saved)';
 closeModal('connectModal');toast(name+' sign-in opened. Allow permission there to finish connecting.')};
 ['yt','ig','fb','gmail'].forEach(k=>{if(store.get('conn_'+k,false)&&$('st-'+k))$('st-'+k).textContent='Connected ✓'});
+
+/* SEO Auto Writer */
+let currentSeo=null;
+const SEO_PHRASES={
+hi:{hook:'पूरा वीडियो जरूर देखें',watch:'इस वीडियो में आपको मिलेगा',comment:'आपको सबसे अच्छा हिस्सा कौन सा लगा? कमेंट में बताइए',follow:'ऐसी और वीडियो के लिए फॉलो/सब्सक्राइब करें',daily:'रोज़ नई वीडियो',best:'सबसे अच्छा',question:'आप क्या सोचते हैं?'},
+en:{hook:'Watch till the end',watch:'In this video you will see',comment:'Which part did you like most? Tell us in the comments',follow:'Follow/subscribe for more videos like this',daily:'New video every day',best:'Best',question:'What do you think?'},
+as:{hook:'শেষলৈকে চাওক',watch:'এই ভিডিঅ’ত আপুনি দেখিব',comment:'আপোনাৰ আটাইতকৈ ভাল লগা অংশ কোনটো? মন্তব্যত জনাওক',follow:'এনে আৰু ভিডিঅ’ৰ বাবে ফল’/ছাবস্ক্ৰাইব কৰক',daily:'প্ৰতিদিনে নতুন ভিডিঅ’',best:'শ্ৰেষ্ঠ',question:'আপুনি কি ভাবে?'},
+bn:{hook:'শেষ পর্যন্ত দেখুন',watch:'এই ভিডিওতে আপনি দেখবেন',comment:'কোন অংশটি সবচেয়ে ভালো লেগেছে? কমেন্টে জানান',follow:'এমন আরও ভিডিওর জন্য ফলো/সাবস্ক্রাইব করুন',daily:'প্রতিদিন নতুন ভিডিও',best:'সেরা',question:'আপনি কী মনে করেন?'},
+ta:{hook:'முடிவு வரை பாருங்கள்',watch:'இந்த வீடியோவில் நீங்கள் பார்ப்பீர்கள்',comment:'உங்களுக்கு மிகவும் பிடித்த பகுதி எது? கருத்தில் சொல்லுங்கள்',follow:'இதுபோன்ற வீடியோக்களுக்கு பின்தொடரவும்/சந்தா செய்யவும்',daily:'தினமும் புதிய வீடியோ',best:'சிறந்த',question:'நீங்கள் என்ன நினைக்கிறீர்கள்?'},
+te:{hook:'చివరి వరకు చూడండి',watch:'ఈ వీడియోలో మీరు చూస్తారు',comment:'మీకు బాగా నచ్చిన భాగం ఏది? కామెంట్‌లో చెప్పండి',follow:'ఇలాంటి వీడియోల కోసం ఫాలో/సబ్‌స్క్రైబ్ చేయండి',daily:'ప్రతిరోజూ కొత్త వీడియో',best:'ఉత్తమ',question:'మీరు ఏమనుకుంటున్నారు?'},
+mr:{hook:'शेवटपर्यंत पहा',watch:'या व्हिडिओमध्ये तुम्हाला दिसेल',comment:'तुम्हाला सर्वात आवडलेला भाग कोणता? कमेंटमध्ये सांगा',follow:'अशा आणखी व्हिडिओसाठी फॉलो/सबस्क्राइब करा',daily:'रोज नवीन व्हिडिओ',best:'सर्वोत्तम',question:'तुम्हाला काय वाटते?'},
+gu:{hook:'છેલ્લે સુધી જુઓ',watch:'આ વિડિયોમાં તમે જોશો',comment:'તમને સૌથી ગમેલો ભાગ કયો? કોમેન્ટમાં જણાવો',follow:'આવા વધુ વિડિયો માટે ફોલો/સબ્સ્ક્રાઇબ કરો',daily:'રોજ નવો વિડિયો',best:'શ્રેષ્ઠ',question:'તમે શું વિચારો છો?'},
+pa:{hook:'ਅੰਤ ਤੱਕ ਵੇਖੋ',watch:'ਇਸ ਵੀਡੀਓ ਵਿੱਚ ਤੁਸੀਂ ਵੇਖੋਗੇ',comment:'ਤੁਹਾਨੂੰ ਸਭ ਤੋਂ ਵਧੀਆ ਹਿੱਸਾ ਕਿਹੜਾ ਲੱਗਿਆ? ਕਮੈਂਟ ਵਿੱਚ ਦੱਸੋ',follow:'ਅਜਿਹੀਆਂ ਹੋਰ ਵੀਡੀਓ ਲਈ ਫਾਲੋ/ਸਬਸਕ੍ਰਾਈਬ ਕਰੋ',daily:'ਰੋਜ਼ ਨਵੀਂ ਵੀਡੀਓ',best:'ਸਭ ਤੋਂ ਵਧੀਆ',question:'ਤੁਸੀਂ ਕੀ ਸੋਚਦੇ ਹੋ?'},
+ml:{hook:'അവസാനം വരെ കാണൂ',watch:'ഈ വീഡിയോയിൽ നിങ്ങൾ കാണും',comment:'നിങ്ങൾക്ക് ഏറ്റവും ഇഷ്ടപ്പെട്ട ഭാഗം ഏതാണ്? കമന്റിൽ പറയൂ',follow:'ഇത്തരം വീഡിയോകൾക്കായി ഫോളോ/സബ്സ്ക്രൈബ് ചെയ്യൂ',daily:'എല്ലാ ദിവസവും പുതിയ വീഡിയോ',best:'മികച്ച',question:'നിങ്ങൾ എന്ത് കരുതുന്നു?'},
+kn:{hook:'ಕೊನೆಯವರೆಗೂ ನೋಡಿ',watch:'ಈ ವಿಡಿಯೋದಲ್ಲಿ ನೀವು ನೋಡುತ್ತೀರಿ',comment:'ನಿಮಗೆ ಹೆಚ್ಚು ಇಷ್ಟವಾದ ಭಾಗ ಯಾವುದು? ಕಾಮೆಂಟ್‌ನಲ್ಲಿ ಹೇಳಿ',follow:'ಇಂತಹ ವಿಡಿಯೋಗಳಿಗಾಗಿ ಫಾಲೋ/ಸಬ್‌ಸ್ಕ್ರೈಬ್ ಮಾಡಿ',daily:'ಪ್ರತಿದಿನ ಹೊಸ ವಿಡಿಯೋ',best:'ಅತ್ಯುತ್ತಮ',question:'ನೀವು ಏನು ಯೋಚಿಸುತ್ತೀರಿ?'},
+or:{hook:'ଶେଷ ପର୍ଯ୍ୟନ୍ତ ଦେଖନ୍ତୁ',watch:'ଏହି ଭିଡିଓରେ ଆପଣ ଦେଖିବେ',comment:'ଆପଣଙ୍କୁ ସବୁଠୁ ଭଲ ଲାଗିଥିବା ଅଂଶ କେଉଁଟି? କମେଣ୍ଟରେ କୁହନ୍ତୁ',follow:'ଏପରି ଭିଡିଓ ପାଇଁ ଫଲୋ/ସବସ୍କ୍ରାଇବ କରନ୍ତୁ',daily:'ପ୍ରତିଦିନ ନୂଆ ଭିଡିଓ',best:'ଶ୍ରେଷ୍ଠ',question:'ଆପଣ କ’ଣ ଭାବୁଛନ୍ତି?'},
+ur:{hook:'آخر تک دیکھیں',watch:'اس ویڈیو میں آپ دیکھیں گے',comment:'آپ کو سب سے اچھا حصہ کون سا لگا؟ کمنٹ میں بتائیں',follow:'ایسی مزید ویڈیوز کے لیے فالو/سبسکرائب کریں',daily:'روز نئی ویڈیو',best:'بہترین',question:'آپ کیا سوچتے ہیں؟'},
+es:{hook:'Míralo hasta el final',watch:'En este video verás',comment:'¿Qué parte te gustó más? Cuéntanos en los comentarios',follow:'Síguenos/suscríbete para más videos así',daily:'Video nuevo cada día',best:'Mejor',question:'¿Qué opinas?'},
+ar:{hook:'شاهد حتى النهاية',watch:'في هذا الفيديو ستشاهد',comment:'ما الجزء الذي أعجبك أكثر؟ أخبرنا في التعليقات',follow:'تابعنا/اشترك لمزيد من الفيديوهات',daily:'فيديو جديد كل يوم',best:'الأفضل',question:'ما رأيك؟'},
+pt:{hook:'Assista até o fim',watch:'Neste vídeo você verá',comment:'Qual parte você mais gostou? Conte nos comentários',follow:'Siga/inscreva-se para mais vídeos assim',daily:'Vídeo novo todo dia',best:'Melhor',question:'O que você acha?'},
+fr:{hook:'Regardez jusqu’à la fin',watch:'Dans cette vidéo, vous verrez',comment:'Quelle partie avez-vous préférée ? Dites-le en commentaire',follow:'Suivez/abonnez-vous pour plus de vidéos',daily:'Nouvelle vidéo chaque jour',best:'Meilleur',question:'Qu’en pensez-vous ?'},
+de:{hook:'Bis zum Ende ansehen',watch:'In diesem Video siehst du',comment:'Welcher Teil hat dir am besten gefallen? Schreib es in die Kommentare',follow:'Folgen/abonnieren für mehr solche Videos',daily:'Jeden Tag ein neues Video',best:'Beste',question:'Was denkst du?'},
+id:{hook:'Tonton sampai akhir',watch:'Di video ini kamu akan melihat',comment:'Bagian mana yang paling kamu suka? Tulis di komentar',follow:'Ikuti/subscribe untuk video seperti ini',daily:'Video baru setiap hari',best:'Terbaik',question:'Menurutmu bagaimana?'},
+ru:{hook:'Смотрите до конца',watch:'В этом видео вы увидите',comment:'Какая часть понравилась больше всего? Напишите в комментариях',follow:'Подписывайтесь, чтобы не пропустить новые видео',daily:'Новое видео каждый день',best:'Лучшее',question:'Что вы думаете?'},
+ja:{hook:'最後まで見てください',watch:'この動画では',comment:'一番よかった場面はどこですか？コメントで教えてください',follow:'フォロー/チャンネル登録をお願いします',daily:'毎日新しい動画',best:'最高',question:'どう思いますか？'},
+ko:{hook:'끝까지 시청하세요',watch:'이 영상에서는',comment:'가장 좋았던 부분은 어디인가요? 댓글로 알려주세요',follow:'팔로우/구독 부탁드립니다',daily:'매일 새 영상',best:'최고',question:'어떻게 생각하시나요?'},
+zh:{hook:'请看到最后',watch:'在这个视频中你将看到',comment:'你最喜欢哪一部分？在评论区告诉我们',follow:'关注/订阅，观看更多视频',daily:'每天新视频',best:'最佳',question:'你怎么看？'},
+tr:{hook:'Sonuna kadar izleyin',watch:'Bu videoda göreceksiniz',comment:'En sevdiğiniz bölüm hangisiydi? Yorumlarda yazın',follow:'Böyle videolar için takip/abone olun',daily:'Her gün yeni video',best:'En iyi',question:'Siz ne düşünüyorsunuz?'},
+vi:{hook:'Xem đến cuối nhé',watch:'Trong video này bạn sẽ thấy',comment:'Bạn thích phần nào nhất? Hãy bình luận nhé',follow:'Theo dõi/đăng ký để xem thêm video',daily:'Video mới mỗi ngày',best:'Hay nhất',question:'Bạn nghĩ sao?'},
+th:{hook:'ดูให้จบนะครับ',watch:'ในวิดีโอนี้คุณจะได้เห็น',comment:'ชอบตอนไหนมากที่สุด? คอมเมนต์บอกกันหน่อย',follow:'ติดตาม/สมัครสมาชิกเพื่อดูวิดีโอแบบนี้อีก',daily:'วิดีโอใหม่ทุกวัน',best:'ดีที่สุด',question:'คุณคิดอย่างไร?'},
+fil:{hook:'Panoorin hanggang dulo',watch:'Sa video na ito makikita mo',comment:'Aling bahagi ang pinakagusto mo? I-comment mo',follow:'I-follow/subscribe para sa ganitong video',daily:'Bagong video araw-araw',best:'Pinakamahusay',question:'Ano sa tingin mo?'},
+sw:{hook:'Tazama hadi mwisho',watch:'Katika video hii utaona',comment:'Umependa sehemu gani zaidi? Tuambie kwenye maoni',follow:'Tufuate/jiandikishe kwa video kama hizi',daily:'Video mpya kila siku',best:'Bora',question:'Unafikiri nini?'},
+fa:{hook:'تا آخر ببینید',watch:'در این ویدیو خواهید دید',comment:'کدام بخش را بیشتر دوست داشتید؟ در نظرات بگویید',follow:'برای ویدیوهای مشابه دنبال/مشترک شوید',daily:'هر روز ویدیوی جدید',best:'بهترین',question:'نظر شما چیست؟'}};
+function seoPhrases(code){return SEO_PHRASES[code]||SEO_PHRASES.en}
+function cleanTopic(t){return String(t||'').replace(/\s+/g,' ').trim().replace(/[.!?]+$/,'')}
+function titleCaseTopic(t){return t.replace(/\b\w/g,c=>c.toUpperCase())}
+function slugTag(x){return '#'+String(x||'').normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu,'')}
+function uniq(a){return [...new Set(a.map(x=>String(x).trim()).filter(Boolean))]}
+function detectCategory(topic,chosen){if(chosen)return chosen;const t=topic.toLowerCase();
+const rules=[['Comedy',/comedy|funny|hasi|hasna|joke|मजेदार|हंसी|कॉमेडी/],['Music',/song|music|bhajan|devotional|aarti|गाना|भजन|आरती|संगीत/],['Education',/learn|study|exam|school|tutorial|सीख|पढ़ाई|शिक्षा/],['How-to & Style',/how to|tips|recipe|cooking|beauty|health|fitness|कैसे|रेसिपी|खाना|सेहत/],['Gaming',/game|gaming|ludo|free fire|pubg|खेल/],['Sports',/cricket|football|sport|match|क्रिकेट|खेलकूद/],['Pets & Animals',/cat|dog|animal|bird|बिल्ली|कुत्ता|जानवर|पक्षी/],['Travel & Events',/travel|tour|trip|village|city|यात्रा|गांव|शहर/],['Film & Animation',/story|kahani|animation|cartoon|कहानी|कथा/],['News & Politics',/news|job|sarkari|exam alert|खबर|नौकरी/],['Science & Technology',/ai|tech|mobile|computer|app|technology/]];
+for(const [cat,re] of rules)if(re.test(t))return cat;return 'Entertainment'}
+function generateSeoData(topic,opts){opts=opts||{};const L=selectedLanguage(),ph=seoPhrases(L.code);
+const raw=cleanTopic(topic),nice=titleCaseTopic(raw),cat=detectCategory(raw,opts.category||'');
+const audience=cleanTopic(opts.audience||''),isShort=!/long/i.test(opts.type||'Short');
+const words=raw.split(/\s+/).filter(Boolean);
+const core=uniq([raw,nice,raw+' video',raw+' '+L.name,L.name+' '+raw,cat+' '+L.name,ph.best+' '+raw,raw+' '+(isShort?'shorts':'full video'),audience?audience+' '+raw:'',words.slice(0,3).join(' ')]);
+const keywords=uniq([...core,L.name+' video',L.native+' video',cat.toLowerCase(),isShort?'short video':'long video','viral video '+L.name]).slice(0,18);
+const tags=uniq([...core,cat,L.name+' shorts','new '+L.name+' video']).slice(0,20);
+const baseTags=uniq([slugTag(raw),slugTag(L.name),slugTag(cat),slugTag(words.slice(0,2).join(' ')),'#'+L.code+'video']).filter(x=>x.length>1);
+const thumb=(words.slice(0,4).join(' ')||raw).toUpperCase().slice(0,42);
+const pinned=ph.comment+' '+ph.question;
+function pack(platform){const isYt=platform==='youtube',isIg=platform==='instagram';
+const title=isYt?(nice+' | '+ph.hook+(isShort?' #shorts':'')).slice(0,100)
+:isIg?(nice+' — '+ph.hook).slice(0,90)
+:(nice+' | '+ph.daily).slice(0,100);
+const hashtags=uniq([...baseTags,isYt?(isShort?'#shorts':'#youtubevideo'):isIg?'#reels':'#facebookreels',isIg?'#instareels':'',isYt?'#youtubeshorts':'']).slice(0,isIg?12:8).join(' ');
+const desc=isYt?[ph.watch+': '+raw+'.','',ph.hook+'.',ph.follow+'.',audience?('For: '+audience+'.'):'','',hashtags].filter(Boolean).join('\n')
+:isIg?[title,'',ph.watch+': '+raw+'.',ph.comment,ph.follow+'.','',hashtags].filter(Boolean).join('\n')
+:[title,'',ph.watch+': '+raw+'.',ph.hook+'.',ph.comment,ph.follow+'.','',hashtags].filter(Boolean).join('\n');
+return{title:title,description:desc,hashtags:hashtags,tags:tags.join(', '),keywords:keywords.join(', '),
+category:cat,pinnedComment:pinned,thumbnailText:thumb}}
+return{topic:raw,language:L.name,languageCode:L.code,locale:L.locale,category:cat,audience:audience,
+type:opts.type||'Short / Reel',generatedAt:new Date().toISOString(),
+platforms:{youtube:pack('youtube'),instagram:pack('instagram'),facebook:pack('facebook')}}}
+const SEO_FIELDS=[['title','Title'],['description','Description / Caption'],['hashtags','Hashtags'],['tags','Tags'],['keywords','Keywords'],['category','Category'],['pinnedComment','Pinned comment'],['thumbnailText','Thumbnail text']];
+function renderSeo(seo){currentSeo=seo;const names={youtube:'YouTube',instagram:'Instagram',facebook:'Facebook'};
+$('seoOut').innerHTML='<div class="seoGrid">'+Object.keys(names).map(p=>'<div class="seoCard"><h3>'+names[p]+'</h3><p class="small">'+escHtml(seo.language)+' · '+escHtml(seo.category)+'</p>'+
+SEO_FIELDS.map(f=>'<div class="seoField"><b>'+f[1]+'<button class="copyBtn" onclick="copySeo(\''+p+'\',\''+f[0]+'\')">Copy</button></b><p>'+escHtml(seo.platforms[p][f[0]])+'</p></div>').join('')+
+'<p><button class="gold" onclick="copySeoAll(\''+p+'\')">Copy all '+names[p]+'</button></p></div>').join('')+'</div>';
+$('seoStatus').innerHTML='<b>SEO ready ✓</b> '+escHtml(seo.topic)+' · '+escHtml(seo.language)+' · '+escHtml(seo.category)+' — separate text for YouTube, Instagram and Facebook.'}
+function copyText(t,label){const done=()=>toast(label+' copied');
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done).catch(()=>fallbackCopy(t,label))}
+else fallbackCopy(t,label)}
+function fallbackCopy(t,label){const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';
+document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast(label+' copied')}catch(e){toast('Copy failed — long-press the text to copy')}ta.remove()}
+function copySeo(platform,field){if(!currentSeo){toast('First write the SEO');return}
+copyText(currentSeo.platforms[platform][field],platform+' '+field)}
+function copySeoAll(platform){if(!currentSeo){toast('First write the SEO');return}
+const d=currentSeo.platforms[platform];
+copyText(SEO_FIELDS.map(f=>f[1]+':\n'+d[f[0]]).join('\n\n'),platform+' SEO')}
+function generateSeo(announce){const topic=cleanTopic(($('seoTopic').value||$('topic').value||''));
+if(!topic){toast('Please write a topic first');return null}
+$('seoTopic').value=topic;
+const seo=generateSeoData(topic,{category:$('seoCategory').value,audience:$('seoAudience').value,type:$('vtype').value});
+store.set('seoLatest',seo);renderSeo(seo);
+if(announce)toast('SEO written for YouTube, Instagram and Facebook');
+return seo}
+function saveSeoToLatestJob(){const seo=currentSeo||generateSeo(false);if(!seo)return;
+const q=store.get('queue',[]);
+if(!q.length){store.set('seoLatest',seo);$('seoStatus').innerHTML='<b>SEO saved as draft ✓</b> It will attach to your next video job. Or tap “Make my video” and GOD AI saves SEO with the job automatically.';toast('SEO draft saved for next job');return}
+q[q.length-1].seo=seo;store.set('queue',q);store.set('seoLatest',seo);
+$('seoStatus').innerHTML='<b>SEO saved with latest job ✓</b> '+escHtml(q[q.length-1].topic||seo.topic);
+toast('SEO saved with latest job')}
+function openSeoWriter(){if($('topic').value.trim()&&!$('seoTopic').value.trim())$('seoTopic').value=$('topic').value.trim();show('seo')}
+
 function makeVideo(){const t=$('topic').value.trim();if(!t){toast('Please write a topic first');return}
-const L=selectedLanguage();const job={type:$('vtype').value,topic:t,lang:L.name,langCode:L.code,locale:L.locale,scriptLang:L.name,voiceLang:L.name,titleLang:L.name,captionLang:L.name,len:$('len').value,dest:$('dest').value,fallback:store.get('videoFallback',true),ai:['gemini','claude','openai','grok'].filter(k=>store.get('ai_'+k,'')),voice:store.get('voice',null),at:new Date().toISOString()};
-const q=store.get('queue',[]);q.push(job);store.set('queue',q);
-$('makeOut').innerHTML='<b>Added to queue ✓</b><br>'+job.type+' · '+job.len+' min · '+job.lang+'<br>Topic: '+t+'<br>Post to: '+job.dest+'<br>Voiceover: '+voiceSummary()+'<br><span class="small">GOD AI will automatically write the script, voiceover, captions, thumbnail, title and hashtags in '+job.lang+', then upload to your connected accounts.'+(job.fallback?'<br>Video Fallback ON: if AI video fails, a code-animated video is made automatically so the daily post never stops.':'')+(job.ai.length?'':'<br>Tip: connect Gemini, Claude, OpenAI or Grok above for better scripts.')+'</span>';
+const L=selectedLanguage();const seo=generateSeoData(t,{category:$('seoCategory')?$('seoCategory').value:'',audience:$('seoAudience')?$('seoAudience').value:'',type:$('vtype').value});
+const job={type:$('vtype').value,topic:t,lang:L.name,langCode:L.code,locale:L.locale,scriptLang:L.name,voiceLang:L.name,titleLang:L.name,captionLang:L.name,len:$('len').value,dest:$('dest').value,fallback:store.get('videoFallback',true),ai:['gemini','claude','openai','grok'].filter(k=>store.get('ai_'+k,'')),voice:store.get('voice',null),seo:seo,at:new Date().toISOString()};
+const q=store.get('queue',[]);q.push(job);store.set('queue',q);store.set('seoLatest',seo);
+if($('seoTopic'))$('seoTopic').value=t;renderSeo(seo);
+$('makeOut').innerHTML='<b>Added to queue ✓</b><br>'+job.type+' · '+job.len+' min · '+job.lang+'<br>Topic: '+t+'<br>Post to: '+job.dest+'<br>Voiceover: '+voiceSummary()+'<br><span class="small">SEO Auto Writer saved with this job: separate YouTube / Instagram / Facebook title, description, hashtags, tags, keywords, category ('+job.seo.category+'), pinned comment and thumbnail text in '+job.lang+'. Open the SEO Auto Writer tab to copy any part. GOD AI will automatically write the script, voiceover and captions in '+job.lang+', then upload to your connected accounts.'+(job.fallback?'<br>Video Fallback ON: if AI video fails, a code-animated video is made automatically so the daily post never stops.':'')+(job.ai.length?'':'<br>Tip: connect Gemini, Claude, OpenAI or Grok above for better scripts.')+'</span>';
 toast('Video job added to queue')}
 function queueJob(kind,fileEl,note){const f=fileEl.files[0];if(!f){toast('Please choose a video file first');return}
 $('editOut').innerHTML='<b>'+kind+' job added ✓</b><br>File: '+f.name+'<br>'+(note||'Standard edit: captions, hook text, clean cuts.');
@@ -569,7 +687,7 @@ toast('Gmail settings saved')}
 (function initProblem(){const s=store.get('gmailSettings',null);
 if(s){if($('gmailAutoDraft'))$('gmailAutoDraft').checked=!!s.autoDraft;if($('gmailAutoReply'))$('gmailAutoReply').checked=!!s.autoReply;if($('supportEmail'))$('supportEmail').value=s.supportEmail||''}
 const ev=store.get('elevenVoiceId','');if(ev&&$('elevenVoice'))$('elevenVoice').value=ev;
-renderCases()})();
+renderCases();const _seo=store.get('seoLatest',null);if(_seo&&_seo.platforms){if($('seoTopic'))$('seoTopic').value=_seo.topic||'';renderSeo(_seo)}})();
 function login(){const n=$('uName').value.trim(),e=$('uEmail').value.trim();if(!n||!e){toast('Please write name and email');return}
 store.set('user',{name:n,email:e});closeModal('loginModal');toast('Welcome, '+n)}
 </script></body></html>
