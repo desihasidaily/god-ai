@@ -52,6 +52,12 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 .connect.claude{background:linear-gradient(135deg,#7a3b1e,#d97757)}
 .connect.openai{background:linear-gradient(135deg,#063b33,#10a37f)}
 .connect.grok{background:linear-gradient(135deg,#000,#1c1c22 60%,#3a3a44)}
+.connect.gmail{background:linear-gradient(135deg,#8c1d18,#ea4335 55%,#fbbc04)}
+.elevenCard{background:linear-gradient(135deg,#171106,#3a2a08 55%,#6b4e0e);border:1px solid #f2c14e;border-radius:20px;padding:20px}
+.elevenCard h3{font-size:22px}.elevenCard .badge{margin-bottom:10px}
+.checkRow{display:flex;gap:10px;align-items:flex-start;background:#0f0d09;border:1px solid #2c2516;border-radius:12px;padding:11px;margin-top:8px}
+.checkRow input{width:auto;margin-top:3px}.diagStep{background:#0f0d09;border:1px solid #2c2516;border-radius:12px;padding:11px;margin-top:8px;line-height:1.55}
+.diagStep b{color:#f2c14e}
 .note{border:1px solid #6b571f;background:#1d170b;border-radius:16px;padding:14px 16px;margin-top:14px;line-height:1.55}
 .switchRow{display:flex;align-items:center;gap:12px;background:#0f0d09;border:1px solid #3a3019;border-radius:14px;padding:13px 14px;margin-top:14px}
 .switch{position:relative;width:54px;height:30px;flex:0 0 auto}
@@ -90,7 +96,11 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 <div class="connect fb"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M14 8h3V4h-3c-2.2 0-4 1.8-4 4v2H7v4h3v7h4v-7h3l1-4h-4V8Z"/></svg></div>
 <h3>Facebook</h3><p>Post to your Page, write captions, reply to comments.</p><div class="status" id="st-fb">Not connected</div>
 <button onclick="connectFlow('Facebook','fb')">Connect Facebook</button></div>
+<div class="connect gmail"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></div>
+<h3>Gmail — Support Mail</h3><p>So GOD AI can talk to YouTube / Instagram / Facebook support for you: read support replies, write drafts and follow up on your problem cases.</p><div class="status" id="st-gmail">Not connected</div>
+<button onclick="connectFlow('Gmail','gmail')">Connect Gmail</button></div>
 </div>
+<div class="note"><b>How Gmail connect works:</b> 1. Tap Connect Gmail. 2. Sign in on the official Google page — never type your Gmail password on GOD AI. 3. Allow mail permission so GOD AI can read support replies and prepare drafts. 4. In <b>Problem Solver</b> below, choose auto-draft / auto-reply settings. <b>Money, deals, contracts and payments always need your (owner) approval first</b> — GOD AI never accepts money or a deal on its own. You can remove Gmail access anytime in your Google Account settings.</div>
 
 
 <h2 id="connect-ai">Step 1B — Connect AI (first, before making videos)</h2>
@@ -164,6 +174,7 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 <button class="tab" data-v="memory" onclick="show('memory')">Memory</button>
 <button class="tab" data-v="schedule" onclick="show('schedule')">Daily Schedule</button>
 <button class="tab" data-v="comments" onclick="show('comments')">Comments</button>
+<button class="tab" data-v="problem" onclick="show('problem')">Problem Solver</button>
 <button class="tab" data-v="ads" onclick="show('ads')">Ads Setup</button>
 </div>
 
@@ -181,6 +192,17 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 </div></section>
 
 <section class="view" id="v-voice"><div class="grid">
+<div class="elevenCard"><span class="badge">RECOMMENDED · NATURAL HUMAN VOICE</span>
+<h3>ElevenLabs — real human-like voice</h3>
+<p class="muted" style="color:#e8ddc6">Free browser voice can sound like a robot. <b>ElevenLabs</b> voices sound natural and human, in Hindi and many other languages. Connect it once and GOD AI uses it for your video voiceover when the final video is made.</p>
+<p class="muted" style="color:#e8ddc6"><b>How to connect:</b> 1. Tap “Get ElevenLabs key” — the official <b>elevenlabs.io</b> page opens. 2. Create a free account there. 3. Open Settings → API Keys → create a key and copy it. 4. Come back and paste it below.</p>
+<p class="small" style="color:#d8cba9">Free plan note: ElevenLabs offers a free plan with limited minutes/characters; limits and prices are set by ElevenLabs and can change — check elevenlabs.io before paying for any plan. Paid use is billed by ElevenLabs to your own account.</p>
+<label>ElevenLabs API key</label><input id="elevenKey" type="password" placeholder="Paste ElevenLabs key — keep it secret" autocomplete="off">
+<label>ElevenLabs Voice ID (optional)</label><input id="elevenVoice" placeholder="Optional: paste a Voice ID from ElevenLabs">
+<p><button class="pill" onclick="window.open('https://elevenlabs.io/app/settings/api-keys','_blank')">Get ElevenLabs key</button> <button class="gold" onclick="savePremiumVoice('eleven')">Connect ElevenLabs</button> <button class="pill" onclick="removePremiumVoice('eleven')">Remove key</button></p>
+<div class="status" id="st-eleven">ElevenLabs: not connected</div>
+<p class="small" style="color:#d8cba9">Your key is saved <b>only on this device</b> (local storage). Never share it with anyone or send it in chat, comments or screenshots.</p>
+</div>
 <div class="card"><img class="ph" src="https://images.unsplash.com/photo-1478737270239-2f02b77fc618?w=800&q=80&auto=format&fit=crop" alt="Voiceover microphone">
 <h3>Voiceover for your video</h3>
 <p class="muted">Choose the voice GOD AI speaks in your video. Test it here — the test uses your phone or computer's free built-in voice, so it costs nothing.</p>
@@ -198,10 +220,7 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 </div>
 <div class="card"><h3>Free voice vs Premium voice</h3>
 <p class="muted"><b>Free browser voice (included):</b> uses the voice already inside your phone or computer. No cost, no key needed. Available voices for your selected language depend on your device.</p>
-<p class="muted"><b>Premium voice (optional):</b> connect ElevenLabs or Google Cloud Text-to-Speech for more natural, studio-like voices when the server renders your final video. Their charges are billed by them to your own account.</p>
-<label>ElevenLabs API key</label><input id="elevenKey" type="password" placeholder="Paste ElevenLabs key — keep it secret" autocomplete="off">
-<p><button class="pill" onclick="window.open('https://elevenlabs.io/app/settings/api-keys','_blank')">Get ElevenLabs key</button> <button class="gold" onclick="savePremiumVoice('eleven')">Connect ElevenLabs</button></p>
-<div class="status" id="st-eleven">ElevenLabs: not connected</div>
+<p class="muted"><b>Premium voice (optional):</b> ElevenLabs (card above, recommended for natural human voice) or Google Cloud Text-to-Speech below, for studio-like voices when the server renders your final video. Their charges are billed by them to your own account.</p>
 <label>Google Cloud Text-to-Speech API key</label><input id="googleTtsKey" type="password" placeholder="Paste Google TTS key — keep it secret" autocomplete="off">
 <p><button class="pill" onclick="window.open('https://console.cloud.google.com/apis/library/texttospeech.googleapis.com','_blank')">Open Google Cloud TTS</button> <button class="gold" onclick="savePremiumVoice('googleTts')">Connect Google TTS</button></p>
 <div class="status" id="st-googleTts">Google TTS: not connected</div>
@@ -234,6 +253,42 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 <p class="muted">GOD AI replies warmly in the commenter's language, ignores spam and scams, and flags brand offers to you. It never accepts a deal or money without your approval.</p>
 <label>Reply style</label><select id="tone"><option>Friendly and short</option><option>Funny</option><option>Respectful</option><option>Professional</option></select>
 <p><button class="gold" onclick="saveTone()">Save reply style</button></p><div id="toneOut" class="muted"></div></div></section>
+
+<section class="view" id="v-problem"><div class="grid">
+<div class="card"><img class="ph" src="https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=800&q=80&auto=format&fit=crop" alt="Problem solver">
+<h3>Problem Solver — GOD AI fixes account problems</h3>
+<p class="muted">Copyright claim, low views, monetization issue, strike or demonetization — tell GOD AI the problem. It checks the cause step by step, does the safe fixes itself, writes the appeal / support email draft, and follows up. Risky or money steps always ask you first. No result is guaranteed — the platform decides.</p>
+<label>What is the problem?</label><select id="probType">
+<option value="copyright">Copyright claim / blocked video</option>
+<option value="lowviews">Low views / views suddenly dropped</option>
+<option value="monetization">Monetization issue / not approved</option>
+<option value="strike">Strike / warning on channel or page</option>
+<option value="demonetization">Demonetized / ads stopped</option>
+</select>
+<label>Platform</label><select id="probPlatform"><option>YouTube</option><option>Instagram</option><option>Facebook</option></select>
+<label>Channel / page name</label><input id="probChannel" placeholder="Example: Desi Hasi Daily">
+<label>Video link or title (if any)</label><input id="probVideo" placeholder="Paste video link or write the title">
+<label>What exactly happened?</label><textarea id="probDetail" placeholder="Example: New Shorts getting 0 views since 20 Dec. No strike. Support said no restriction."></textarea>
+<p><button class="gold" onclick="diagnoseProblem()">Diagnose &amp; make fix plan</button></p>
+<div id="probOut" class="muted"></div></div>
+
+<div class="card"><h3>Appeal / support email draft</h3>
+<p class="muted">GOD AI writes this draft for you. Read it, change anything, then send it from your connected Gmail. GOD AI never sends money, deal or contract emails without your approval.</p>
+<label>Draft (you can edit)</label><textarea id="appealDraft" style="min-height:220px" placeholder="Tap “Diagnose &amp; make fix plan” and your appeal draft will appear here."></textarea>
+<p><button class="gold" onclick="copyAppeal()">Copy draft</button> <button class="pill" onclick="openGmailDraft()">Open in Gmail</button></p>
+<div id="appealOut" class="muted"></div>
+<h3 style="margin-top:18px">Gmail support settings</h3>
+<label>Support email to write to (optional)</label><input id="supportEmail" placeholder="Example: support email given by the platform">
+<div class="switchRow"><label class="switch"><input type="checkbox" id="gmailAutoDraft" checked onchange="saveGmailSettings()"><span class="slider"></span></label>
+<div><b>Auto-draft support emails</b><div class="small">GOD AI prepares the draft; you tap send.</div></div></div>
+<div class="switchRow"><label class="switch"><input type="checkbox" id="gmailAutoReply" onchange="saveGmailSettings()"><span class="slider"></span></label>
+<div><b>Auto-reply to support team</b><div class="small">Only normal support follow-ups on your open problem cases.</div></div></div>
+<div class="note"><b>Owner approval always:</b> money, brand deals, contracts, payments, accepting terms, deleting videos and anything that can harm the account need <b>your approval first</b> — even if auto-reply is ON.</div>
+<p><button class="gold" onclick="saveGmailSettings()">Save Gmail settings</button></p>
+<div id="gmailOut" class="muted"></div>
+<h3 style="margin-top:18px">My problem cases</h3><div class="list" id="caseList"></div>
+</div>
+</div></section>
 
 <section class="view" id="v-ads"><div class="grid">
 <div class="card"><h3>Ads Setup (Owner)</h3>
@@ -351,13 +406,14 @@ $('v-'+v).scrollIntoView({behavior:'smooth',block:'start'})}
 function openModal(id){$(id).classList.add('on')}function closeModal(id){$(id).classList.remove('on')}
 let pendingConnect=null;
 function connectFlow(name,key){pendingConnect={name,key};$('cTitle').textContent='Connect '+name;
-$('cBody').innerHTML='<p><b>Step 1:</b> Tap Continue. The official '+name+' sign-in page opens.</p><p><b>Step 2:</b> Sign in there. Never type your '+name+' password on GOD AI.</p><p><b>Step 3:</b> Allow posting and comment reply permission.</p><p><b>Step 4:</b> Come back here. Your status will show Connected.</p>';
+if(key==='gmail'){$('cBody').innerHTML='<p><b>Step 1:</b> Tap Continue. The official Google sign-in page opens.</p><p><b>Step 2:</b> Sign in there. Never type your Gmail password on GOD AI.</p><p><b>Step 3:</b> Allow mail permission so GOD AI can read support replies and prepare drafts.</p><p><b>Step 4:</b> Come back here and set auto-draft / auto-reply in Problem Solver. Money, deals and contracts always need your approval first.</p>'}
+else{$('cBody').innerHTML='<p><b>Step 1:</b> Tap Continue. The official '+name+' sign-in page opens.</p><p><b>Step 2:</b> Sign in there. Never type your '+name+' password on GOD AI.</p><p><b>Step 3:</b> Allow posting and comment reply permission.</p><p><b>Step 4:</b> Come back here. Your status will show Connected.</p>'}
 $('cBtn').textContent='Continue to official '+name+' sign-in';openModal('connectModal')}
 $('cBtn').onclick=()=>{if(!pendingConnect)return;const{name,key}=pendingConnect;
-const urls={yt:'https://accounts.google.com/',ig:'https://www.instagram.com/accounts/login/',fb:'https://www.facebook.com/login/'};
+const urls={yt:'https://accounts.google.com/',ig:'https://www.instagram.com/accounts/login/',fb:'https://www.facebook.com/login/',gmail:'https://accounts.google.com/'};
 window.open(urls[key],'_blank');store.set('conn_'+key,true);$('st-'+key).textContent='Connected ✓ (permission saved)';
 closeModal('connectModal');toast(name+' sign-in opened. Allow permission there to finish connecting.')};
-['yt','ig','fb'].forEach(k=>{if(store.get('conn_'+k,false))$('st-'+k).textContent='Connected ✓'});
+['yt','ig','fb','gmail'].forEach(k=>{if(store.get('conn_'+k,false)&&$('st-'+k))$('st-'+k).textContent='Connected ✓'});
 function makeVideo(){const t=$('topic').value.trim();if(!t){toast('Please write a topic first');return}
 const L=selectedLanguage();const job={type:$('vtype').value,topic:t,lang:L.name,langCode:L.code,locale:L.locale,scriptLang:L.name,voiceLang:L.name,titleLang:L.name,captionLang:L.name,len:$('len').value,dest:$('dest').value,fallback:store.get('videoFallback',true),ai:['gemini','claude','openai','grok'].filter(k=>store.get('ai_'+k,'')),voice:store.get('voice',null),at:new Date().toISOString()};
 const q=store.get('queue',[]);q.push(job);store.set('queue',q);
@@ -447,6 +503,7 @@ function stopVoice(){if('speechSynthesis' in window)speechSynthesis.cancel();$('
 function savePremiumVoice(which){const input=$(which==='eleven'?'elevenKey':'googleTtsKey');
 const v=input.value.trim();if(v.length<10){toast('Please paste a valid API key');return}
 store.set('voice_'+which,v);input.value='';
+if(which==='eleven'&&$('elevenVoice'))store.set('elevenVoiceId',$('elevenVoice').value.trim());
 $('st-'+which).textContent=(which==='eleven'?'ElevenLabs':'Google TTS')+': Connected \u2713';
 toast((which==='eleven'?'ElevenLabs':'Google TTS')+' connected for premium voiceover')}
 (function initVoice(){populateLanguageControls();setLanguage(selectedLanguage().code,false);
@@ -458,6 +515,61 @@ if(v.script)$('voiceScript').value=v.script}
 if(!$('voiceScript').value)$('voiceScript').value=currentVoicePreset().sample;
 ['eleven','googleTts'].forEach(k=>{if(store.get('voice_'+k,''))$('st-'+k).textContent=(k==='eleven'?'ElevenLabs':'Google TTS')+': Connected \u2713'});
 loadVoices();if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=loadVoices})();
+function removePremiumVoice(which){localStorage.removeItem('godai_voice_'+which);
+if(which==='eleven'){localStorage.removeItem('godai_elevenVoiceId');if($('elevenVoice'))$('elevenVoice').value=''}
+$('st-'+which).textContent=(which==='eleven'?'ElevenLabs':'Google TTS')+': not connected';
+toast((which==='eleven'?'ElevenLabs':'Google TTS')+' key removed from this device')}
+function escHtml(x){return String(x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+const PROBLEM_PLANS={
+copyright:{title:'Copyright claim / blocked video',check:['Open the claim and note: claim or strike? Which part (song, clip, image) and who claimed it?','Check if the video is blocked, muted, or only demonetized — a claim is not a strike.','Check your licence: did you use free-licensed / your own content? Keep proof (licence page, invoice, original files).'],
+fix:['Safe fix GOD AI can do: replace claimed music with free Audio Library music, trim or mute the claimed part, blur/replace claimed visuals.','Dispute/appeal ONLY if you truly have rights or a licence — never file a false dispute.','Future videos: use only original or clearly free-licensed clips and music; keep licence proof in Memory.'],
+ask:'Deleting the video or filing a dispute needs your approval first.'},
+lowviews:{title:'Low views / sudden drop',check:['Check Analytics: impressions, click rate (CTR), watch time / stayed-to-watch, traffic source, last 28 days vs before.','Check account status: strikes, claims, age restriction, “limited ads”, private/unlisted by mistake, duplicate titles flooding.','Check the platform known-issues page and whether new uploads show 0 views while old videos still get views.'],
+fix:['Safe fixes GOD AI can do: unique title + description + tags per video, strong vertical thumbnail, hook in first 2 seconds, captions, fixed posting time, reply to every comment.','Stop duplicate/same-title uploads; make surplus duplicates private (not delete) so the channel looks clean.','If distribution looks stopped with no restriction, send the support draft below and follow up on the same case — do not open duplicate cases.'],
+ask:'Making videos private in bulk needs your approval first. Views are never guaranteed.'},
+monetization:{title:'Monetization issue / not approved',check:['Read the exact rejection reason (reused content, repetitive content, policy, watch hours / subscribers, AdSense link).','Check every video: is it original, with your own voice/editing/value added? Remove or private reused compilations.','Check AdSense is linked correctly and tax/payment details are complete (only you can enter those).'],
+fix:['Safe fixes GOD AI can do: add original voiceover, commentary, editing and captions; unique titles/thumbnails; delete nothing without approval — private first.','Build a clean run of original videos before reapplying; reapply only after the review waiting period.','Send the appeal draft below only with true facts about what you changed.'],
+ask:'Tax, bank and identity details are entered by you personally, never by GOD AI.'},
+strike:{title:'Strike / warning',check:['Read the strike email: which policy, which video, strike date and appeal deadline.','Check if it is a warning, first strike, or final strike, and what features are locked and until when.','Save screenshots and the original video file as proof before changing anything.'],
+fix:['Appeal before the deadline with true facts only: what happened, what you fixed, what you will do next.','Remove/private the problem content type from future uploads; add the rule to Memory so GOD AI never repeats it.','Never create a new channel to escape a strike — that can get all channels terminated.'],
+ask:'Submitting the appeal needs your approval first.'},
+demonetization:{title:'Demonetized / ads stopped',check:['Check the exact reason: reused/repetitive content, policy strike, invalid traffic, or AdSense/payment hold.','Check for invalid clicks/views — never click your own ads or buy fake views.','Check AdSense: identity, address PIN, tax and payment holds (only you can complete these).'],
+fix:['Safe fixes GOD AI can do: clean reused content, add original value, fix titles/thumbnails, private problem videos with your approval.','Wait the required period, then reapply/appeal with what truly changed.','Keep posting original videos on schedule while the appeal is pending.'],
+ask:'Reapplying and any payment/tax step need your approval / your own hands.'}};
+function diagnoseProblem(){const type=$('probType').value,platform=$('probPlatform').value;
+const channel=$('probChannel').value.trim(),video=$('probVideo').value.trim(),detail=$('probDetail').value.trim();
+const plan=PROBLEM_PLANS[type];
+let h='<b>'+escHtml(plan.title)+' — '+escHtml(platform)+'</b>';
+h+='<p><b>Step 1 — GOD AI checks (diagnosis):</b></p>'+plan.check.map((x,i)=>'<div class="diagStep"><b>'+(i+1)+'.</b> '+escHtml(x)+'</div>').join('');
+h+='<p><b>Step 2 — Fix actions:</b></p>'+plan.fix.map(x=>'<label class="checkRow"><input type="checkbox"><span>'+escHtml(x)+'</span></label>').join('');
+h+='<div class="note"><b>Owner approval:</b> '+escHtml(plan.ask)+'</div>';
+h+='<p class="small">Tick each fix as it is done. Then send the appeal draft on the right and follow up on the same case until the platform replies.</p>';
+$('probOut').innerHTML=h;
+const subject=platform+' support — '+plan.title+(channel?' — '+channel:'');
+const body='Hello '+platform+' Support Team,\n\nI need help with my account'+(channel?' “'+channel+'”':'')+'.\nProblem: '+plan.title+'.'+(video?'\nVideo: '+video:'')+(detail?'\n\nWhat happened:\n'+detail:'')+'\n\nI have checked my account status and I am following platform policies. Please confirm:\n1. Is there any restriction, strike, claim or eligibility issue on my account?\n2. Is my content being distributed normally?\n3. What exact step should I take to fix this?\n\nPlease escalate to a specialist if needed. I will reply on this same case.\n\nThank you.';
+$('appealDraft').value='Subject: '+subject+'\n\n'+body;
+$('appealOut').innerHTML='<b>Appeal draft ready ✓</b> Read it, edit if needed, then Copy or Open in Gmail.';
+const cases=store.get('problemCases',[]);cases.unshift({type:plan.title,platform:platform,channel:channel,video:video,at:new Date().toISOString(),status:'Diagnosed — fix plan ready'});store.set('problemCases',cases.slice(0,20));renderCases();
+toast('Diagnosis and appeal draft ready')}
+function renderCases(){const c=store.get('problemCases',[]);const el=$('caseList');if(!el)return;
+el.innerHTML=c.length?c.map((x,i)=>'<div><span><b>'+escHtml(x.type)+'</b> · '+escHtml(x.platform)+(x.channel?' · '+escHtml(x.channel):'')+'<br><span class="small">'+escHtml(x.status)+' · '+new Date(x.at).toLocaleDateString()+'</span></span><button class="del" onclick="delCase('+i+')">Delete</button></div>').join(''):'<p class="muted">No problem cases yet.</p>'}
+function delCase(i){const c=store.get('problemCases',[]);c.splice(i,1);store.set('problemCases',c);renderCases()}
+function copyAppeal(){const t=$('appealDraft').value.trim();if(!t){toast('First tap Diagnose to make the draft');return}
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>toast('Appeal draft copied')).catch(()=>{$('appealDraft').select();toast('Draft selected — copy it')})}
+else{$('appealDraft').select();toast('Draft selected — copy it')}}
+function openGmailDraft(){const t=$('appealDraft').value.trim();if(!t){toast('First tap Diagnose to make the draft');return}
+const to=$('supportEmail').value.trim();const lines=t.split('\n');let subject='Support request',body=t;
+if(/^Subject:/i.test(lines[0])){subject=lines[0].replace(/^Subject:\s*/i,'');body=lines.slice(1).join('\n').replace(/^\n+/,'')}
+window.open('https://mail.google.com/mail/?view=cm&fs=1'+(to?'&to='+encodeURIComponent(to):'')+'&su='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body),'_blank');
+$('appealOut').innerHTML='<b>Gmail draft opened ✓</b> Check it there and tap Send yourself. Money/deal emails always need your approval.'}
+function saveGmailSettings(){const s={autoDraft:$('gmailAutoDraft').checked,autoReply:$('gmailAutoReply').checked,supportEmail:$('supportEmail').value.trim(),ownerApprovalMoneyDeals:true};
+store.set('gmailSettings',s);
+$('gmailOut').innerHTML='<b>Gmail settings saved ✓</b><br>Auto-draft: '+(s.autoDraft?'ON':'OFF')+' · Auto-reply to support: '+(s.autoReply?'ON':'OFF')+'<br><span class="small">Money, deals, contracts and payments always need your approval first.</span>';
+toast('Gmail settings saved')}
+(function initProblem(){const s=store.get('gmailSettings',null);
+if(s){if($('gmailAutoDraft'))$('gmailAutoDraft').checked=!!s.autoDraft;if($('gmailAutoReply'))$('gmailAutoReply').checked=!!s.autoReply;if($('supportEmail'))$('supportEmail').value=s.supportEmail||''}
+const ev=store.get('elevenVoiceId','');if(ev&&$('elevenVoice'))$('elevenVoice').value=ev;
+renderCases()})();
 function login(){const n=$('uName').value.trim(),e=$('uEmail').value.trim();if(!n||!e){toast('Please write name and email');return}
 store.set('user',{name:n,email:e});closeModal('loginModal');toast('Welcome, '+n)}
 </script></body></html>
