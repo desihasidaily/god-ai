@@ -112,11 +112,11 @@ async function saveUserRecord(user) {
       body: JSON.stringify({
         email: user.email, name: user.name || null, activated: user.activated,
         connections: user.connections || {}, language: user.language || null,
-        niche: user.niche || null, updated_at: new Date().toISOString(),
+        niche: user.niche || null, settings: user.settings || {}, updated_at: new Date().toISOString(),
       }),
     });
     return { email: row.email, name: row.name, activated: row.activated,
-      connections: row.connections || {}, language: row.language, niche: row.niche,
+      connections: row.connections || {}, language: row.language, niche: row.niche, settings: row.settings || {},
       createdAt: row.created_at, updatedAt: row.updated_at, storage: 'god_users' };
   } catch (e) {
     // god_users table not created yet -> persist in jobs table.
@@ -134,7 +134,7 @@ async function listUsers(limit = 200) {
   try {
     const rows = await supabase(`god_users?select=*&order=created_at.desc&limit=${limit}`);
     return rows.map((r) => ({ email: r.email, name: r.name, activated: r.activated,
-      connections: r.connections || {}, language: r.language, niche: r.niche,
+      connections: r.connections || {}, language: r.language, niche: r.niche, settings: r.settings || {},
       createdAt: r.created_at, updatedAt: r.updated_at, storage: 'god_users' }));
   } catch (e) {
     const rows = await supabase('jobs?select=payload,created_at&order=created_at.desc&limit=500');
@@ -165,10 +165,99 @@ async function upsertUser(input) {
     connections: { ...((existing && existing.connections) || {}), ...(input.connections || {}) },
     language: input.language || (existing && existing.language) || null,
     niche: input.niche || (existing && existing.niche) || null,
+    settings: { ...((existing && existing.settings) || {}), ...(input.settings || {}) },
     createdAt: (existing && existing.createdAt) || now,
     updatedAt: now,
   };
   return saveUserRecord(user);
 }
 
-module.exports = { createJob, getJob, listJobs, updateJob, upsertUser, listUsers, getUser };
+/* ---- Connected accounts (encrypted OAuth tokens) + schedules ----
+   Table: public.god_connected_accounts / god_schedules
+   (supabase/003_posting.sql). Tokens arrive ALREADY encrypted from
+   oauth.js — this layer never sees plaintext. Memory fallback = dev. */
+const memoryAccounts = new Map();
+const memorySchedules = new Map();
+const acctKey = (a) => `${cleanEmail(a.email)}|${a.provider}|${a.accountId || ''}`;
+
+async function saveAccount(account) {
+  const rec = { ...account, email: cleanEmail(account.email), updatedAt: new Date().toISOString() };
+  if (!config.supabase.configured) { memoryAccounts.set(acctKey(rec), rec); return rec; }
+  const [row] = await supabase('god_connected_accounts?on_conflict=email,provider,account_id', {
+    method: 'POST',
+    headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+    body: JSON.stringify({
+      email: rec.email, provider: rec.provider, account_id: rec.accountId || '',
+      display_name: rec.displayName || null, scopes: rec.scopes || [],
+      access_token_encrypted: rec.accessTokenEncrypted || null,
+      refresh_token_encrypted: rec.refreshTokenEncrypted || null,
+      token_expires_at: rec.tokenExpiresAt || null,
+      meta: rec.meta || {}, status: rec.status || 'connected',
+      updated_at: rec.updatedAt,
+    }),
+  });
+  return accountFromRow(row);
+}
+function accountFromRow(r) {
+  return { email: r.email, provider: r.provider, accountId: r.account_id,
+    displayName: r.display_name, scopes: r.scopes || [],
+    accessTokenEncrypted: r.access_token_encrypted,
+    refreshTokenEncrypted: r.refresh_token_encrypted,
+    tokenExpiresAt: r.token_expires_at, meta: r.meta || {}, status: r.status,
+    createdAt: r.created_at, updatedAt: r.updated_at };
+}
+async function listAccounts(email) {
+  if (!config.supabase.configured) {
+    return [...memoryAccounts.values()].filter((a) => !email || a.email === cleanEmail(email));
+  }
+  const filter = email ? `&email=eq.${encodeURIComponent(cleanEmail(email))}` : '';
+  const rows = await supabase(`god_connected_accounts?select=*&order=created_at.desc&limit=200${filter}`);
+  return (rows || []).map(accountFromRow);
+}
+async function deleteAccount(email, provider, accountId = '') {
+  if (!config.supabase.configured) {
+    return memoryAccounts.delete(`${cleanEmail(email)}|${provider}|${accountId}`);
+  }
+  await supabase(`god_connected_accounts?email=eq.${encodeURIComponent(cleanEmail(email))}` +
+    `&provider=eq.${encodeURIComponent(provider)}&account_id=eq.${encodeURIComponent(accountId)}`,
+    { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+  return true;
+}
+
+const DEFAULT_SCHEDULE = { postTime: '18:30', timezone: 'Asia/Kolkata', active: true,
+  durationSeconds: 45, maxDurationSeconds: 180, longVideoEveryDays: 4,
+  platforms: ['youtube', 'instagram', 'facebook'], topics: [], language: 'hi',
+  commentReply: true, lastRunDate: null };
+async function saveSchedule(email, patch = {}) {
+  const em = cleanEmail(email);
+  const current = await getSchedule(em).catch(() => null);
+  const rec = { ...DEFAULT_SCHEDULE, ...(current || {}), ...patch, email: em,
+    updatedAt: new Date().toISOString() };
+  if (!config.supabase.configured) { memorySchedules.set(em, rec); return rec; }
+  try {
+    const [row] = await supabase('god_schedules?on_conflict=email', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+      body: JSON.stringify({ email: em, settings: rec, updated_at: rec.updatedAt }),
+    });
+    return { ...DEFAULT_SCHEDULE, ...(row.settings || {}), email: em };
+  } catch {
+    // Table not created yet: keep schedule inside god_users.settings.
+    await upsertUser({ email: em, settings: { schedule: rec } });
+    return rec;
+  }
+}
+async function getSchedule(email) {
+  const em = cleanEmail(email);
+  if (!config.supabase.configured) return memorySchedules.get(em) || { ...DEFAULT_SCHEDULE, email: em };
+  try {
+    const rows = await supabase(`god_schedules?select=*&email=eq.${encodeURIComponent(em)}`);
+    if (rows && rows[0]) return { ...DEFAULT_SCHEDULE, ...(rows[0].settings || {}), email: em };
+  } catch { /* fall through to user settings */ }
+  const user = await getUser(em).catch(() => null);
+  const saved = user && user.settings && user.settings.schedule;
+  return { ...DEFAULT_SCHEDULE, ...(saved || {}), email: em };
+}
+
+module.exports = { createJob, getJob, listJobs, updateJob, upsertUser, listUsers, getUser,
+  saveAccount, listAccounts, deleteAccount, saveSchedule, getSchedule, DEFAULT_SCHEDULE };

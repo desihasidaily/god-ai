@@ -30,6 +30,22 @@ const config = {
     pexels: bool(process.env.PEXELS_API_KEY),
     pixabay: bool(process.env.PIXABAY_API_KEY),
   },
+  // Real posting backend
+  tokenEncryptionKey: process.env.TOKEN_ENCRYPTION_KEY || '',
+  cronSecret: process.env.CRON_SECRET || '',
+  mediaDir: process.env.MEDIA_DIR || '',
+  siteUrl: (process.env.SITE_URL || 'https://desihasidaily.github.io').replace(/\/$/, ''),
+  keys: {
+    gemini: process.env.GEMINI_API_KEY || '',
+    pexels: process.env.PEXELS_API_KEY || '',
+    pixabay: process.env.PIXABAY_API_KEY || '',
+    elevenlabs: process.env.ELEVENLABS_API_KEY || '',
+  },
+  render: {
+    width: Number(process.env.RENDER_WIDTH || 720),
+    height: Number(process.env.RENDER_HEIGHT || 1280),
+    maxSeconds: Math.min(180, Number(process.env.RENDER_MAX_SECONDS || 180)),
+  },
   queue: {
     concurrency: Math.max(1, Number(process.env.QUEUE_CONCURRENCY || 1)),
     maxAttempts: Math.max(1, Number(process.env.QUEUE_MAX_ATTEMPTS || 3)),
@@ -54,6 +70,9 @@ function publicStatus() {
     providersConfigured: config.providers,
     apiKeyRequired: bool(config.apiKey),
     adminConfigured: bool(config.adminKey),
+    tokenEncryptionConfigured: bool(config.tokenEncryptionKey),
+    cronConfigured: bool(config.cronSecret),
+    scheduler: { timezone: 'Asia/Kolkata', defaultPostTime: '18:30' },
   };
 }
 

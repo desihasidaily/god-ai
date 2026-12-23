@@ -4,6 +4,10 @@ const { config, publicStatus } = require('./config');
 const store = require('./store');
 const queue = require('./queue');
 const oauth = require('./oauth');
+const scheduler = require('./scheduler');
+const render = require('./render');
+const fs = require('node:fs');
+const path = require('node:path');
 const { JOB_TYPES } = require('./handlers');
 
 const hits = new Map(); // simple per-IP rate limit
@@ -65,14 +69,38 @@ async function handler(req, res) {
 
     const oauthStart = path.match(/^\/api\/oauth\/(\w+)\/start$/);
     if (req.method === 'GET' && oauthStart) {
-      const r = oauth.start(oauthStart[1]);
+      const r = oauth.start(oauthStart[1], url.searchParams.get('email'));
       if (r.status === 302) { res.writeHead(302, { Location: r.location }); return res.end(); }
       return send(res, r.status, r.body);
     }
     const oauthCb = path.match(/^\/api\/oauth\/(\w+)\/callback$/);
     if (req.method === 'GET' && oauthCb) {
-      const r = oauth.callback(oauthCb[1], Object.fromEntries(url.searchParams));
+      const r = await oauth.callback(oauthCb[1], Object.fromEntries(url.searchParams));
+      if (r.html) { res.writeHead(r.status, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(r.html); }
       return send(res, r.status, r.body);
+    }
+
+    // Rendered media (Instagram fetches video_url from here; unguessable
+    // uuid filename, file lives on ephemeral disk while instance is awake).
+    const mediaMatch = path.match(/^\/media\/([\w-]+\.mp4)$/);
+    if (req.method === 'GET' && mediaMatch) {
+      const file = path.join(render.mediaDir(), mediaMatch[1]);
+      if (!fs.existsSync(file)) return send(res, 404, { error: 'media_not_found_or_expired' });
+      const stat = fs.statSync(file);
+      res.writeHead(200, { 'Content-Type': 'video/mp4', 'Content-Length': stat.size });
+      return fs.createReadStream(file).pipe(res);
+    }
+
+    // External free cron wake + scheduler tick (18:30 IST daily posts).
+    if (req.method === 'POST' && path === '/api/cron/tick') {
+      if (!config.cronSecret) return send(res, 503, { error: 'cron_not_configured',
+        message: 'Render Environment me CRON_SECRET set karo.' });
+      if (req.headers['x-cron-secret'] !== config.cronSecret) {
+        return send(res, 401, { error: 'cron_unauthorized' });
+      }
+      const queued = await scheduler.tick();
+      queued.forEach((q) => queue.enqueue(q.jobId));
+      return send(res, 200, { ok: true, queued, time: new Date().toISOString() });
     }
 
 
@@ -135,6 +163,44 @@ async function handler(req, res) {
       return send(res, 401, { error: 'unauthorized', message: 'Send header x-api-key.' });
     }
 
+    // Connected accounts (masked — tokens never leave the server).
+    if (req.method === 'GET' && path === '/api/accounts') {
+      const accounts = await store.listAccounts(url.searchParams.get('email') || undefined);
+      return send(res, 200, { accounts: accounts.map((a) => ({
+        email: a.email, provider: a.provider, accountId: a.accountId,
+        displayName: a.displayName, status: a.status, tokenExpiresAt: a.tokenExpiresAt })) });
+    }
+    if (req.method === 'POST' && path === '/api/accounts/disconnect') {
+      const body = await readJson(req);
+      await store.deleteAccount(body.email || '', body.provider || '', body.accountId || '');
+      return send(res, 200, { ok: true });
+    }
+    // Daily schedule per user (default 18:30 Asia/Kolkata).
+    if (req.method === 'GET' && path === '/api/schedule') {
+      const email = url.searchParams.get('email') || '';
+      if (!email) return send(res, 400, { error: 'email_required' });
+      return send(res, 200, { schedule: await store.getSchedule(email) });
+    }
+    if (req.method === 'POST' && path === '/api/schedule') {
+      const body = await readJson(req);
+      const email = String(body.email || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return send(res, 400, { error: 'valid_email_required' });
+      }
+      const allowed = ['postTime', 'timezone', 'active', 'durationSeconds',
+        'maxDurationSeconds', 'longVideoEveryDays', 'platforms', 'topics',
+        'language', 'commentReply'];
+      const patch = {};
+      for (const k of allowed) if (body[k] !== undefined) patch[k] = body[k];
+      if (patch.postTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(patch.postTime)) {
+        return send(res, 400, { error: 'post_time_must_be_hh_mm_24h' });
+      }
+      if (patch.maxDurationSeconds) {
+        patch.maxDurationSeconds = Math.min(180, Math.max(5, Number(patch.maxDurationSeconds)));
+      }
+      return send(res, 200, { ok: true, schedule: await store.saveSchedule(email, patch) });
+    }
+
     if (req.method === 'POST' && path === '/api/jobs') {
       const body = await readJson(req);
       if (!JOB_TYPES.includes(body.type)) {
@@ -182,7 +248,9 @@ async function handler(req, res) {
       routes: ['GET /health', 'GET /api/status', 'POST /api/jobs', 'GET /api/jobs',
         'GET /api/jobs/:id', 'POST /api/jobs/:id/cancel', 'POST /api/jobs/:id/retry',
         'GET /api/oauth/:provider/start', 'GET /api/oauth/:provider/callback',
-        'POST /api/activate', 'GET /api/activate/status', 'GET /api/admin/overview (x-admin-key)'],
+        'POST /api/activate', 'GET /api/activate/status', 'GET /api/admin/overview (x-admin-key)',
+        'GET /api/accounts?email=', 'GET|POST /api/schedule', 'POST /api/cron/tick (x-cron-secret)',
+        'GET /media/:file.mp4'],
     });
   } catch (err) {
     const code = err.message === 'invalid_json' || err.message === 'body_too_large' ? 400 : 500;
