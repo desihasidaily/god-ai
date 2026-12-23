@@ -260,7 +260,7 @@ html{scroll-behavior:auto}
 <div class="checkGrid" id="godChecklist"></div>
 <div id="godMissing"></div>
 <button class="gold bigActivate" id="activateGodBtn" onclick="activateGod()">⚡ ACTIVATE GOD</button>
-<button class="pill" id="deactivateGodBtn" onclick="deactivateGod()" hidden>⏸ Pause GOD</button>
+
 <p class="small">Gmail, AI brain, ElevenLabs voice aur Pexels/Pixabay stock clips recommended hai, lekin optional — bina inke bhi GOD activate ho jayega. Real posting/replies connected accounts aur server/OAuth permission se hote hai; paisa, deal aur video delete hamesha tumhari approval se.</p>
 </section>
 
@@ -512,15 +512,15 @@ html{scroll-behavior:auto}
 <div class="liveScreen">
 <div class="liveBar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="addr" id="liveAddr">god-ai://live-screen</span><span class="liveBadge paused" id="liveBadge">READY</span></div>
 <div class="liveBody">
-<div class="liveNow" id="liveNow">GOD AI is <span>ready</span>. Tap Start and watch every step here.</div>
+<div class="liveNow" id="liveNow">GOD AI is working. <span>ready</span>. Watch every step here, always live.</div>
 <div class="progress"><i id="liveProgress"></i></div>
 <div class="small" id="liveMeta">Nothing is running yet. Your accounts stay safe — GOD AI never asks for your PIN or password here.</div>
 <div class="liveSteps" id="liveSteps"></div>
 <div class="controlOverlay" id="controlOverlay" hidden><b>✋ You have control.</b><br>GOD AI is paused. Open the official page below and enter your PIN / password / OTP <b>yourself, only on that official page</b>. Never type it in GOD AI or send it in chat. When finished, tap <b>Give Control</b>.
 <p><button class="pill" onclick="openOfficial('yt')">Official Google / YouTube</button> <button class="pill" onclick="openOfficial('ig')">Official Instagram</button> <button class="pill" onclick="openOfficial('fb')">Official Facebook</button></p></div>
 </div></div>
-<p><button class="gold" id="liveStartBtn" onclick="startLiveWork()">▶ Start — show me working</button>
-<button class="pill" id="livePauseBtn" onclick="pauseLiveWork()">⏸ Pause</button>
+<p>
+
 </p>
 <div id="liveOut" class="muted"></div>
 <p class="small">This screen shows GOD AI's work steps and activity. Real posting, replies, likes and shares happen on your connected accounts through the server/OAuth connection; if a platform asks for login approval, Take Control is how you do that part safely yourself.</p>
@@ -1523,7 +1523,7 @@ $('liveNow').innerHTML='✋ You have control. <span>GOD AI is paused.</span>';
 $('liveMeta').textContent='Enter PIN/password/OTP yourself only on the official page. Never inside GOD AI.';
 logActivity('Owner took control (PIN/password step). GOD AI paused.');toast('You have control — GOD AI paused')}
 else{setLiveBadge(liveRunning?'● LIVE':'READY',liveRunning?'':'paused');
-$('liveNow').innerHTML=liveRunning?'GOD AI is working again: <span>'+escHtml(LIVE_STEPS[Math.max(liveIdx,0)][0])+'</span>':'GOD AI is <span>ready</span>. Tap Start and watch every step here.';
+$('liveNow').innerHTML=liveRunning?'GOD AI is working again: <span>'+escHtml(LIVE_STEPS[Math.max(liveIdx,0)][0])+'</span>':'GOD AI is working. <span>ready</span>. Watch every step here, always live.';
 logActivity('Owner gave control back to GOD AI.');
 if(liveRunning&&!livePaused)liveTimer=setTimeout(liveStepGo,900);toast('GOD AI has control again')}}
 function openOfficial(k){const urls={yt:'https://accounts.google.com/',ig:'https://www.instagram.com/accounts/login/',fb:'https://www.facebook.com/login/'};
@@ -1865,7 +1865,7 @@ adminFetch('/api/admin/overview').then(function(r){
 if(r.status!==200){out.innerHTML='<b>'+escHtml((r.data&&r.data.message)||'Admin load nahi hua')+'</b>';return}
 var d=r.data;
 var users=d.users.length?d.users.map(function(u){var c=u.connections||{};var conn=['youtube','instagram','facebook','gmail','ai'].filter(function(k){return c[k]}).join(', ')||'—';
-return '<div class="checkItem '+(u.activated?'ok':'miss')+'"><span>'+(u.activated?'🟢':'⚪')+'</span><span><b>'+escHtml(u.email)+'</b><br><span class="small">Connected: '+escHtml(conn)+' · '+(u.activated?'ACTIVE':'not active')+'</span></span><button class="pill" onclick="adminSetActive(\''+escHtml(u.email)+'\','+(!u.activated)+')">'+(u.activated?'Pause':'Activate')+'</button></div>'}).join(''):'<p>Abhi koi user register nahi hua.</p>';
+return '<div class="checkItem '+(u.activated?'ok':'miss')+'"><span>'+(u.activated?'🟢':'⚪')+'</span><span><b>'+escHtml(u.email)+'</b><br><span class="small">Connected: '+escHtml(conn)+' · '+(u.activated?'ACTIVE':'not active')+'</span></span></div>'}).join(''):'<p>Abhi koi user register nahi hua.</p>';
 var jobs=d.jobs.length?d.jobs.slice(0,30).map(function(j){return '<div class="checkItem"><span>🧾</span><span>'+escHtml(j.type)+' · '+escHtml(j.status)+' · '+escHtml(String(j.createdAt||'').slice(0,16).replace('T',' '))+'</span></div>'}).join(''):'<p>Abhi koi job nahi hai.</p>';
 out.innerHTML='<h3>Users: '+d.counts.users+' · Active: '+d.counts.activated+' · Jobs: '+d.counts.jobs+'</h3>'+users+'<h3>Recent jobs</h3>'+jobs;
 }).catch(function(){out.textContent='Server tak nahi pahuncha — free server jag raha hoga, 1 minute baad phir dabao.'})}
