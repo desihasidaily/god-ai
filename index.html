@@ -161,6 +161,51 @@ nav button{background:none;border:0;color:#b8ab8d;font-size:11px;font-weight:800
 .aiMsgActions button,.aiMsgHead button{cursor:pointer}.newDot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e63946;margin-left:6px}
 [hidden]{display:none!important}
 @media(min-width:760px){.modal{align-items:center}.sheet{border-radius:24px}}
+
+/* Gentle animations (lightweight, transform/opacity only) */
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:no-preference){
+@keyframes riseIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes heroGlow{from{box-shadow:0 0 0 1px rgba(242,193,78,.14),0 14px 40px rgba(0,0,0,.45)}to{box-shadow:0 0 34px 2px rgba(242,193,78,.28),0 18px 48px rgba(0,0,0,.5)}}
+@keyframes glowDrift{from{transform:translate(-6%,-4%) scale(1)}to{transform:translate(7%,5%) scale(1.12)}}
+@keyframes softPulse{0%,100%{opacity:1}50%{opacity:.72}}
+header{animation:riseIn .5s ease both}
+.hero{animation:riseIn .65s ease both,heroGlow 5s ease-in-out 1s infinite alternate}
+.hero:after{content:"";position:absolute;inset:-25%;pointer-events:none;background:radial-gradient(circle at 78% 22%,rgba(242,193,78,.30),transparent 42%);animation:glowDrift 9s ease-in-out infinite alternate}
+.heroIn{z-index:1}
+.heroIn>*{animation:riseIn .6s ease both}
+.heroIn>*:nth-child(2){animation-delay:.07s}.heroIn>*:nth-child(3){animation-delay:.14s}
+.heroIn>*:nth-child(4){animation-delay:.21s}.heroIn>*:nth-child(n+5){animation-delay:.28s}
+.logo span{text-shadow:0 0 14px rgba(242,193,78,.45)}
+button{transition:transform .18s ease,box-shadow .18s ease,filter .18s ease,background .18s ease,color .18s ease,border-color .18s ease}
+button:active{transform:scale(.97)}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #f2c14e;outline-offset:2px}
+.gold{position:relative;overflow:hidden}
+.gold:after{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;pointer-events:none;background:linear-gradient(105deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-18deg);transition:left .55s ease}
+.gold:hover:after{left:125%}
+.card,.connect,.step,.howStep,.seoCard,.moneyCard,.fbPageCard,.planDay,.goalBanner,.elevenCard,.aiMsgDisplay,.liveScreen{transition:transform .45s cubic-bezier(.22,.61,.36,1),opacity .55s ease,box-shadow .3s ease,border-color .3s ease}
+.reveal{opacity:0;transform:translateY(18px)}
+.reveal.in{opacity:1;transform:translateY(0)}
+.howStep .howImg img{transition:transform .5s ease}
+input,select,textarea{transition:border-color .2s ease,box-shadow .2s ease}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#f2c14e;box-shadow:0 0 0 3px rgba(242,193,78,.18)}
+.tab.on{box-shadow:0 4px 16px rgba(242,193,78,.30)}
+.liveBadge{animation:softPulse 2.2s ease-in-out infinite}
+.modal.on .sheet{animation:riseIn .32s ease both}
+@media (hover:hover){
+button:hover{transform:translateY(-2px);filter:brightness(1.07)}
+.gold:hover,.howBig:hover{box-shadow:0 12px 30px rgba(242,193,78,.35)}
+.card:hover,.step:hover,.howStep:hover,.seoCard:hover,.moneyCard:hover,.fbPageCard:hover,.planDay:hover{transform:translateY(-4px);border-color:#6b571f;box-shadow:0 14px 34px rgba(0,0,0,.42)}
+.connect:hover{transform:translateY(-4px);box-shadow:0 16px 36px rgba(0,0,0,.45)}
+.howStep:hover .howImg img{transform:scale(1.05)}
+nav button:hover{transform:translateY(-2px)}
+}
+}
+@media (prefers-reduced-motion:reduce){
+html{scroll-behavior:auto}
+*,*:before,*:after{animation:none!important;transition:none!important}
+.reveal{opacity:1;transform:none}
+}
 </style><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6674108051456605" crossorigin="anonymous"></script></head><body>
 <header><div><div class="logo">GOD <span>AI</span></div><div class="tag">YOUR SOCIAL MEDIA AGENT</div></div><div class="sp"></div>
 <button class="pill" onclick="installApp()">Install App</button><button class="gold" onclick="openModal('loginModal')">Login</button></header>
@@ -1399,4 +1444,22 @@ pushAiMessage('report','📋 Daily Report — '+new Date().toLocaleDateString(),
 document.getElementById('ai-messages').scrollIntoView({behavior:'smooth'})}
 (function initAiMsgs(){seedAiMsgs();renderAiMsgs()})();
 
+
+/* Gentle scroll-reveal animations */
+(function initAnimations(){
+try{
+if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+var els=document.querySelectorAll('main>section,.card,.connect,.step,.howStep,.seoCard,.moneyCard,.fbPageCard,.planDay,.goalBanner,.elevenCard');
+if(!els.length)return;
+if(!('IntersectionObserver' in window))return;
+els.forEach(function(el,i){el.classList.add('reveal');el.style.transitionDelay=((i%4)*60)+'ms'});
+var io=new IntersectionObserver(function(entries){
+entries.forEach(function(e){
+if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);
+setTimeout(function(){e.target.style.transitionDelay=''},800)}
+});
+},{threshold:.08,rootMargin:'0px 0px -4% 0px'});
+els.forEach(function(el){io.observe(el)});
+}catch(err){document.querySelectorAll('.reveal').forEach(function(el){el.classList.add('in')})}
+})();
 </script></body></html>
