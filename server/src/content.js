@@ -1,9 +1,23 @@
 'use strict';
-/** Script + SEO generation. Uses whichever AI key the user actually
- * connected (Gemini -> Claude -> Grok -> OpenAI -> HuggingFace), else an
- * honest built-in template (original text). A provider is only claimed
- * in pack.source when its API really returned the pack — never faked.
- * Topics rotate through the user's chosen categories. */
+/** Script + SEO generation — better-script system.
+ *
+ * Every pack must follow one proven short-video structure:
+ *   HOOK (0-2s curiosity) -> SETUP (specific person/problem)
+ *   -> BUILD (dialogue / escalation) -> PUNCHLINE (twist/reveal)
+ *   -> CTA (one genuine comment question)
+ *
+ * Sources, in order: whichever AI key the user really connected
+ * (Gemini -> Claude -> Grok -> OpenAI -> HuggingFace), else the
+ * built-in original story bank. A provider is only claimed in
+ * pack.source when its API really returned the pack — never faked.
+ *
+ * QUALITY GATE: every candidate (AI or template) is auto-improved
+ * (hook first, filler removed, punchline + CTA ensured, false claims
+ * stripped) and scored 0-100 by scorePack(). A weak AI script does
+ * not ship just because an API returned it: the next connected AI is
+ * tried, and the story-bank template wins if it scores higher.
+ * pack.quality = {score, issues[], repaired, structure} is recorded
+ * in the job result so quality is visible, not assumed. */
 const { config } = require('./config');
 
 const TOPICS = [
@@ -24,14 +38,49 @@ function topicForDate(date = new Date(), allowed, seed) {
   return use[(day + hash) % use.length];
 }
 
-const HOOKS = {
-  relatable_comedy: ['Ruko! Ye toh har ghar ki kahani hai 😂','Mummy ne ye bola toh sab chup! 😂','Ye galti aap bhi karte ho? 👀'],
-  quick_hacks: ['Ruko! Ye trick 10 second me kaam karegi 🤯','Pehle ye kyu nahi pata tha? 🤯','Sirf ek cheez badlo, farak dekho!'],
-  heartwarming: ['Last wala pal dil chhu jayega ❤️','Ek chhoti madad, badi khushi ❤️','Ye dekh ke smile pakki hai 😊'],
-  satisfying: ['2 second dekho, ruk nahi paoge 😌','Ye process kitna satisfying hai!','End tak dekho, best part last me hai'],
-  mini_drama: ['Usne aisa kyu kiya? Part 2 kal 👀','Last me jo hua, kisi ko ummeed nahi thi','Ek faisla, aur sab badal gaya 👀'],
-  facts_tech: ['Phone ki ye setting abhi check karo 📱','90% logo ko ye nahi pata! 📱','Ye galti phone slow kar deti hai'],
+/** Original story bank: concrete people, dialogue and a real twist —
+ * never generic filler. h=hook s=setup b=build p=punchline c=CTA
+ * t=thumbnail text q=stock queries matching the scenes. */
+const STORIES = {
+  relatable_comedy: [
+    { h: 'Mummy ne sirf ek line boli, sab chup! 😂', s: 'Beta bola, Mummy paanch minute me uth raha hoon.', b: 'Paanch minute baad Mummy chai lekar khadi thi.', p: 'Mummy boli, paanch minute kal se gin rahi hoon! 😂', c: 'Aapke ghar me paanch minute kitne lambe hote hain?', t: 'MUMMY KA PAANCH MINUTE', q: ['mother son home morning', 'indian family home', 'cup of tea home'] },
+    { h: 'Papa ko OTP samjhaya, phir jo hua! 😂', s: 'Papa bole, beta ye chaar number kya hai?', b: 'Beta bola, Papa ye kisi ko mat batana.', p: 'Papa bole, toh tumhe kyu bata raha hoon? 😂', c: 'Aapke Papa bhi aise hi sawal karte hain kya?', t: 'PAPA AUR OTP', q: ['father son smartphone home', 'elderly man phone', 'family home laughing'] },
+    { h: 'Fridge khola, khana gayab tha! 👀', s: 'Raat ko bacha hua cake fridge me rakha tha.', b: 'Subah dabba khaali, sirf ek chamach bacha tha.', p: 'Bhai bola, cake kharab na ho isliye kha liya! 😂', c: 'Aapke ghar me khana sabse pehle kaun gayab karta hai?', t: 'CAKE KAUN KHAYA?', q: ['open fridge kitchen', 'family kitchen home', 'cake plate kitchen'] },
+    { h: 'Mehman aaye, ghar badal gaya! 😂', s: 'Mummy boli, mehman aa rahe hain, sofa saaf karo.', b: 'Dus minute me pura ghar hotel jaisa ho gaya.', p: 'Mehman bole, hum toh bas chai peene aaye the! 😂', c: 'Mehman aane par aapke ghar me kya hota hai?', t: 'MEHMAN AA GAYE!', q: ['family guests home tea', 'living room sofa home', 'indian family home'] },
+  ],
+  quick_hacks: [
+    { h: 'Chopping board fisalta hai? Ye karo! 🤯', s: 'Sabzi kaatte time board baar baar hilta tha.', b: 'Board ke neeche geela kapda bichha do.', p: 'Board jam gaya, kaatna safe aur fast ho gaya!', c: 'Aap ye trick pehle se use karte the kya?', t: 'BOARD NAHI FISLEGA', q: ['chopping vegetables kitchen', 'kitchen knife board', 'cooking kitchen hands'] },
+    { h: 'Paani jaldi ubalna hai? Dhakkan lagao! 🤯', s: 'Chai ka paani ubalne me time lag raha tha.', b: 'Bartan par dhakkan lagate hi bhaap andar ruk gayi.', p: 'Paani jaldi ubla, gas bhi kam lagi!', c: 'Aap chai banate time dhakkan lagate ho kya?', t: 'CHAI JALDI BANEGI', q: ['boiling water pot kitchen', 'making tea kitchen', 'steam pot cooking'] },
+    { h: 'Masala dabba hamesha confuse karta hai?', s: 'Har dabbe me haath daal kar soonghna padta tha.', b: 'Dhakkan par chhota sa naam likh kar chipka do.', p: 'Ab ek nazar me sahi masala mil jata hai!', c: 'Aapke kitchen me sabse zyada confuse kya karta hai?', t: 'MASALA EK NAZAR ME', q: ['spice jars kitchen', 'indian spices bowls', 'kitchen shelves jars'] },
+    { h: 'Phone charge slow hai? Pehle ye dekho!', s: 'Phone ghanto se charge par tha, battery slow badhi.', b: 'Cable purani thi aur cover garam ho raha tha.', p: 'Achhi cable lagayi, charging normal ho gayi!', c: 'Aapka phone kitne time me full charge hota hai?', t: 'CHARGING SLOW KYU?', q: ['phone charging cable', 'smartphone charging home', 'mobile phone hands'] },
+  ],
+  heartwarming: [
+    { h: 'Ek chhoti madad ne din bana diya ❤️', s: 'Baarish me ek budhi aunty bag lekar khadi thi.', b: 'Ek ladki ne apna chhata unke upar kar diya.', p: 'Aunty boli, beta tum meri beti jaisi ho. ❤️', c: 'Aapne last time kisi ajnabi ki madad kab ki thi?', t: 'CHHOTA SA PAL', q: ['helping elderly woman rain', 'umbrella rain street', 'kindness helping people'] },
+    { h: 'Usne apna khana baant diya! ❤️', s: 'School me ek baccha tiffin bhool gaya tha.', b: 'Dost ne bina bole apna aadha tiffin aage badha diya.', p: 'Dono haste hue khaye, khana dugna lagaa. ❤️', c: 'Aapka sabse achha dost kaun hai, naam batao?', t: 'AADHA TIFFIN, PURA PYAAR', q: ['children sharing food school', 'school lunch friends', 'kids eating together'] },
+    { h: 'Papa ne kaha nahi, kar dikhaya! ❤️', s: 'Beti ki cycle ka tyre subah puncture mila.', b: 'Papa chup chaap cycle theek karke gate par khade the.', p: 'Beti boli, Papa aap kamaal ho! ❤️', c: 'Aapke Papa ki konsi baat dil chhu gayi thi?', t: 'PAPA CHUP CHAAP', q: ['father daughter bicycle', 'repairing bicycle home', 'family home morning'] },
+    { h: 'Ek glass paani, badi dua mili! ❤️', s: 'Garmi me ek mazdoor darwaze par paani maang raha tha.', b: 'Mummy ne thanda paani aur gud dono diye.', p: 'Wo bola, Maa aapka ghar hamesha bhara rahe. ❤️', c: 'Garmi me aap paani pilate ho kya bahar walo ko?', t: 'EK GLASS PAANI', q: ['glass of water hands', 'helping hands water', 'summer heat street india'] },
+  ],
+  satisfying: [
+    { h: 'Mitti se ghada ek minute me! 😌', s: 'Kumhar ne geeli mitti chak par rakhi.', b: 'Haath ghumte gaye, mitti upar uthne lagi.', p: 'Ek minute me perfect ghada taiyaar ho gaya!', c: 'Aapne kabhi mitti ka ghada bante dekha hai?', t: 'MITTI SE GHADA', q: ['pottery making hands', 'clay pot wheel', 'potter hands clay'] },
+    { h: 'Rang milte hi tasveer badal gayi! 😌', s: 'Safed kagaz par pehla neela rang laga.', b: 'Phir peela, laal aur hara rang judta gaya.', p: 'Aakhri brush se pura aasmaan chamak gaya!', c: 'Aapko painting dekhna pasand hai ya banana?', t: 'RANGON KA JADU', q: ['painting artist hands', 'watercolor painting process', 'brush painting colors'] },
+    { h: 'Chai ka ye pal kitna sukoon hai! 😌', s: 'Ubalti chai chhanni se cup me girne lagi.', b: 'Bhaap uthi aur adrak ki khushboo fail gayi.', p: 'Pehla ghoont hi din ki thakaan le gaya.', c: 'Aap din me kitni baar chai peete ho?', t: 'CHAI KA SUKOON', q: ['pouring tea cup', 'making chai kitchen', 'steam tea cup'] },
+    { h: 'Rangoli ka aakhri rang kamaal hai! 😌', s: 'Darwaze par safed rekha se design bana.', b: 'Laal, peela, hara rang ek ek karke bhara gaya.', p: 'Diya jalte hi rangoli jee uthi!', c: 'Aapke ghar rangoli kaun banata hai?', t: 'RANGOLI TAIYAAR', q: ['rangoli colors floor', 'diya lamp festival', 'colorful powder art'] },
+  ],
+  mini_drama: [
+    { h: 'Usne darwaza khola, sab hairan! 👀', s: 'Raat gyarah baje darwaze par dastak hui.', b: 'Ghar walo ne socha, itni raat ko kaun hoga?', p: 'Darwaza khula toh saamne purana dost khada tha!', c: 'Aage kya hua hoga, aap guess karo?', t: 'RAAT KO KAUN AAYA?', q: ['door night house', 'dramatic city people', 'busy street india night'] },
+    { h: 'Ek phone call ne sab badal diya! 👀', s: 'Interview ke liye wo ghar se nikal hi raha tha.', b: 'Tabhi phone baja, number anjaan tha.', p: 'Call sunte hi wo wapas baith gaya, muskura kar!', c: 'Phone par kya khabar mili hogi, batao?', t: 'EK PHONE CALL', q: ['man phone call street', 'smartphone call hands', 'city street people'] },
+    { h: 'Bag me khoyi hui cheez mili! 👀', s: 'Purana bag saaf karte time ek lifafa gira.', b: 'Lifafe me dada ji ki purani chitthi thi.', p: 'Chitthi padhte hi pure ghar ki aankhein bhar aayi.', c: 'Chitthi me kya likha hoga, aapka guess kya hai?', t: 'PURANI CHITTHI MILI', q: ['old letter hands', 'reading letter home', 'family home emotional'] },
+    { h: 'Train chhootne wali thi, phir kya hua? 👀', s: 'Station par train chal padne wali thi.', b: 'Wo bag lekar platform par bhaag raha tha.', p: 'Aakhri second me ek haath ne use kheench liya!', c: 'Wo haath kis ka hoga, guess karke batao?', t: 'AAKHRI SECOND', q: ['train station india', 'running platform train', 'busy railway station'] },
+  ],
+  facts_tech: [
+    { h: 'Phone slow hai? Pehle storage dekho 📱', s: 'Apps khulne me time lag raha tha, phone atak raha tha.', b: 'Storage almost full thi, purane video bhare the.', p: 'Bekaar files hatayi, phone phir fast ho gaya!', c: 'Aapke phone me kitni storage bachi hai?', t: 'PHONE SLOW KYU?', q: ['smartphone technology', 'person smartphone', 'mobile phone hands'] },
+    { h: 'Phone restart kiya? Fayda dekho! 📱', s: 'Phone hafton se band hi nahi hua tha.', b: 'Ek restart se atke hue apps fresh ho gaye.', p: 'Phone pehle se smooth chalne laga!', c: 'Aap phone kitne din me restart karte ho?', t: 'RESTART KA FAYDA', q: ['restart smartphone hand', 'person smartphone home', 'smartphone screen hands'] },
+    { h: 'Brightness zyada hai? Battery gayi! 📱', s: 'Battery dopahar tak aadhi ho jati thi.', b: 'Brightness full thi aur screen time bhi zyada tha.', p: 'Auto brightness on kiya, battery zyada chali!', c: 'Aap brightness full rakhte ho ya auto par?', t: 'BATTERY JALDI KYU?', q: ['smartphone brightness screen', 'phone battery charging', 'person using smartphone'] },
+    { h: 'OTP maange toh call kaat do! 📱', s: 'Call par koi bank wala bankar OTP maang raha tha.', b: 'Bank kabhi phone par OTP nahi maangta, ye yaad rakho.', p: 'Call kaat diya, paisa safe reh gaya!', c: 'Aapko kabhi aisi fake call aayi hai kya?', t: 'OTP MAT BATAO', q: ['phone call warning', 'smartphone security', 'person phone call home'] },
+  ],
 };
+const HOOKS = Object.fromEntries(Object.entries(STORIES).map(([k, v]) => [k, v.map((s) => s.h)]));
+
 /** Seasonal + weekday trend angle (original, safe). Live Google Trends
  * RSS headlines are NOT copied: they are mostly news/celebrity, and
  * copying them risks copyright + wrong claims. Season is the trend. */
@@ -46,60 +95,149 @@ function trendAngle(date = new Date()) {
   if (m >= 3 && m <= 5) return 'garmi ka season';
   return dow === 0 || dow === 6 ? 'weekend wala mood' : 'roz ki busy zindagi';
 }
-function hookFor(topic, seed, date) {
-  const list = HOOKS[topic.key] || [topic.hook];
-  const n = [...String(seed || '')].reduce((a, c) => a + c.charCodeAt(0), 0) +
-    Math.floor((date ? date.getTime() : Date.now()) / 86400000);
-  return list[Math.abs(n) % list.length];
+const seedNum = (seed, date) => Math.abs([...String(seed || '')]
+  .reduce((a, c) => a + c.charCodeAt(0), 0) +
+  Math.floor((date ? date.getTime() : Date.now()) / 86400000));
+function storyFor(topic, seed, date) {
+  const list = STORIES[topic.key] || STORIES.relatable_comedy;
+  return list[seedNum(seed, date) % list.length];
 }
+function hookFor(topic, seed, date) { return storyFor(topic, seed, date).h; }
+
+/* ---------------- quality gate ---------------- */
+const FILLER = [/end tak dekho/i, /best part last/i, /sabke saath hota hai/i,
+  /pehle problem dekho/i, /asaan wala tareeka/i, /video dekho/i,
+  /aaj ke video me/i, /welcome to/i, /like (karo|share)/i, /subscribe karo/i];
+const FALSE_CLAIM = [/\b100\s?%/i, /guarantee/i, /pakka viral/i, /viral hoga/i,
+  /\b\d{2,3}\s?%\s*(logo|log|people)/i, /sabse best/i, /number one/i];
+const words = (s) => String(s || '').trim().split(/\s+/).filter(Boolean);
+const isCta = (s) => /\?/.test(s) && /(comment|batao|bataye|guess|aap)/i.test(s);
+const hasCuriosity = (s) => /(\?|!|ruko|kyu|kaise|last|aakhri|ek |sirf|phir jo|gayab|hairan)/i.test(s);
+
+/** Score a script pack 0-100. Honest, deterministic, no AI needed. */
+function scorePack(pack) {
+  const issues = [];
+  const lines = (pack.scriptLines || []).filter((l) => String(l).trim());
+  let score = 0;
+  const hook = pack.hook || lines[0] || '';
+  if (hook && words(hook).length <= 10 && hasCuriosity(hook)) score += 20;
+  else issues.push('weak_hook');
+  if (lines.length >= 5 && lines.length <= 10) score += 15;
+  else issues.push('line_count');
+  const lens = lines.map((l) => words(l).length);
+  if (lens.length && lens.every((n) => n >= 3 && n <= 16)) score += 15;
+  else issues.push('line_length');
+  const middle = lines.slice(1, -2).join(' ');
+  if (words(middle).length >= 12 && new Set(lines.map((l) => l.toLowerCase())).size === lines.length) score += 10;
+  else issues.push('thin_story');
+  const punch = pack.punchline || lines[lines.length - 2] || '';
+  if (punch && !FILLER.some((r) => r.test(punch)) &&
+      (/!|❤️|😂|👀/.test(punch) || words(punch).length >= 6)) score += 20;
+  else issues.push('weak_punchline');
+  if (lines.length && isCta(lines[lines.length - 1])) score += 10;
+  else issues.push('missing_cta');
+  const all = lines.join(' ');
+  if (!FILLER.some((r) => r.test(all)) && !FALSE_CLAIM.some((r) => r.test(all))) score += 10;
+  else issues.push('filler_or_false_claim');
+  return { score, issues, structure: 'hook>setup>build>punchline>cta' };
+}
+
+/** Auto-improve any candidate: hook first, filler/false claims out,
+ * missing story/punchline/CTA filled from the story bank, lines
+ * trimmed to speakable length. Marks quality.repaired honestly. */
+function improvePack(pack, topic, opts = {}) {
+  const story = storyFor(topic, opts.seed, opts.date);
+  let repaired = false;
+  const clean = (s) => String(s || '')
+    .replace(/\b100\s?%/gi, '').replace(/guarantee/gi, '')
+    .replace(/pakka viral/gi, 'mazedaar').replace(/\s+/g, ' ').trim();
+  let lines = (pack.scriptLines || []).map(clean).filter(Boolean)
+    .filter((l) => { const f = FILLER.some((r) => r.test(l)) ||
+      FALSE_CLAIM.some((r) => r.test(l)) || words(l).length < 3;
+      if (f) repaired = true; return !f; });
+  lines = [...new Set(lines)].map((l) => words(l).slice(0, 16).join(' '));
+  const hook = clean(pack.hook) && words(pack.hook).length <= 10 && hasCuriosity(pack.hook)
+    ? clean(pack.hook) : story.h;
+  if (hook !== clean(pack.hook)) repaired = true;
+  if (lines[0] !== hook) { lines = [hook, ...lines.filter((l) => l !== hook)]; repaired = true; }
+  // Ensure a real story middle (setup + build), not just hook+CTA.
+  if (lines.length < 5) {
+    lines = [hook, story.s, story.b, ...lines.slice(1)];
+    repaired = true;
+  }
+  // Ensure punchline sits second-last, CTA last.
+  let punch = clean(pack.punchline);
+  if (!punch || FILLER.some((r) => r.test(punch))) {
+    punch = lines.length >= 5 && /!|❤️|😂|👀/.test(lines[lines.length - 2] || '')
+      ? lines[lines.length - 2] : story.p;
+    if (punch === story.p) repaired = true;
+  }
+  let cta = lines[lines.length - 1];
+  if (!isCta(cta)) { cta = story.c; repaired = true; }
+  lines = lines.filter((l) => l !== punch && l !== cta);
+  lines = [...lines.slice(0, opts.long ? 8 : 4), punch, cta];
+  if (lines.length < 5) lines = [hook, story.s, story.b, punch, cta];
+  const out = { ...pack, hook, punchline: punch, scriptLines: lines,
+    title: clean(pack.title).slice(0, 100) || `${hook} | ${topic.label} #shorts`,
+    thumbnailText: (clean(pack.thumbnailText) || story.t).split(/\s+/).slice(0, 5).join(' ').slice(0, 42),
+    pinnedComment: isCta(pack.pinnedComment) ? pack.pinnedComment : cta };
+  out.quality = { ...scorePack(out), repaired };
+  return out;
+}
+
 function templatePack(topic, { language = 'hi', long = false, seed, date } = {}) {
-  const hook = hookFor(topic, seed, date);
+  const story = storyFor(topic, seed, date);
   const angle = trendAngle(date);
-  const title = `${hook} | ${topic.label} #shorts`;
-  const lines = [
-    hook,
-    `${angle} me aisa sabke saath hota hai.`,
-    'Pehle problem dekho, phir asaan wala tareeka.',
-    'Video end tak dekho, sabse best part last me hai!',
-    'Aapke saath bhi aisa hua hai? Comment me batao 👇',
-  ];
-  if (long) lines.splice(2, 0, 'Pehle samjho problem kya hai, phir asaan solution dekho.', 'Ye chhoti si baat bade kaam ki hai, dhyaan se dekho.');
+  const lines = [story.h, story.s, story.b, story.p, story.c];
+  if (long) lines.splice(3, 0,
+    `${angle} me ye pal aur bhi khaas lagta hai.`,
+    'Chhoti si baat hai, lekin asar bada hota hai.');
   const hashtags = [...topic.tags, 'shorts', 'viral', 'trending'].map((t) => `#${t}`).join(' ');
-  return {
+  const pack = {
     source: 'template', topic: topic.key, language,
-    title: title.slice(0, 100),
+    title: `${story.h} | ${topic.label} #shorts`.slice(0, 100),
     description: `${lines.join('\n')}\n\n${hashtags}`,
-    caption: `${hook}\n${hashtags}`,
+    caption: `${story.h}\n${story.c}\n${hashtags}`,
     hashtags, tags: [...topic.tags, 'shorts'], categoryId: '24', // Entertainment
-    scriptLines: lines, stockQuery: topic.query, stockQueries: topic.queries || [topic.query],
-    pinnedComment: 'Aapko konsa part sabse pasand aaya? 👇',
-    hook, thumbnailText: hook.replace(/[^\p{L}\p{N} !?]/gu, '').trim().slice(0, 42),
-    trendAngle: angle,
+    scriptLines: lines, stockQuery: story.q[0], stockQueries: story.q,
+    pinnedComment: story.c, hook: story.h, punchline: story.p,
+    thumbnailText: story.t, trendAngle: angle,
   };
+  pack.quality = { ...scorePack(pack), repaired: false };
+  return pack;
 }
 
 const packPrompt = (topic, opts) =>
-  `Write original short-video content in ${opts.language === 'hi' ? 'Hindi (Roman script)' : opts.language} ` +
-  `on topic category "${topic.label}", seasonal angle "${trendAngle(opts.date)}" (use it naturally, never copy a news headline). ` +
-  'First script line MUST be a strong hook under 8 words that creates curiosity in 2 seconds (question or surprise, no false claim). ' +
-  'Return ONLY JSON: {"title":"<=90 chars with hook","hook":"first line","thumbnailText":"3-5 big words","description":"3-4 lines","caption":"2 lines","hashtags":"#a #b #c #d #e","tags":["a","b"],"scriptLines":["hook","line2","line3","line4"],"stockQuery":"english stock video search words","stockQueries":["query1","query2","query3"],"pinnedComment":"question"}. ' +
-  'No copyrighted text, no false claims, no engagement bait.';
+  `Write ONE original short-video script in ${opts.language === 'hi' ? 'simple Hindi (Roman script, spoken style)' : opts.language} ` +
+  `on topic category "${topic.label}", seasonal angle "${trendAngle(opts.date)}" (use naturally, never copy a news headline). ` +
+  'Use this exact structure: scriptLines[0]=HOOK under 9 words, curiosity question or surprise, no false claim; ' +
+  '[1]=SETUP with a specific person, place and problem; [2]=BUILD with dialogue or escalation ("Mummy boli...", "Papa bole..."); ' +
+  '[3]=PUNCHLINE, a concrete twist/reveal the viewer did not expect; [4]=CTA, one genuine question asking the viewer about their own experience. ' +
+  (opts.long ? 'For a long video use 8 scriptLines: hook, setup, build, build, twist-build, punchline, lesson, CTA. ' : 'Use exactly 5 scriptLines. ') +
+  'Every line maximum 12 words, speakable in one breath. BANNED filler: "end tak dekho", "best part last me", ' +
+  '"aaj ke video me", "like karo", "subscribe karo", percentages, guarantees, viral claims. ' +
+  'The story must be specific enough to picture: names/relations, objects, one small dialogue. ' +
+  'Return ONLY JSON: {"title":"<=90 chars with hook","hook":"line0","punchline":"twist line","thumbnailText":"3-5 big words",' +
+  '"description":"story in 3-4 lines","caption":"hook + question","hashtags":"#a #b #c #d #e","tags":["a","b"],' +
+  '"scriptLines":["hook","setup","build","punchline","cta"],"stockQuery":"english stock search matching setup scene",' +
+  '"stockQueries":["setup scene","build scene","punchline scene"],"pinnedComment":"same question as CTA"}. ' +
+  'No copyrighted text, no copied creator dialogue, no false claims, no engagement bait.';
 let fetchImpl = (...a) => fetch(...a);
 function _setFetch(fn) { fetchImpl = fn || ((...a) => fetch(...a)); }
 
 /** Merge an AI reply over the template so missing/bad fields can never
- * break the render; stockQueries always present for background search. */
+ * break the render, then run the quality gate (improve + score). */
 function parsePack(topic, opts, source, text) {
   const base = templatePack(topic, opts);
   const raw = JSON.parse(String(text).replace(/```json|```/g, '').trim());
   const str = (v, fb, max) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : fb);
   const lines = Array.isArray(raw.scriptLines)
-    ? raw.scriptLines.filter((l) => typeof l === 'string' && l.trim()).map((l) => l.trim().slice(0, 140)).slice(0, 6)
+    ? raw.scriptLines.filter((l) => typeof l === 'string' && l.trim()).map((l) => l.trim().slice(0, 140)).slice(0, 10)
     : [];
   const queries = [...(Array.isArray(raw.stockQueries) ? raw.stockQueries : []), raw.stockQuery,
     ...(topic.queries || []), topic.query]
     .filter((q) => typeof q === 'string' && q.trim()).map((q) => q.trim().slice(0, 60));
-  return { ...base, source, topic: topic.key, language: opts.language, categoryId: '24',
+  const merged = { ...base, source, topic: topic.key, language: opts.language, categoryId: '24',
     title: str(raw.title, base.title, 100), description: str(raw.description, base.description, 1200),
     caption: str(raw.caption, base.caption, 400), hashtags: str(raw.hashtags, base.hashtags, 200),
     tags: Array.isArray(raw.tags) && raw.tags.length
@@ -108,8 +246,10 @@ function parsePack(topic, opts, source, text) {
     stockQuery: queries[0], stockQueries: [...new Set(queries)].slice(0, 4),
     pinnedComment: str(raw.pinnedComment, base.pinnedComment, 200),
     hook: str(raw.hook, lines[0] || base.hook, 90),
+    punchline: str(raw.punchline, '', 140) || undefined,
     thumbnailText: str(raw.thumbnailText, base.thumbnailText, 42),
     trendAngle: base.trendAngle };
+  return improvePack(merged, topic, opts);
 }
 const timeout = (ms) => (AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined);
 
@@ -163,6 +303,7 @@ const huggingFacePack = (topic, opts) => chatPack(topic, opts, { source: 'huggin
   url: 'https://router.huggingface.co/v1/chat/completions', key: opts.hfToken,
   model: opts.hfModel || config.keys.hfModel });
 
+const QUALITY_PASS = 75;
 async function makePack({ topicKey, language = 'hi', long = false, allowedTopics,
   seed, geminiKey, claudeKey, grokKey, openaiKey, hfToken, date } = {}) {
   const topic = TOPICS.find((t) => t.key === topicKey) ||
@@ -175,6 +316,9 @@ async function makePack({ topicKey, language = 'hi', long = false, allowedTopics
     hfToken: hfToken || config.keys.huggingface };
   // Only providers the user really connected (or owner env) are tried;
   // any failure (quota/billing/model) falls through, post never stops.
+  // Quality gate: a candidate scoring >= QUALITY_PASS ships at once;
+  // a weak one is kept only if nothing better (next AI / story bank)
+  // beats it — weak script never wins by default.
   const attempts = [
     opts.geminiKey && (() => geminiPack(topic, opts)),
     opts.claudeKey && (() => claudePack(topic, opts)),
@@ -182,10 +326,16 @@ async function makePack({ topicKey, language = 'hi', long = false, allowedTopics
     opts.openaiKey && (() => openaiPack(topic, opts)),
     opts.hfToken && (() => huggingFacePack(topic, opts)),
   ].filter(Boolean);
+  let best = null;
   for (const attempt of attempts) {
-    try { return await attempt(); } catch { /* try next connected AI */ }
+    try {
+      const pack = await attempt();
+      if (!best || pack.quality.score > best.quality.score) best = pack;
+      if (pack.quality.score >= QUALITY_PASS) return pack;
+    } catch { /* try next connected AI */ }
   }
-  return templatePack(topic, { language, long, seed, date: opts.date });
+  const template = templatePack(topic, { language, long, seed, date: opts.date });
+  return best && best.quality.score >= template.quality.score ? best : template;
 }
 
 const REPLIES = [
@@ -203,4 +353,6 @@ function replyFor(commentText, seed = 0) {
   return REPLIES[Math.abs(seed) % REPLIES.length];
 }
 
-module.exports = { TOPICS, topicForDate, templatePack, makePack, hookFor, trendAngle, claudePack, grokPack, openaiPack, huggingFacePack, replyFor, _setFetch };
+module.exports = { TOPICS, STORIES, topicForDate, templatePack, makePack, hookFor,
+  trendAngle, scorePack, improvePack, QUALITY_PASS,
+  claudePack, grokPack, openaiPack, huggingFacePack, replyFor, _setFetch };

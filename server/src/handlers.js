@@ -172,12 +172,20 @@ async function premakeVideo(payload, jobId) {
     // Older premake rendered but not scheduled on YouTube: schedule it now
     // (same pack; re-render if ephemeral file is gone OR the old render
     // has no voiceover — a voiceless video must never be scheduled).
-    const pack = existing.result.pack;
+    let pack = existing.result.pack;
     const seconds = existing.result.seconds || schedule.durationSeconds || 45;
+    // Better-script gate: an old premake with a weak/generic script is
+    // rebuilt with the new hook>story>punchline>CTA system before it
+    // is scheduled — never schedule yesterday's weak script.
+    const weakScript = !pack.quality || pack.quality.score < content.QUALITY_PASS;
+    if (weakScript) {
+      const built = await buildPack(email, schedule, date, pack.topic);
+      pack = built.pack;
+    }
     const fileName = existing.result.video?.fileName;
     const filePath = fileName && `${render.mediaDir()}/${fileName}`;
     const oldVoice = existing.result.video?.voiceSource;
-    const video = filePath && fs.existsSync(filePath) && oldVoice && oldVoice !== 'none'
+    const video = !weakScript && filePath && fs.existsSync(filePath) && oldVoice && oldVoice !== 'none'
       ? { ...existing.result.video, filePath }
       : await renderPack(email, schedule, pack, seconds, await keysFor(email));
     const publishAt = publishAtFor(date, schedule);
@@ -188,6 +196,8 @@ async function premakeVideo(payload, jobId) {
     const r = await publishToAll(email, pack, video, ['youtube'], { youtubePublishAt: publishAt });
     const scheduled = r.results.some((u) => u.ok && u.scheduled);
     return { ...existing.result, duplicatePrevented: true, premakeJobId: existing.id,
+      pack, title: pack.title, topic: pack.topic, contentSource: pack.source,
+      scriptQuality: pack.quality || null,
       uploaded: scheduled, scheduled, publishAt: scheduled ? publishAt : null,
       scheduledUploads: r.results,
       scheduledError: scheduled ? null : (r.blocker || 'youtube_schedule_failed'),
@@ -209,7 +219,7 @@ async function premakeVideo(payload, jobId) {
   return { email, date, premakeFor: date, uploaded: scheduled, scheduled,
     publishAt: scheduled ? publishAt : null, scheduledUploads, scheduledError,
     long, seconds, topic: pack.topic, title: pack.title, contentSource: pack.source,
-    pack, video: videoMeta(video) };
+    scriptQuality: pack.quality || null, pack, video: videoMeta(video) };
 }
 
 async function dailyAutopilot(payload, jobId) {
@@ -234,7 +244,13 @@ async function dailyAutopilot(payload, jobId) {
     const premadeVoice = premade.result.video?.voiceSource;
     const alreadyScheduled = (premade.result.scheduledUploads || [])
       .some((u) => u.ok && u.scheduled);
-    if (filePath && fs.existsSync(filePath) &&
+    if (!alreadyScheduled && (!pack.quality || pack.quality.score < content.QUALITY_PASS)) {
+      // Weak/generic premade script: rebuild better before posting.
+      const built = await buildPack(email, schedule, date, pack.topic);
+      pack = built.pack;
+      const keys = await keysFor(email);
+      video = await renderPack(email, schedule, pack, seconds, keys);
+    } else if (filePath && fs.existsSync(filePath) &&
         (alreadyScheduled || (premadeVoice && premadeVoice !== 'none'))) {
       video = { ...premade.result.video, filePath };
     } else {
@@ -260,6 +276,7 @@ async function dailyAutopilot(payload, jobId) {
   const comments = schedule.commentReply === false ? [] : await commentSweep(email, postIds);
   return { email, date, long, seconds, usedPremake,
     topic: pack.topic, title: pack.title, contentSource: pack.source,
+    scriptQuality: pack.quality || null,
     video: videoMeta(video), uploads: results, blocker, comments };
 }
 
