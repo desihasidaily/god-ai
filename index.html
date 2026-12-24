@@ -3,7 +3,7 @@
 <title>GOD AI — Your Social Media Agent</title>
 <meta name="description" content="GOD AI makes videos, edits, analyses, schedules daily posts and replies to comments for YouTube, Instagram and Facebook.">
 <meta name="theme-color" content="#0b0a08">
-<meta name="god-ai-version" content="2026-12-24.3">
+<meta name="god-ai-version" content="2026-12-24.4">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="GOD AI">
@@ -946,7 +946,7 @@ document.addEventListener('DOMContentLoaded',function(){if(document.getElementBy
 <!-- GOD AI report a problem -->
 <section id="reportProblem" aria-label="Report a problem" style="border:1px solid rgba(248,113,113,.65);border-radius:22px;padding:22px;margin:28px 0 18px;background:linear-gradient(160deg,rgba(69,10,10,.45),rgba(20,12,40,.92))">
 <h2 style="margin-top:0">🚨 Report a problem</h2>
-<p class="muted">Koi problem hai? Yahan likh kar bhejo — owner ko seedha milega aur check karke fix karega. / Write your problem here. The owner will receive it and check it.</p>
+<p class="muted">Koi problem hai? Yahan likh kar bhejo — turant reply aur confirmation link milega. Hamara target hai <b>30 minute ke andar solve</b> karna; zyada time lage toh usi link par update milega — solve ho gaya ya time lagega, dono wahan dikhega. / Write your problem here. You will get an instant reply and a confirmation link. Our target is to solve within 30 minutes.</p>
 <p><label class="small" for="reportCategory">Problem kis cheez me hai?</label><br>
 <select id="reportCategory" style="padding:12px;border-radius:12px;min-width:240px;max-width:100%">
 <option value="video">🎬 Video problem</option>
@@ -962,6 +962,8 @@ document.addEventListener('DOMContentLoaded',function(){if(document.getElementBy
 <input id="reportWebsite" type="text" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
 <p><button class="gold" type="button" id="reportSendBtn" onclick="sendProblemReport()">🚨 Report bhejo</button></p>
 <p class="small" id="reportStatus" aria-live="polite"></p>
+<div id="reportReplyBox" aria-live="polite"></div>
+<p><button class="pill" type="button" onclick="checkMyReport()">🔎 Mere report ka status dekho</button></p>
 </section>
 
 <!-- GOD AI disconnect accounts: very end -->
@@ -2042,13 +2044,13 @@ var users=d.users.length?d.users.map(function(u){var c=u.connections||{};var con
 return '<div class="checkItem '+(u.activated?'ok':'miss')+'"><span>'+(u.activated?'🟢':'⚪')+'</span><span><b>'+escHtml(u.email)+'</b><br><span class="small">Connected: '+escHtml(conn)+' · '+(u.activated?'ACTIVE':'not active')+'</span></span></div>'}).join(''):'<p>Abhi koi user register nahi hua.</p>';
 var jobs=d.jobs.length?d.jobs.slice(0,30).map(function(j){return '<div class="checkItem"><span>🧾</span><span>'+escHtml(j.type)+' · '+escHtml(j.status)+' · '+escHtml(String(j.createdAt||'').slice(0,16).replace('T',' '))+'</span></div>'}).join(''):'<p>Abhi koi job nahi hai.</p>';
 var reports=(d.reports&&d.reports.length)?d.reports.map(function(rp){var icon=rp.reportStatus==='resolved'?'✅':(rp.reportStatus==='working'?'🛠️':'🚨');
-return '<div class="checkItem"><span>'+icon+'</span><span><b>'+escHtml(rp.category||'other')+'</b> · '+escHtml(rp.reportStatus||'open')+' · '+escHtml(String(rp.createdAt||'').slice(0,16).replace('T',' '))+'<br>'+escHtml(rp.message||'')+'<br><span class="small">'+escHtml(rp.email||'no email')+'</span><br><button class="pill" onclick="adminReportStatus(\''+rp.id+'\',\'working\')">🛠️ Working</button> <button class="pill" onclick="adminReportStatus(\''+rp.id+'\',\'resolved\')">✅ Resolved</button></span></div>'}).join(''):'<p>Abhi koi problem report nahi hai. 🎉</p>';
+return '<div class="checkItem"><span>'+icon+'</span><span><b>'+escHtml(rp.category||'other')+'</b> · '+escHtml(rp.reportStatus||'open')+' · '+escHtml(String(rp.createdAt||'').slice(0,16).replace('T',' '))+(rp.targetAt?' · target '+escHtml(String(rp.targetAt).slice(11,16))+' UTC':'')+'<br>'+escHtml(rp.message||'')+'<br><span class="small">'+escHtml(rp.email||'no email')+(rp.reply?'<br>Reply: '+escHtml(rp.reply):'')+'</span><br><textarea id="adminReply-'+rp.id+'" rows="2" maxlength="1000" placeholder="User ko reply likho (khali chhoda toh ready reply jayega)" style="width:100%;box-sizing:border-box;padding:8px;border-radius:10px"></textarea><br><button class="pill" onclick="adminReportStatus(\''+rp.id+'\',\'working\')">🛠️ Working + reply</button> <button class="pill" onclick="adminReportStatus(\''+rp.id+'\',\'resolved\')">✅ Solved + reply</button></span></div>'}).join(''):'<p>Abhi koi problem report nahi hai. 🎉</p>';
 out.innerHTML='<h3>Users: '+d.counts.users+' · Active: '+d.counts.activated+' · Jobs: '+d.counts.jobs+' · 🚨 Open reports: '+(d.counts.openReports||0)+'</h3><h3>🚨 Problem reports</h3>'+reports+users+'<h3>Recent jobs</h3>'+jobs;
 }).catch(function(){out.textContent='Server tak nahi pahuncha — free server jag raha hoga, 1 minute baad phir dabao.'})}
 function adminSetActive(email,on){adminFetch('/api/admin/activate',{method:'POST',body:JSON.stringify({email:email,activated:on})}).then(function(r){
 toast(r.status===200?(email+(on?' ACTIVE ho gaya ✓':' pause ho gaya')):((r.data&&r.data.message)||'Nahi hua'));loadAdmin()})}
 window.loadAdmin=loadAdmin;window.adminSetActive=adminSetActive;window.openAdmin=openAdmin;
-function adminReportStatus(id,status){adminFetch('/api/admin/reports/'+id,{method:'POST',body:JSON.stringify({status:status})}).then(function(r){
+function adminReportStatus(id,status){var ta=document.getElementById('adminReply-'+id);var reply=ta?ta.value.trim():'';adminFetch('/api/admin/reports/'+id,{method:'POST',body:JSON.stringify({status:status,reply:reply})}).then(function(r){
 toast(r.status===200?'Report '+status+' ho gaya ✓':'Report update nahi hua');loadAdmin()})}
 window.adminReportStatus=adminReportStatus;
 function sendProblemReport(){var btn=$('reportSendBtn'),st=$('reportStatus'),msg=$('reportMessage').value.trim();
@@ -2060,11 +2062,25 @@ fetch(GOD_SERVER+'/api/report',{method:'POST',headers:{'Content-Type':'applicati
 body:JSON.stringify({email:email,category:$('reportCategory').value,message:msg,page:location.pathname,website:$('reportWebsite').value})})
 .then(function(r){return r.json().then(function(d){return{status:r.status,data:d}})})
 .then(function(r){btn.disabled=false;btn.textContent='🚨 Report bhejo';
-if(r.status===201){$('reportMessage').value='';st.textContent='✅ Report mil gaya! Owner check karke fix karega. Dhanyavaad 🙏'}
+if(r.status===201){$('reportMessage').value='';try{localStorage.setItem('godai_last_report',r.data.reportId)}catch(e){}st.textContent='✅ Report mil gaya!';showReportReply(r.data);if(typeof pushAiMessage==='function')pushAiMessage('problem','🚨 Report reply',r.data.reply+' Confirmation link: '+r.data.confirmationUrl)}
 else st.textContent='⚠️ '+((r.data&&r.data.message)||'Report nahi gaya, phir try karo.');})
 .catch(function(){btn.disabled=false;btn.textContent='🚨 Report bhejo';
 st.textContent='⚠️ Server jag raha hai — 1 minute baad phir Report bhejo dabao.'})}
 window.sendProblemReport=sendProblemReport;
+function showReportReply(d){var box=$('reportReplyBox');if(!box||!d)return;
+box.innerHTML='<div style="border:1px solid rgba(74,222,128,.6);border-radius:14px;padding:14px;margin-top:10px;background:rgba(20,83,45,.35)"><b>'+escHtml(d.statusLabel||'📩 Report received')+'</b><p style="margin:8px 0">'+escHtml(d.reply||'')+'</p><p class="small">⏱️ Target: 30 minute ke andar solve karna (target hai, guarantee nahi — time lage toh yahin update milega).</p><p class="small">🔗 Confirmation link: <a href="'+escHtml(d.confirmationUrl||'#reportProblem')+'">'+escHtml(d.confirmationUrl||'')+'</a><br>Is link ko save kar lo — status aur reply yahin milega.</p>'+(d.category==='connect'?'<p><a class="gold" style="display:inline-block;padding:12px 18px;border-radius:999px;text-decoration:none" href="'+escHtml(d.youtubeConnectUrl||d.connectUrl||'#connect')+'">▶️ YouTube Connect karo</a> <a class="pill" style="display:inline-block;padding:12px 18px;border-radius:999px;text-decoration:none" href="'+escHtml(d.activateUrl||'#activate-god')+'">⚡ ACTIVATE GOD</a></p><p class="small">Official page par login + Allow karo, fir wapas aakar ACTIVATE GOD dabao jaise pehle kiya tha.</p>':'')+'</div>'}
+function checkMyReport(id){var box=$('reportReplyBox'),st=$('reportStatus');
+if(!id){try{id=new URLSearchParams(location.search).get('report')||localStorage.getItem('godai_last_report')||''}catch(e){id=''}}
+if(!id){if(st)st.textContent='Abhi koi report nahi bheja hai is device se. Pehle report bhejo, confirmation link milega.';return}
+if(st)st.textContent='⏳ Status check ho raha hai…';
+fetch(GOD_SERVER+'/api/report/'+encodeURIComponent(id)).then(function(r){return r.json().then(function(d){return{status:r.status,data:d}})})
+.then(function(r){if(r.status===200){if(st)st.textContent='';showReportReply(r.data);try{localStorage.setItem('godai_last_report',id)}catch(e){}}
+else if(st)st.textContent='⚠️ '+((r.data&&r.data.message)||'Report nahi mila.')})
+.catch(function(){if(st)st.textContent='⚠️ Server jag raha hai — 1 minute baad phir status dekho.'})}
+window.checkMyReport=checkMyReport;window.showReportReply=showReportReply;
+(function initReportStatus(){var id='';try{id=new URLSearchParams(location.search).get('report')||''}catch(e){}
+if(id){setTimeout(function(){checkMyReport(id);var el=$('reportProblem');if(el)el.scrollIntoView({behavior:'smooth'})},600)}
+else{try{if(localStorage.getItem('godai_last_report'))setTimeout(function(){checkMyReport()},1500)}catch(e){}}})();
 
 /* Gentle scroll-reveal animations */
 (function initAnimations(){
