@@ -3,7 +3,7 @@
 <title>GOD AI — Your Social Media Agent</title>
 <meta name="description" content="GOD AI makes videos, edits, analyses, schedules daily posts and replies to comments for YouTube, Instagram and Facebook.">
 <meta name="theme-color" content="#0b0a08">
-<meta name="god-ai-version" content="2026-12-24.2">
+<meta name="god-ai-version" content="2026-12-24.3">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="GOD AI">
@@ -936,11 +936,33 @@ document.addEventListener('DOMContentLoaded',function(){if(document.getElementBy
 <section id="adminPanel" hidden aria-label="Owner admin panel" style="border:1px solid #8a6d1f;border-radius:22px;padding:22px;margin:22px 0">
 <h2>🔐 Owner Admin Panel</h2>
 <p class="small">Sirf owner ke liye. Admin key server (Render) me set hoti hai — yahan likhi key sirf is tab me rehti hai, website code me nahi hai.</p>
-<p><input id="adminKey" type="password" placeholder="Admin key" autocomplete="off" style="padding:12px;border-radius:12px;min-width:240px"> <button class="gold" onclick="loadAdmin()">Users + Jobs dekho</button> <button class="pill" onclick="document.getElementById('adminPanel').hidden=true;if(location.hash==='#admin')history.replaceState(null,'',location.pathname+location.search)">Band karo</button></p>
+<p><input id="adminKey" type="password" placeholder="Admin key" autocomplete="off" style="padding:12px;border-radius:12px;min-width:240px"> <button class="gold" onclick="loadAdmin()">Users + Jobs + Reports dekho</button> <button class="pill" onclick="document.getElementById('adminPanel').hidden=true;if(location.hash==='#admin')history.replaceState(null,'',location.pathname+location.search)">Band karo</button></p>
 <div id="adminOut" class="small">Key likhkar button dabao. Real users/jobs server se aayenge — khali hai toh khali dikhega.</div>
 </section>
 <p class="small" id="godFooter" style="margin-top:24px">GOD AI is free with ads. Connecting uses official platform login; uploads need connected account permission. Only original and free-licensed content is used. No views, followers or income are guaranteed.</p>
 
+
+
+<!-- GOD AI report a problem -->
+<section id="reportProblem" aria-label="Report a problem" style="border:1px solid rgba(248,113,113,.65);border-radius:22px;padding:22px;margin:28px 0 18px;background:linear-gradient(160deg,rgba(69,10,10,.45),rgba(20,12,40,.92))">
+<h2 style="margin-top:0">🚨 Report a problem</h2>
+<p class="muted">Koi problem hai? Yahan likh kar bhejo — owner ko seedha milega aur check karke fix karega. / Write your problem here. The owner will receive it and check it.</p>
+<p><label class="small" for="reportCategory">Problem kis cheez me hai?</label><br>
+<select id="reportCategory" style="padding:12px;border-radius:12px;min-width:240px;max-width:100%">
+<option value="video">🎬 Video problem</option>
+<option value="connect">🔗 Account connect problem</option>
+<option value="login">🔐 Login problem</option>
+<option value="upload">📤 Upload / post problem</option>
+<option value="voice">🎙️ Voice / music problem</option>
+<option value="payment">💰 Payment / earning problem</option>
+<option value="other">❓ Other problem</option>
+</select></p>
+<p><label class="small" for="reportMessage">Apni problem likho</label><br>
+<textarea id="reportMessage" rows="4" maxlength="2000" placeholder="Example: Mera video upload nahi hua / Voice nahi aayi / Login nahi ho raha…" style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px"></textarea></p>
+<input id="reportWebsite" type="text" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+<p><button class="gold" type="button" id="reportSendBtn" onclick="sendProblemReport()">🚨 Report bhejo</button></p>
+<p class="small" id="reportStatus" aria-live="polite"></p>
+</section>
 
 <!-- GOD AI disconnect accounts: very end -->
 <section id="disconnectAccounts" aria-label="Disconnect accounts" style="border:1px solid rgba(248,113,113,.65);border-radius:22px;padding:22px;margin:28px 0 18px;background:linear-gradient(160deg,rgba(69,10,10,.55),rgba(20,12,40,.92))">
@@ -2019,11 +2041,30 @@ var d=r.data;
 var users=d.users.length?d.users.map(function(u){var c=u.connections||{};var conn=['youtube','instagram','facebook','gmail','ai'].filter(function(k){return c[k]}).join(', ')||'—';
 return '<div class="checkItem '+(u.activated?'ok':'miss')+'"><span>'+(u.activated?'🟢':'⚪')+'</span><span><b>'+escHtml(u.email)+'</b><br><span class="small">Connected: '+escHtml(conn)+' · '+(u.activated?'ACTIVE':'not active')+'</span></span></div>'}).join(''):'<p>Abhi koi user register nahi hua.</p>';
 var jobs=d.jobs.length?d.jobs.slice(0,30).map(function(j){return '<div class="checkItem"><span>🧾</span><span>'+escHtml(j.type)+' · '+escHtml(j.status)+' · '+escHtml(String(j.createdAt||'').slice(0,16).replace('T',' '))+'</span></div>'}).join(''):'<p>Abhi koi job nahi hai.</p>';
-out.innerHTML='<h3>Users: '+d.counts.users+' · Active: '+d.counts.activated+' · Jobs: '+d.counts.jobs+'</h3>'+users+'<h3>Recent jobs</h3>'+jobs;
+var reports=(d.reports&&d.reports.length)?d.reports.map(function(rp){var icon=rp.reportStatus==='resolved'?'✅':(rp.reportStatus==='working'?'🛠️':'🚨');
+return '<div class="checkItem"><span>'+icon+'</span><span><b>'+escHtml(rp.category||'other')+'</b> · '+escHtml(rp.reportStatus||'open')+' · '+escHtml(String(rp.createdAt||'').slice(0,16).replace('T',' '))+'<br>'+escHtml(rp.message||'')+'<br><span class="small">'+escHtml(rp.email||'no email')+'</span><br><button class="pill" onclick="adminReportStatus(\''+rp.id+'\',\'working\')">🛠️ Working</button> <button class="pill" onclick="adminReportStatus(\''+rp.id+'\',\'resolved\')">✅ Resolved</button></span></div>'}).join(''):'<p>Abhi koi problem report nahi hai. 🎉</p>';
+out.innerHTML='<h3>Users: '+d.counts.users+' · Active: '+d.counts.activated+' · Jobs: '+d.counts.jobs+' · 🚨 Open reports: '+(d.counts.openReports||0)+'</h3><h3>🚨 Problem reports</h3>'+reports+users+'<h3>Recent jobs</h3>'+jobs;
 }).catch(function(){out.textContent='Server tak nahi pahuncha — free server jag raha hoga, 1 minute baad phir dabao.'})}
 function adminSetActive(email,on){adminFetch('/api/admin/activate',{method:'POST',body:JSON.stringify({email:email,activated:on})}).then(function(r){
 toast(r.status===200?(email+(on?' ACTIVE ho gaya ✓':' pause ho gaya')):((r.data&&r.data.message)||'Nahi hua'));loadAdmin()})}
 window.loadAdmin=loadAdmin;window.adminSetActive=adminSetActive;window.openAdmin=openAdmin;
+function adminReportStatus(id,status){adminFetch('/api/admin/reports/'+id,{method:'POST',body:JSON.stringify({status:status})}).then(function(r){
+toast(r.status===200?'Report '+status+' ho gaya ✓':'Report update nahi hua');loadAdmin()})}
+window.adminReportStatus=adminReportStatus;
+function sendProblemReport(){var btn=$('reportSendBtn'),st=$('reportStatus'),msg=$('reportMessage').value.trim();
+if(msg.length<10){st.textContent='⚠️ Problem thoda detail me likho (kam se kam 10 akshar).';return}
+var email='';try{email=(localStorage.getItem('godai_email')||'').trim()}catch(e){}
+if(!email){var li=document.querySelector('#loginModal input[type=email],#loginEmail');if(li)email=li.value.trim()}
+btn.disabled=true;btn.textContent='⏳ Processing… report bhej rahe hain';
+fetch(GOD_SERVER+'/api/report',{method:'POST',headers:{'Content-Type':'application/json'},
+body:JSON.stringify({email:email,category:$('reportCategory').value,message:msg,page:location.pathname,website:$('reportWebsite').value})})
+.then(function(r){return r.json().then(function(d){return{status:r.status,data:d}})})
+.then(function(r){btn.disabled=false;btn.textContent='🚨 Report bhejo';
+if(r.status===201){$('reportMessage').value='';st.textContent='✅ Report mil gaya! Owner check karke fix karega. Dhanyavaad 🙏'}
+else st.textContent='⚠️ '+((r.data&&r.data.message)||'Report nahi gaya, phir try karo.');})
+.catch(function(){btn.disabled=false;btn.textContent='🚨 Report bhejo';
+st.textContent='⚠️ Server jag raha hai — 1 minute baad phir Report bhejo dabao.'})}
+window.sendProblemReport=sendProblemReport;
 
 /* Gentle scroll-reveal animations */
 (function initAnimations(){
