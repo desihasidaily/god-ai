@@ -38,7 +38,7 @@ function run(cmd, args, timeoutMs = 10 * 60 * 1000) {
       reject(new Error(e.code === 'ENOENT'
         ? 'ffmpeg_not_available_deploy_with_dockerfile' : `ffmpeg_spawn_${e.message}`)); });
     child.on('close', (code) => { clearTimeout(timer);
-      if (code === 0) resolve(); else reject(new Error(`ffmpeg_failed_${code}: ${err.slice(-400)}`)); });
+      if (code === 0) resolve(); else reject(new Error(`ffmpeg_failed_${code}: ${err.slice(-2500)}`)); });
   });
 }
 
@@ -218,8 +218,8 @@ const wikimediaMedia = async (query) =>
 const openverseImage = async (query) =>
   (await openverseCandidates(query).catch(() => []))[0] || null;
 
-async function download(url, dest, isImage) {
-  const maxBytes = (isImage ? 20 : 80) * 1024 * 1024;
+async function download(url, dest, isImage, maxMb) {
+  const maxBytes = (maxMb || (isImage ? 20 : 80)) * 1024 * 1024;
   const res = await fetchImpl(url, { headers: UA,
     signal: AbortSignal.timeout ? AbortSignal.timeout(45000) : undefined });
   if (!res.ok) throw new Error(`stock_download_${res.status}`);
@@ -284,34 +284,165 @@ async function makeVoice(lines, opts, dir, id) {
   return null;
 }
 
-/** Free-licensed music only: Openverse audio filtered to CC0 / Public
- * Domain / CC BY / CC BY-SA, credit returned for the description.
- * YouTube Audio Library is deliberately NOT downloaded: it has no API,
- * is manual-download only, and its licence covers the downloader's own
- * channel, so automating it for other users would break its terms.
- * Fallback is an original generated chord pad (no copyright). */
+/** Free-licensed music only. Licence allowlist is enforced on EVERY
+ * result (not just trusted from the query): CC0, Public Domain, CC BY
+ * and CC BY-SA only — NC/ND tracks are rejected even if an API returns
+ * them, because GOD AI videos may be monetised and edited. Sources, in
+ * order: Openverse audio (several mood queries) -> Wikimedia Commons
+ * audio search -> Wikimedia Commons music category (keeps working when
+ * Commons search is "too busy" / Openverse anonymous is throttled, both
+ * seen live). Credit + licence + source page are returned for the
+ * description. YouTube Audio Library is deliberately NOT downloaded:
+ * it has no API, is manual-download only, and its licence covers the
+ * downloader's own channel, so automating it for other users would
+ * break its terms. Last fallback is an original generated chord pad. */
+function allowedMusicLicense(raw) {
+  const s = String(raw || '').trim().toLowerCase().replace(/_/g, '-');
+  if (!s || /\bnc\b|-nc|noncommercial|non-commercial|\bnd\b|-nd|no derivatives|sampling/.test(s)) return null;
+  if (/^(cc0|cc-zero)(\s|$|-)/.test(s) || s === 'cc0') return 'CC0';
+  if (/^(pdm|public domain|pd)(\s|$|-)/.test(s)) return 'Public Domain';
+  const m = s.match(/^(?:cc\s*)?by(-sa)?(?:\s|-)?(\d\.\d)?$/);
+  if (m) return `CC BY${m[1] ? '-SA' : ''}${m[2] ? ' ' + m[2] : ''}`;
+  return null;
+}
+const MUSIC_MOODS = [
+  [/comedy|funny|relatable|skit|hasi/, ['upbeat instrumental background', 'happy ukulele instrumental', 'playful instrumental music']],
+  [/heartwarm|kind|emotional|inspir|story|kahani/, ['calm piano instrumental', 'emotional piano background', 'gentle ambient instrumental']],
+  [/satisfy|process|craft|paint|pottery/, ['lofi instrumental background', 'relaxing ambient instrumental', 'calm instrumental music']],
+  [/drama|cliffhanger|mini/, ['cinematic instrumental background', 'dramatic piano instrumental', 'emotional cinematic music']],
+  [/fact|tech|trend|hack|diy|tips/, ['electronic instrumental background', 'upbeat corporate instrumental', 'modern instrumental music']],
+];
+/** Mood queries from explicit option/topic/title, then safe generics. */
+function musicQueries(opts = {}) {
+  const explicit = [...(opts.musicQueries || []), opts.musicQuery].filter(Boolean)
+    .map((q) => String(q).trim().toLowerCase()).filter(Boolean);
+  const hay = `${opts.topic || ''} ${opts.title || ''}`.toLowerCase();
+  const mood = (MUSIC_MOODS.find(([re]) => re.test(hay)) || [null, []])[1];
+  return [...new Set([...explicit, ...mood,
+    'instrumental background music', 'calm instrumental', 'ambient instrumental'])].slice(0, 5);
+}
+const badMusicTitle = (title) =>
+  /speech|lecture|podcast|interview|spoken|sermon|anthem|national anthem|choir|sung by|vocals?\b|karaoke|ringtone|sound effect/i
+    .test(title || '');
+const musicRank = (c) => (c.license === 'CC0' || c.license === 'Public Domain' ? 0 : 1) +
+  (/\.mp3($|\?)/i.test(c.url) ? 0 : 0.5) -
+  (/instrumental|piano|ambient|lofi|melody|background|beat|theme|music/i.test(c.title || '') ? 0.7 : 0);
+
+async function openverseMusicCandidates(query) {
+  const url = 'https://api.openverse.org/v1/audio/?page_size=20' +
+    '&license=cc0,pdm,by,by-sa&filter_dead=false&mature=false' +
+    `&q=${encodeURIComponent(query)}`;
+  const data = await fetchJson(url);
+  return (data.results || []).map((r) => {
+    const license = allowedMusicLicense(r.license);
+    const durationMs = Number(r.duration || 0);
+    if (!r.url || !license || r.mature === true || badMusicTitle(r.title)) return null;
+    if (durationMs && (durationMs < 10000 || durationMs > 900000)) return null;
+    if (!/mp3|ogg|wav|flac|m4a/i.test(`${r.filetype || ''} ${r.url}`)) return null;
+    return { url: r.url, source: 'openverse', title: r.title || null,
+      credit: r.creator || null, license,
+      licenseUrl: r.license_url || null,
+      sourcePage: r.foreign_landing_url || null, query };
+  }).filter(Boolean).sort((a, b) => musicRank(a) - musicRank(b));
+}
+
+function wikiMusicCandidate(page, query) {
+  const info = page.imageinfo && page.imageinfo[0];
+  if (!info || !info.url || !(info.mime || '').startsWith('audio/')) return null;
+  if (info.size && (info.size < 20000 || info.size > 25 * 1024 * 1024)) return null;
+  const meta = info.extmetadata || {};
+  const license = allowedMusicLicense(meta.LicenseShortName?.value);
+  const title = String(page.title || '').replace(/^File:/, '').replace(/\.[a-z0-9]+$/i, '');
+  if (!license || badMusicTitle(title)) return null;
+  return { url: info.url, source: 'wikimedia', title,
+    credit: stripHtml(meta.Artist?.value) || null, license,
+    licenseUrl: meta.LicenseUrl?.value || null,
+    sourcePage: info.descriptionurl || null, query: query || null };
+}
+async function wikimediaMusicSearch(query) {
+  const url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json' +
+    '&generator=search&gsrnamespace=6&gsrlimit=20' +
+    `&gsrsearch=${encodeURIComponent(`filetype:audio ${query}`)}` +
+    '&prop=imageinfo&iiprop=url|mime|size|extmetadata';
+  const data = await fetchJson(url);
+  return Object.values(data?.query?.pages || {})
+    .map((page) => wikiMusicCandidate(page, query)).filter(Boolean)
+    .sort((a, b) => musicRank(a) - musicRank(b));
+}
+/** Category route: works when Commons search is busy. Vary the start
+ * letter by seed so the same track is not reused every day. */
+async function wikimediaMusicCategory(seedText) {
+  const letter = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[
+    Math.abs([...String(seedText || 'music')].reduce((a, c) => a + c.charCodeAt(0), 0)) % 26];
+  const out = [];
+  for (const cat of ['Audio files of music', 'Background music']) {
+    try {
+      const url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json' +
+        '&generator=categorymembers&gcmtype=file&gcmlimit=50' +
+        `&gcmtitle=${encodeURIComponent(`Category:${cat}`)}` +
+        `&gcmstartsortkeyprefix=${letter}` +
+        '&prop=imageinfo&iiprop=url|mime|size|extmetadata';
+      const data = await fetchJson(url);
+      out.push(...Object.values(data?.query?.pages || {})
+        .map((page) => wikiMusicCandidate(page, `category:${cat}`)).filter(Boolean));
+      if (out.length >= 6) break;
+    } catch { /* next category */ }
+  }
+  return out.sort((a, b) => musicRank(a) - musicRank(b));
+}
+/** Download + verify it is really audio (never an HTML error page). */
+async function downloadMusic(candidate, dest) {
+  const res = await fetchImpl(candidate.url, { headers: UA,
+    signal: AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined });
+  if (!res.ok) throw new Error(`music_download_${res.status}`);
+  const declared = Number(res.headers?.get?.('content-length') || 0);
+  if (declared > 25 * 1024 * 1024) throw new Error('music_too_large');
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (buf.length < 20000 || buf.length > 25 * 1024 * 1024) throw new Error('music_bad_size');
+  const head = buf.subarray(0, 12);
+  const isAudio = head.subarray(0, 3).toString() === 'ID3' ||
+    (head[0] === 0xff && (head[1] & 0xe0) === 0xe0) || // mp3 frame sync
+    head.subarray(0, 4).toString() === 'OggS' ||
+    head.subarray(0, 4).toString() === 'RIFF' ||
+    head.subarray(0, 4).toString() === 'fLaC' ||
+    head.subarray(4, 8).toString() === 'ftyp';
+  if (!isAudio) throw new Error('music_not_real_audio');
+  fs.writeFileSync(dest, buf);
+  return dest;
+}
 async function freeMusic(dir, id, opts = {}) {
-  try {
-    const q = encodeURIComponent(opts.musicQuery || 'calm instrumental background');
-    const data = await fetchJson('https://api.openverse.org/v1/audio/?page_size=8' +
-      `&license=cc0,pdm,by,by-sa&filter_dead=false&q=${q}`);
-    for (const r of data.results || []) {
-      if (!r.url || !/mp3|ogg|wav/i.test(r.url)) continue;
-      try {
-        const dest = path.join(dir, `${id}-music.bin`);
-        const res = await fetchImpl(r.url, { headers: UA,
-          signal: AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined });
-        if (!res.ok) continue;
-        const buf = Buffer.from(await res.arrayBuffer());
-        if (buf.length < 20000 || buf.length > 25 * 1024 * 1024) continue;
-        fs.writeFileSync(dest, buf);
-        return { path: dest, source: 'openverse', credit: r.creator || r.title || null,
-          license: (r.license || '').toUpperCase() || null,
-          sourcePage: r.foreign_landing_url || null };
-      } catch { /* next track */ }
+  const queries = musicQueries(opts);
+  const candidates = [];
+  const seen = new Set();
+  const add = (list) => { for (const c of list || []) {
+    if (c.url && !seen.has(c.url)) { seen.add(c.url); candidates.push(c); } } };
+  const reasons = [];
+  for (const q of queries.slice(0, 3)) {
+    try { add(await openverseMusicCandidates(q)); if (candidates.length >= 4) break; }
+    catch (e) { reasons.push(`openverse_${e.message}`); if (/429/.test(e.message)) break; }
+  }
+  if (candidates.length < 4) {
+    for (const q of queries.slice(0, 2)) {
+      try { add(await wikimediaMusicSearch(q)); if (candidates.length >= 6) break; }
+      catch (e) { reasons.push(`wikimedia_${e.message}`); break; }
     }
-  } catch { /* throttled/offline -> generated pad */ }
-  return { path: null, source: 'generated_original' };
+  }
+  if (candidates.length < 4) {
+    try { add(await wikimediaMusicCategory(`${opts.title || ''}|${queries[0]}`)); }
+    catch (e) { reasons.push(`wikimedia_category_${e.message}`); }
+  }
+  for (const c of candidates.slice(0, 8)) {
+    try {
+      const dest = path.join(dir, `${id}-music.bin`);
+      await downloadMusic(c, dest);
+      return { path: dest, source: c.source, title: c.title || null,
+        credit: c.credit || null, license: c.license,
+        licenseUrl: c.licenseUrl || null, sourcePage: c.sourcePage || null,
+        query: c.query || null };
+    } catch (e) { reasons.push(String(e.message || e).slice(0, 80)); }
+  }
+  return { path: null, source: 'generated_original',
+    fallbackReason: reasons.join(';').slice(0, 200) || 'no_free_music_candidate' };
 }
 /** Auto thumbnail: real frame from the rendered video + big hook text,
  * 1280x720 JPG. Best effort: failure returns null, upload still goes. */
@@ -336,15 +467,70 @@ async function makeThumbnail(videoPath, dir, id, text) {
   } catch { /* thumbnail optional */ }
   return null;
 }
+/** Probe media duration (seconds) or null — used to fit voice to length. */
+function probeDuration(file) {
+  return new Promise((resolve) => {
+    const child = spawn('ffprobe', ['-v', 'error', '-show_entries', 'format=duration',
+      '-of', 'csv=p=0', file], { stdio: ['ignore', 'pipe', 'ignore'] });
+    let out = '';
+    child.stdout.on('data', (d) => { out += d; });
+    child.on('error', () => resolve(null));
+    child.on('close', () => { const n = Number(out.trim()); resolve(n > 0 ? n : null); });
+  });
+}
+
+const EDIT_FPS = 25; // 25fps: smooth Shorts, ~17% less CPU than 30 on free tier
+const hashSeed = (t) => Math.abs([...String(t || '')]
+  .reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7));
+/** Scene timing: N scenes joined by short xfade transitions, total = seconds. */
+function scenePlan(seconds, count) {
+  const n = Math.max(1, Math.min(3, count || 1));
+  const transition = n > 1 ? 0.45 : 0;
+  const sceneSeconds = (seconds + (n - 1) * transition) / n;
+  return { count: n, transition, sceneSeconds,
+    starts: Array.from({ length: n }, (_, i) => i * (sceneSeconds - transition)) };
+}
+/** Caption chunks: 3-4 words at a time, timed inside each script line,
+ * so captions pop like edited Shorts instead of one static line. */
+function captionChunks(lines, seconds) {
+  const per = seconds / lines.length;
+  const chunks = [];
+  lines.forEach((line, li) => {
+    const words = String(line).split(/\s+/).filter(Boolean);
+    const groups = []; let cur = [];
+    for (const w of words) {
+      if (cur.length && (cur.join(' ').length + w.length > 24 || cur.length >= 4)) {
+        groups.push(cur.join(' ')); cur = [w];
+      } else cur.push(w);
+    }
+    if (cur.length) groups.push(cur.join(' '));
+    const totalChars = groups.reduce((a, g) => a + g.length, 0) || 1;
+    let at = li * per;
+    for (const g of groups) {
+      const dur = Math.max(0.55, per * (g.length / totalChars));
+      chunks.push({ text: g, start: at, end: Math.min(seconds, at + dur) });
+      at += dur;
+    }
+  });
+  return chunks.slice(0, 36);
+}
+
 /**
- * Render one vertical MP4 with a REAL stock background whenever any free
- * source answers (see findStockCandidates). Image backgrounds move with
- * a slow Ken Burns zoom so the video never looks like a still slide.
+ * Render one vertical MP4, edited like a real Short, free-server safe:
+ * up to 3 DIFFERENT real stock backgrounds with cuts + xfade transitions
+ * (fade/slide/wipe/circle), zoom-in / zoom-out / pan moves on every
+ * scene, colour grade + sharpen + vignette, popping hook text, chunked
+ * animated captions, progress bar, end CTA, voice compression and music
+ * that ducks under the voice (sidechain) + soft whoosh at each cut.
+ * 720x1280 @25fps, x264 veryfast, capped downloads. If the multi-scene
+ * encode ever fails it retries single-scene, then the honest gradient —
+ * a post never stops because an effect failed.
  * opts: {seconds, title, scriptLines, stockQuery, stockQueries, stockUrl,
- *        audioPath, width, height, elevenLabsKey, elevenVoiceId, language,
- *        stockKeys:{pexels,pixabay}}
- * Returns {filePath, fileName, seconds, source, background:{...}, credit,
- *          license, sourcePage, voiceSource, bytes}
+ *        stockUrls, maxScenes, hook, cta, audioPath, width, height,
+ *        elevenLabsKey, elevenVoiceId, language, stockKeys:{pexels,pixabay}}
+ * Returns {filePath, fileName, seconds, source, background:{...,scenes[]},
+ *          editing:{scenes,transitions,fps,...}, credit, license,
+ *          sourcePage, voiceSource, music, thumbnail, bytes}
  */
 async function renderVideo(opts = {}) {
   const seconds = Math.max(5, Math.min(config.render.maxSeconds, Number(opts.seconds) || 45));
@@ -356,96 +542,280 @@ async function renderVideo(opts = {}) {
   const lines = (opts.scriptLines && opts.scriptLines.length ? opts.scriptLines : [opts.title || 'GOD AI'])
     .slice(0, 6);
   const queries = stockQueries(opts);
+  const seed = hashSeed(`${opts.title || ''}|${opts.hook || ''}|${queries[0] || ''}`);
+  const maxScenes = Math.max(1, Math.min(3,
+    Number(opts.maxScenes) || (seconds >= 20 ? 3 : seconds >= 12 ? 2 : 1)));
 
   const voice = (opts.audioPath && fs.existsSync(opts.audioPath))
     ? { path: opts.audioPath, source: 'provided' }
     : await makeVoice(lines, opts, dir, id);
-  const audioArgs = voice
-    ? ['-i', voice.path]
-    : ['-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100'];
+  const voiceDur = voice ? await probeDuration(voice.path) : null;
   const music = await freeMusic(dir, id, opts);
-  const musicArgs = music.path
-    ? ['-stream_loop', '-1', '-i', music.path]
-    : ['-f', 'lavfi', '-i',
-      'aevalsrc=0.28*sin(2*PI*261.63*t)+0.20*sin(2*PI*329.63*t)+0.20*sin(2*PI*392*t)+0.10*sin(2*PI*523.25*t):s=44100'];
   const font = fontPath();
-  const textFilters = () => {
+  const chunks = captionChunks(lines, seconds);
+
+  const textFilters = (plan) => {
     if (!font) return '';
-    const per = seconds / lines.length;
+    const f2 = (n) => n.toFixed(2);
+    let fx = '';
     const hookText = opts.hook || lines[0] || '';
-    const hookFilter = hookText
-      ? `,drawtext=fontfile=${font}:text='${escText(hookText)}':fontcolor=yellow:fontsize=${Math.round(W / 11)}` +
-        `:borderw=4:bordercolor=black@0.85:box=1:boxcolor=black@0.45:boxborderw=14` +
-        `:x=(w-text_w)/2:y=h*0.10:enable='between(t,0,2.5)'`
-      : '';
-    return hookFilter + lines.map((line, i) => {
-      const start = (i * per).toFixed(2); const end = ((i + 1) * per).toFixed(2);
-      return `,drawtext=fontfile=${font}:text='${escText(line)}':fontcolor=white:fontsize=${Math.round(W / 16)}` +
-        `:borderw=3:bordercolor=black@0.7:box=1:boxcolor=black@0.40:boxborderw=10:x=(w-text_w)/2:y=h*0.72:enable='between(t,${start},${end})'`;
-    }).join('');
+    // Fit text to screen width (approx 0.58em per char) — never cut off.
+    const fitFont = (text, maxSize) => Math.max(22, Math.min(maxSize,
+      Math.floor(W * 0.92 / Math.max(1, String(text).length * 0.58))));
+    if (hookText) {
+      const words = String(hookText).split(/\s+/).filter(Boolean);
+      const hookLines = []; let cur = '';
+      for (const w of words) {
+        if (cur && (cur + ' ' + w).length > 19) { hookLines.push(cur); cur = w; }
+        else cur = cur ? cur + ' ' + w : w;
+      }
+      if (cur) hookLines.push(cur);
+      hookLines.slice(0, 2).forEach((line, i) => {
+        fx += `,drawtext=fontfile=${font}:text='${escText(line)}':fontcolor=yellow` +
+          `:fontsize=${fitFont(line, Math.round(W / 10.5))}:borderw=5:bordercolor=black@0.9` +
+          `:box=1:boxcolor=black@0.50:boxborderw=14:x=(w-text_w)/2` +
+          `:y='h*0.085+${i * Math.round(W / 9)}+16*exp(-5*t)*sin(16*t)'` +
+          `:alpha='if(lt(t,0.25),t/0.25,if(gt(t,2.2),max(0,(2.6-t)/0.4),1))'` +
+          `:enable='between(t,0,2.6)'`;
+      });
+    }
+    for (const c of chunks) {
+      fx += `,drawtext=fontfile=${font}:text='${escText(c.text)}':fontcolor=white` +
+        `:fontsize=${Math.max(24, Math.min(Math.round(W / 13.5), Math.floor(W * 0.92 / Math.max(1, c.text.length * 0.58))))}:borderw=4:bordercolor=black@0.85` +
+        `:box=1:boxcolor=black@0.48:boxborderw=12:x=(w-text_w)/2` +
+        `:y='h*0.70+30*exp(-7*max(0,t-${f2(c.start)}))'` +
+        `:alpha='if(lt(t-${f2(c.start)},0.20),max(0,(t-${f2(c.start)})/0.20),` +
+        `if(gt(t-${f2(c.end - 0.15)},0),max(0,(${f2(c.end)}-t)/0.15),1))'` +
+        `:enable='between(t,${f2(c.start)},${f2(c.end)})'`;
+    }
+    const cta = opts.cta || (seconds >= 15
+      ? (opts.language === 'en' ? 'Follow for more!' : 'Follow karo, kal phir milenge!') : null);
+    if (cta) {
+      const cs = Math.max(0, seconds - 2.4);
+      fx += `,drawtext=fontfile=${font}:text='${escText(cta)}':fontcolor=black` +
+        `:fontsize=${Math.round(W / 17)}:box=1:boxcolor=yellow@0.95:boxborderw=14` +
+        `:x=(w-text_w)/2:y='h*0.56+24*exp(-6*max(0,t-${f2(cs)}))'` +
+        `:alpha='if(lt(t-${f2(cs)},0.25),max(0,(t-${f2(cs)})/0.25),1)'` +
+        `:enable='between(t,${f2(cs)},${f2(seconds)})'`;
+    }
+    if (plan.count > 1) {
+      plan.starts.forEach((st, i) => {
+        fx += `,drawtext=fontfile=${font}:text='${i + 1}/${plan.count}'` +
+          `:fontcolor=white@0.85:fontsize=${Math.round(W / 26)}:borderw=2` +
+          `:bordercolor=black@0.6:x=w-text_w-22:y=24` +
+          `:enable='between(t,${f2(st)},${f2(Math.min(seconds, st + plan.sceneSeconds))})'`;
+      });
+    }
+    fx += `,drawtext=fontfile=${font}:text='GOD AI':fontcolor=white@0.70` +
+      `:fontsize=${Math.round(W / 28)}:borderw=2:bordercolor=black@0.5:x=20:y=24`;
+    // Progress bar in 12 segments (drawbox size expressions are static).
+    for (let i = 0; i < 12; i++) {
+      fx += `,drawbox=x=${Math.floor(W * i / 12)}:y=in_h-9:w=${Math.ceil(W / 12)}:h=9` +
+        `:color=yellow@0.92:t=fill:enable='gte(t,${f2(seconds * i / 12)})'`;
+    }
+    return fx;
   };
-  const encode = async (inputArgs, vf) => {
-    const fc = `[0:v]${vf}[v];[1:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=1[a1];` +
-      '[2:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=0.08,afade=t=in:st=0:d=1[a2];' +
-      '[a1][a2]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[a]';
-    await run('ffmpeg', ['-y', ...inputArgs, ...audioArgs, ...musicArgs,
-      '-t', String(seconds), '-filter_complex', fc,
-      '-map', '[v]', '-map', '[a]', '-shortest',
+
+  /** One scene's filter: move (zoom/pan) + trim to scene length. */
+  const sceneFilter = (scene, i, plan) => {
+    const D = plan.sceneSeconds;
+    const frames = Math.max(2, Math.round(D * EDIT_FPS));
+    const variant = (seed + i) % 4;
+    let move;
+    if (scene.gradient) {
+      move = `scale=${W}:${H}`;
+    } else if (scene.stock.isImage) {
+      const iw = Math.round(W * 1.5 / 2) * 2; const ih = Math.round(H * 1.5 / 2) * 2;
+      const z = [`min(1+0.16*on/${frames},1.16)`, `max(1.16-0.16*on/${frames},1)`,
+        '1.14', '1.14'][variant];
+      const x = variant === 2 ? `(iw-iw/zoom)*on/${frames}`
+        : variant === 3 ? `(iw-iw/zoom)*(1-on/${frames})` : 'iw/2-(iw/zoom/2)';
+      const y = variant === 2 || variant === 3
+        ? (variant === 2 ? `(ih-ih/zoom)*on/${frames}` : `(ih-ih/zoom)*(1-on/${frames})`)
+        : 'ih/2-(ih/zoom/2)';
+      move = `scale=${iw}:${ih}:force_original_aspect_ratio=increase,crop=${iw}:${ih},` +
+        `zoompan=z='${z}':x='${x}':y='${y}':d=${frames}:s=${W}x${H}:fps=${EDIT_FPS}`;
+    } else {
+      const sw = Math.round(W * 1.16 / 2) * 2; const sh = Math.round(H * 1.16 / 2) * 2;
+      const p = `min(t/${D.toFixed(2)},1)`;
+      const x = variant === 0 ? `(in_w-out_w)*${p}`
+        : variant === 1 ? `(in_w-out_w)*(1-${p})`
+        : variant === 3 ? `(in_w-out_w)*${p}` : '(in_w-out_w)/2';
+      const y = variant === 2 ? `(in_h-out_h)*${p}`
+        : variant === 3 ? `(in_h-out_h)*(1-${p})` : '(in_h-out_h)/2';
+      move = `scale=${sw}:${sh}:force_original_aspect_ratio=increase,` +
+        `crop=${W}:${H}:x='${x}':y='${y}'`;
+    }
+    return `[${i}:v]${move},trim=duration=${D.toFixed(3)},setpts=PTS-STARTPTS,` +
+      `fps=${EDIT_FPS},format=yuv420p[s${i}]`;
+  };
+
+  const TRANSITION_SETS = [['fade', 'slideleft'], ['smoothright', 'wipeup'],
+    ['slideright', 'circleopen'], ['wipeleft', 'smoothleft']];
+  const encodeScenes = async (scenes) => {
+    const plan = scenePlan(seconds, scenes.length);
+    const transitions = TRANSITION_SETS[seed % TRANSITION_SETS.length]
+      .slice(0, Math.max(0, scenes.length - 1));
+    const inputArgs = [];
+    scenes.forEach((scene) => {
+      if (scene.gradient) {
+        inputArgs.push('-f', 'lavfi', '-i',
+          `gradients=s=${W}x${H}:c0=0x2a0a4a:c1=0xff2e88:c2=0xffb347:c3=0x12002b` +
+          `:speed=0.03:d=${plan.sceneSeconds.toFixed(2)}:r=${EDIT_FPS}`);
+      } else if (scene.stock.isImage) inputArgs.push('-i', scene.path);
+      else inputArgs.push('-stream_loop', '-1', '-t', plan.sceneSeconds.toFixed(2), '-i', scene.path);
+    });
+    const voiceIdx = scenes.length;
+    const musicIdx = scenes.length + 1;
+    const sfxIdx = scenes.length + 2;
+    const cuts = plan.starts.slice(1);
+    inputArgs.push(...(voice ? ['-i', voice.path]
+      : ['-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100']));
+    inputArgs.push(...(music.path ? ['-stream_loop', '-1', '-i', music.path]
+      : ['-f', 'lavfi', '-i',
+        'aevalsrc=0.28*sin(2*PI*261.63*t)+0.20*sin(2*PI*329.63*t)' +
+        '+0.20*sin(2*PI*392*t)+0.10*sin(2*PI*523.25*t):s=44100']));
+    if (cuts.length) {
+      const bursts = cuts.map((c) => `exp(-pow((t-${c.toFixed(2)})*5,2))`).join('+');
+      inputArgs.push('-f', 'lavfi', '-i',
+        `aevalsrc='0.10*(random(0)-0.5)*(${bursts})':s=44100`);
+    }
+    const parts = scenes.map((scene, i) => sceneFilter(scene, i, plan));
+    let vLabel = 's0';
+    transitions.forEach((tr, i) => {
+      // xfade offset = current timeline length minus transition length.
+      const offset = (i + 1) * (plan.sceneSeconds - plan.transition);
+      parts.push(`[${vLabel}][s${i + 1}]xfade=transition=${tr}` +
+        `:duration=${plan.transition}:offset=${offset.toFixed(3)}[x${i}]`);
+      vLabel = `x${i}`;
+    });
+    parts.push(`[${vLabel}]trim=duration=${seconds},setpts=PTS-STARTPTS,` +
+      `eq=saturation=1.12:contrast=1.06:brightness=-0.03,` +
+      `unsharp=5:5:0.55:5:5:0,vignette=angle=0.42,` +
+      `fade=t=in:st=0:d=0.35,fade=t=out:st=${Math.max(0, seconds - 0.45).toFixed(2)}:d=0.45,` +
+      `format=yuv420p${textFilters(plan)}[v]`);
+    // Voice: fit to length, clean + compress; music ducks under voice.
+    const tempo = voiceDur && voiceDur > seconds * 1.02
+      ? Math.min(1.35, voiceDur / seconds) : 1;
+    parts.push(`[${voiceIdx}:a]aresample=44100,` +
+      `aformat=sample_fmts=fltp:channel_layouts=stereo,` +
+      (tempo > 1 ? `atempo=${tempo.toFixed(3)},` : '') +
+      `highpass=f=80,acompressor=threshold=0.12:ratio=3:attack=5:release=140:makeup=1.6,` +
+      `apad,atrim=0:${seconds},asplit=2[vmain][vside]`);
+    parts.push(`[${musicIdx}:a]aresample=44100,` +
+      `aformat=sample_fmts=fltp:channel_layouts=stereo,atrim=0:${seconds},` +
+      `lowpass=f=8500[mus]`);
+    parts.push(`[mus][vside]sidechaincompress=threshold=0.035:ratio=9:attack=25:` +
+      `release=320,volume=0.20,afade=t=in:st=0:d=0.8,` +
+      `afade=t=out:st=${Math.max(0, seconds - 1.2).toFixed(2)}:d=1.2[duck]`);
+    const mixIns = ['[vmain]', '[duck]'];
+    if (cuts.length) {
+      parts.push(`[${sfxIdx}:a]aresample=44100,highpass=f=350,lowpass=f=5200,` +
+        `volume=0.55,atrim=0:${seconds}[sfx]`);
+      mixIns.push('[sfx]');
+    }
+    parts.push(`${mixIns.join('')}amix=inputs=${mixIns.length}:duration=first:` +
+      `dropout_transition=0:normalize=0,alimiter=limit=0.95[a]`);
+    await run('ffmpeg', ['-y', ...inputArgs,
+      '-filter_complex', parts.join(';'),
+      '-map', '[v]', '-map', '[a]', '-t', String(seconds), '-r', String(EDIT_FPS),
       '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23',
+      '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-g', String(EDIT_FPS * 2),
       '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out]);
+    return { plan, transitions };
   };
-  const finish = async (stock, fallbackReason) => {
+
+  const finish = async (scenes, fallbackReason, editInfo) => {
     const bytes = fs.statSync(out).size;
     if (!bytes) throw new Error('render_produced_empty_file');
+    const real = scenes.filter((s) => !s.gradient);
+    const first = real[0] ? real[0].stock : null;
     return { filePath: out, fileName: `${id}.mp4`, seconds,
-      source: stock ? stock.source : 'code_animation',
-      background: stock
-        ? { source: stock.source, isImage: !!stock.isImage, query: queries[0] || null,
-            credit: stock.credit || null, license: stock.license || null,
-            sourcePage: stock.sourcePage || null }
+      source: first ? first.source : 'code_animation',
+      background: first
+        ? { source: first.source, isImage: !!first.isImage, query: queries[0] || null,
+            credit: first.credit || null, license: first.license || null,
+            sourcePage: first.sourcePage || null,
+            scenes: real.map((s) => ({ source: s.stock.source,
+              isImage: !!s.stock.isImage, credit: s.stock.credit || null,
+              license: s.stock.license || null,
+              sourcePage: s.stock.sourcePage || null })) }
         : { source: 'code_animation', isImage: false, query: queries[0] || null,
-            fallbackReason: fallbackReason || 'no_stock_candidate' },
+            scenes: [], fallbackReason: fallbackReason || 'no_stock_candidate' },
+      editing: { scenes: real.length || 1, fps: EDIT_FPS,
+        transitions: editInfo?.transitions || [],
+        moves: 'zoom_in_out_pan', captions: 'chunked_pop',
+        effects: ['colour_grade', 'sharpen', 'vignette', 'fade_in_out',
+          'hook_pop', 'progress_bar', 'end_cta'],
+        audio: 'voice_compressed_music_ducking_whoosh_cuts',
+        fallbackReason: editInfo?.fallbackReason || null },
       voiceSource: voice ? voice.source : 'none',
-      music: { source: music.source, credit: music.credit || null,
-        license: music.license || null, sourcePage: music.sourcePage || null },
+      music: { source: music.source, title: music.title || null,
+        credit: music.credit || null, license: music.license || null,
+        licenseUrl: music.licenseUrl || null,
+        sourcePage: music.sourcePage || null, query: music.query || null,
+        fallbackReason: music.fallbackReason || null },
       thumbnail: await makeThumbnail(out, dir, id, opts.thumbnailText || opts.hook || lines[0]),
-      credit: stock?.credit || null, license: stock?.license || null,
-      sourcePage: stock?.sourcePage || null, bytes };
+      credit: first?.credit || null, license: first?.license || null,
+      sourcePage: first?.sourcePage || null, bytes };
   };
 
   let candidates = [];
-  if (opts.stockUrl) {
-    candidates = [{ url: opts.stockUrl, source: opts.stockSource || 'provided',
-      isImage: !!opts.stockIsImage, credit: null, license: null, sourcePage: null }];
+  const provided = opts.stockUrls || (opts.stockUrl ? [opts.stockUrl] : null);
+  if (provided) {
+    candidates = provided.map((url, i) => ({ url,
+      source: opts.stockSource || 'provided',
+      isImage: Array.isArray(opts.stockIsImage) ? !!opts.stockIsImage[i] : !!opts.stockIsImage,
+      credit: null, license: null, sourcePage: null }));
   } else if (queries.length) {
     candidates = await findStockCandidates(queries, opts.stockKeys || {},
       `${opts.title || ''}|${queries[0]}`);
   }
-  const clipPath = path.join(dir, `${id}-src.bin`);
+  // Spread picks (0,2,4,1,3...) so cuts show visibly different backgrounds.
+  const order = candidates.map((_, i) => i)
+    .sort((a, b) => (a % 2) - (b % 2) || a - b);
+  const scenes = [];
   let lastError = candidates.length ? null : 'no_stock_candidate';
-  for (const stock of candidates.slice(0, 6)) {
+  for (const idx of order.slice(0, 8)) {
+    if (scenes.length >= maxScenes) break;
+    const stock = candidates[idx];
+    const dest = path.join(dir, `${id}-src${scenes.length}.bin`);
     try {
-      await download(stock.url, clipPath, stock.isImage);
-      const frames = Math.round(seconds * 30);
-      const vf = stock.isImage
-        ? `scale=${W * 2}:${H * 2}:force_original_aspect_ratio=increase,crop=${W * 2}:${H * 2},` +
-          `zoompan=z='min(zoom+0.0012,1.18)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=${W}x${H}:fps=30,` +
-          `eq=saturation=1.08:brightness=-0.04,format=yuv420p${textFilters()}`
-        : `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},fps=30,` +
-          `eq=saturation=1.08:brightness=-0.04,format=yuv420p${textFilters()}`;
-      await encode(stock.isImage ? ['-i', clipPath] : ['-stream_loop', '-1', '-i', clipPath], vf);
-      try { fs.unlinkSync(clipPath); } catch { /* ignore */ }
-      return finish(stock);
+      // Smaller caps per scene: 3 scenes must stay free-server friendly.
+      await download(stock.url, dest, stock.isImage, stock.isImage ? 12 : 35);
+      scenes.push({ stock, path: dest });
     } catch (err) {
       lastError = String(err.message || err).slice(0, 160);
-      try { fs.unlinkSync(clipPath); } catch { /* ignore */ }
+      try { fs.unlinkSync(dest); } catch { /* ignore */ }
+    }
+  }
+  const cleanup = () => scenes.forEach((s) => {
+    try { fs.unlinkSync(s.path); } catch { /* ignore */ } });
+  if (scenes.length) {
+    try {
+      const info = await encodeScenes(scenes);
+      const result = await finish(scenes, null, info);
+      cleanup();
+      return result;
+    } catch (err) {
+      lastError = String(err.message || err).slice(0, 200);
+      // Effect failure must never stop a post: retry each scene alone.
+      for (const scene of scenes) {
+        try {
+          const info = await encodeScenes([scene]);
+          const result = await finish([scene], null,
+            { ...info, fallbackReason: `multi_scene_failed:${lastError}` });
+          cleanup();
+          return result;
+        } catch (e2) { lastError = String(e2.message || e2).slice(0, 200); }
+      }
+      cleanup();
     }
   }
   // Honest last resort only: every free stock route really failed.
-  await encode(['-f', 'lavfi', '-i',
-    `gradients=s=${W}x${H}:c0=0x2a0a4a:c1=0xff2e88:c2=0xffb347:c3=0x12002b:speed=0.02:d=${seconds}`],
-    `scale=${W}:${H},fps=30,format=yuv420p${textFilters()}`);
-  return finish(null, lastError);
+  const gradient = [{ gradient: true, stock: null, path: null }];
+  const info = await encodeScenes(gradient);
+  return finish(gradient, lastError, info);
 }
 
 /** Public URL for a rendered file (Instagram needs a reachable video_url). */
@@ -453,5 +823,5 @@ function publicMediaUrl(fileName) {
   return `${config.publicBaseUrl}/media/${encodeURIComponent(fileName)}`;
 }
 
-module.exports = { renderVideo, freeMusic, makeThumbnail, findStockClip, findStockCandidates, stockQueries, wikimediaMedia, openverseImage, makeVoice,
+module.exports = { renderVideo, scenePlan, captionChunks, probeDuration, freeMusic, musicQueries, allowedMusicLicense, openverseMusicCandidates, wikimediaMusicSearch, wikimediaMusicCategory, makeThumbnail, findStockClip, findStockCandidates, stockQueries, wikimediaMedia, openverseImage, makeVoice,
   ffmpegAvailable, mediaDir, publicMediaUrl, _setFetch };

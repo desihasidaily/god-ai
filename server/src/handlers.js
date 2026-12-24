@@ -98,27 +98,32 @@ async function renderPack(email, schedule, pack, seconds, keys) {
   const video = await render.renderVideo({ seconds, width: schedule.renderWidth,
     height: schedule.renderHeight, title: pack.title, scriptLines: pack.scriptLines,
     stockQuery: pack.stockQuery, stockQueries: pack.stockQueries,
-    hook: pack.hook, thumbnailText: pack.thumbnailText,
+    hook: pack.hook, thumbnailText: pack.thumbnailText, topic: pack.topic,
     language: schedule.language || 'hi', elevenLabsKey: keys.elevenlabs,
     elevenVoiceId: keys.elevenVoiceId, stockKeys: keys });
   // Honest attribution for the real stock background (CC BY needs it).
   if (video.source !== 'code_animation' && pack.description &&
       !pack.description.includes('Background:')) {
-    const credit = [video.source, video.credit, video.license, video.sourcePage]
-      .filter(Boolean).join(' · ');
-    pack.description = `${pack.description}\nBackground: ${credit}`.slice(0, 4500);
+    // Credit EVERY scene background (multi-scene edit), deduped.
+    const scenes = video.background?.scenes?.length ? video.background.scenes
+      : [{ source: video.source, credit: video.credit,
+           license: video.license, sourcePage: video.sourcePage }];
+    const lines = [...new Set(scenes.map((sc) =>
+      [sc.source, sc.credit, sc.license, sc.sourcePage].filter(Boolean).join(' · ')))];
+    pack.description = `${pack.description}\nBackground: ${lines.join(' | ')}`.slice(0, 4500);
   }
-  if (video.music && video.music.source === 'openverse' && pack.description &&
-      !pack.description.includes('Music:')) {
-    const credit = [video.music.credit, video.music.license, video.music.sourcePage]
-      .filter(Boolean).join(' · ');
+  if (video.music && ['openverse', 'wikimedia'].includes(video.music.source) &&
+      pack.description && !pack.description.includes('Music:')) {
+    const credit = [video.music.title && `"${video.music.title}"`,
+      video.music.credit, video.music.license, video.music.sourcePage,
+      video.music.licenseUrl].filter(Boolean).join(' · ');
     pack.description = `${pack.description}\nMusic: ${credit}`.slice(0, 4500);
   }
   return video;
 }
 const videoMeta = (video) => ({ fileName: video.fileName,
   url: render.publicMediaUrl(video.fileName), source: video.source,
-  background: video.background || null,
+  background: video.background || null, editing: video.editing || null,
   credit: video.credit || null, license: video.license || null,
   voiceSource: video.voiceSource || null, music: video.music || null,
   thumbnail: video.thumbnail ? { fileName: video.thumbnail.fileName,
@@ -215,7 +220,7 @@ async function runJob(job) {
         elevenLabsKey: keys.elevenlabs, elevenVoiceId: keys.elevenVoiceId, stockKeys: keys });
       return { placeholder: false, pack, video: { fileName: video.fileName,
         url: render.publicMediaUrl(video.fileName), source: video.source,
-        background: video.background || null, voiceSource: video.voiceSource || null, credit: video.credit || null,
+        background: video.background || null, editing: video.editing || null, voiceSource: video.voiceSource || null, credit: video.credit || null,
         license: video.license || null, sourcePage: video.sourcePage || null,
         bytes: video.bytes } };
     }
