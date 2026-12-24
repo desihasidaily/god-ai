@@ -288,6 +288,50 @@ async function listProviderKeys(email) {
     .map((a) => ({ provider: a.provider.slice(4), status: a.status, updatedAt: a.updatedAt }));
 }
 
+/* ---- Problem reports (user -> owner/Muse) ----
+   Stored in existing jobs table as done rows payload.kind='problem_report'
+   (no new table/migration needed). Status lives in payload.reportStatus:
+   open -> working -> resolved. Never queued as a job. */
+const memoryReports = new Map();
+async function createProblemReport(input) {
+  const report = { id: randomUUID(), email: cleanEmail(input.email) || null,
+    category: input.category, message: input.message, page: input.page || null,
+    userAgent: input.userAgent || null, reportStatus: 'open',
+    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+  if (!config.supabase.configured) { memoryReports.set(report.id, report); return report; }
+  await supabase('jobs', { method: 'POST', body: JSON.stringify({
+    id: report.id, user_id: null, type: 'problem_solver', status: 'done',
+    payload: { kind: 'problem_report', ...report },
+    result: { stored: 'problem_report' }, attempts: 0, max_attempts: 1,
+    run_at: report.createdAt }) });
+  return report;
+}
+async function listProblemReports(limit = 100) {
+  const capped = Math.min(200, Math.max(1, Number(limit) || 100));
+  if (!config.supabase.configured) {
+    return [...memoryReports.values()].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,capped);
+  }
+  const rows = await supabase('jobs?select=id,payload,created_at&order=created_at.desc&limit=500');
+  const out = [];
+  for (const r of rows || []) {
+    const u = r.payload;
+    if (u && u.kind === 'problem_report') out.push({ ...u, id: r.id, createdAt: u.createdAt || r.created_at });
+    if (out.length >= capped) break;
+  }
+  return out;
+}
+async function updateProblemReport(id, reportStatus) {
+  const all = await listProblemReports(200);
+  const cur = all.find((r) => r.id === id);
+  if (!cur) return null;
+  const next = { ...cur, reportStatus, updatedAt: new Date().toISOString() };
+  if (!config.supabase.configured) { memoryReports.set(id, next); return next; }
+  await supabase(`jobs?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH',
+    body: JSON.stringify({ payload: { kind: 'problem_report', ...next } }) });
+  return next;
+}
+
 module.exports = { createJob, getJob, listJobs, updateJob, upsertUser, listUsers, getUser,
+  createProblemReport, listProblemReports, updateProblemReport,
   saveAccount, listAccounts, deleteAccount, saveSchedule, getSchedule, DEFAULT_SCHEDULE,
   KEY_PROVIDERS, saveProviderKey, getProviderKeyRecord, listProviderKeys };

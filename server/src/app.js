@@ -14,6 +14,7 @@ const path = require('node:path');
 const { JOB_TYPES } = require('./handlers');
 
 const hits = new Map(); // simple per-IP rate limit
+const reportHits = new Map(); // problem reports: max 5/hour/IP
 function rateLimited(ip) {
   const now = Date.now();
   const windowMs = 60 * 1000;
@@ -210,6 +211,32 @@ async function handler(req, res) {
       return send(res, 200, { ok: true, found: !!user, activated: !!(user && user.activated), user });
     }
 
+    // Report a problem: user writes, owner/Muse reads in admin panel.
+    if (req.method === 'POST' && path === '/api/report') {
+      const ip = req.socket.remoteAddress || 'unknown';
+      const now = Date.now();
+      const recent = (reportHits.get(ip) || []).filter((t) => now - t < 3600 * 1000);
+      if (recent.length >= 5) return send(res, 429, { error: 'report_rate_limited',
+        message: 'Bahut reports bhej diye. 1 ghante baad phir try karo.' });
+      const body = await readJson(req);
+      if (body.website) return send(res, 200, { ok: true }); // honeypot: silently drop bots
+      const email = String(body.email || '').trim().toLowerCase();
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return send(res, 400, { error: 'valid_email_required', message: 'Email sahi likho ya khali chhodo.' });
+      }
+      const categories = ['video', 'connect', 'login', 'upload', 'voice', 'payment', 'other'];
+      const category = categories.includes(body.category) ? body.category : 'other';
+      const message = String(body.message || '').trim().slice(0, 2000);
+      if (message.length < 10) return send(res, 400, { error: 'message_too_short',
+        message: 'Problem thoda detail me likho (kam se kam 10 akshar).' });
+      recent.push(now); reportHits.set(ip, recent);
+      const report = await store.createProblemReport({ email, category, message,
+        page: String(body.page || '').slice(0, 200),
+        userAgent: String(req.headers['user-agent'] || '').slice(0, 200) });
+      return send(res, 201, { ok: true, reportId: report.id,
+        message: 'Report mil gaya ✅ Owner check karega.' });
+    }
+
     // Owner admin: requires ADMIN_KEY env on the server. No key in code/browser.
     if (path.startsWith('/api/admin/')) {
       if (!config.adminKey) {
@@ -220,11 +247,27 @@ async function handler(req, res) {
         return send(res, 401, { error: 'admin_unauthorized', message: 'Galat admin key.' });
       }
       if (req.method === 'GET' && path === '/api/admin/overview') {
-        const [users, jobs] = await Promise.all([store.listUsers(200), store.listJobs({ limit: 100 })]);
-        const realJobs = jobs.filter((j) => !(j.payload && j.payload.kind === 'god_user'));
+        const [users, jobs, reports] = await Promise.all([store.listUsers(200),
+          store.listJobs({ limit: 100 }), store.listProblemReports(100)]);
+        const realJobs = jobs.filter((j) => !(j.payload && ['god_user','problem_report'].includes(j.payload.kind)));
         return send(res, 200, { ok: true,
-          counts: { users: users.length, activated: users.filter((u) => u.activated).length, jobs: realJobs.length },
-          users, jobs: realJobs });
+          counts: { users: users.length, activated: users.filter((u) => u.activated).length,
+            jobs: realJobs.length, reports: reports.length,
+            openReports: reports.filter((r) => r.reportStatus === 'open').length },
+          users, jobs: realJobs, reports });
+      }
+      if (req.method === 'GET' && path === '/api/admin/reports') {
+        return send(res, 200, { ok: true, reports: await store.listProblemReports(url.searchParams.get('limit') || 100) });
+      }
+      const reportMatch = path.match(/^\/api\/admin\/reports\/([\w-]+)$/);
+      if (req.method === 'POST' && reportMatch) {
+        const body = await readJson(req);
+        if (!['open', 'working', 'resolved'].includes(body.status)) {
+          return send(res, 400, { error: 'invalid_status', allowed: ['open', 'working', 'resolved'] });
+        }
+        const report = await store.updateProblemReport(reportMatch[1], body.status);
+        if (!report) return send(res, 404, { error: 'report_not_found' });
+        return send(res, 200, { ok: true, report });
       }
       if (req.method === 'POST' && path === '/api/admin/activate') {
         const body = await readJson(req);
@@ -300,7 +343,7 @@ async function handler(req, res) {
         status: url.searchParams.get('status') || undefined,
         limit: url.searchParams.get('limit') || 50,
       });
-      return send(res, 200, { jobs });
+      return send(res, 200, { jobs: jobs.filter((j) => !(j.payload && ['god_user','problem_report'].includes(j.payload.kind))) });
     }
 
     const jobMatch = path.match(/^\/api\/jobs\/([\w-]+)(\/cancel|\/retry)?$/);
@@ -327,7 +370,7 @@ async function handler(req, res) {
       routes: ['GET /health', 'GET /api/status', 'POST /api/jobs', 'GET /api/jobs',
         'GET /api/jobs/:id', 'POST /api/jobs/:id/cancel', 'POST /api/jobs/:id/retry',
         'GET /api/oauth/:provider/start', 'GET /api/oauth/:provider/callback',
-        'POST /api/activate', 'GET /api/activate/status', 'POST /api/connect-key', 'GET /api/connect-key/status', 'GET /api/admin/overview (x-admin-key)',
+        'POST /api/activate', 'GET /api/activate/status', 'POST /api/report', 'GET /api/admin/reports (x-admin-key)', 'POST /api/connect-key', 'GET /api/connect-key/status', 'GET /api/admin/overview (x-admin-key)',
         'GET /api/accounts?email=', 'GET|POST /api/schedule', 'POST /api/cron/tick (x-cron-secret)',
         'GET /media/:file.mp4', 'GET /privacy', 'GET /terms', 'GET /data-deletion', 'GET /api/cron/wake'],
     });
