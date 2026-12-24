@@ -888,6 +888,17 @@ document.addEventListener('DOMContentLoaded',function(){if(document.getElementBy
 </section>
 <p class="small" id="godFooter" style="margin-top:24px">GOD AI is free with ads. Connecting uses official platform login; uploads need connected account permission. Only original and free-licensed content is used. No views, followers or income are guaranteed.</p>
 
+
+<!-- GOD AI disconnect accounts: very end -->
+<section id="disconnectAccounts" aria-label="Disconnect accounts" style="border:1px solid rgba(248,113,113,.65);border-radius:22px;padding:22px;margin:28px 0 18px;background:linear-gradient(160deg,rgba(69,10,10,.55),rgba(20,12,40,.92))">
+<h2 style="margin-top:0">Disconnect accounts</h2>
+<p class="muted">Yahan se connected account ya saved API key GOD AI server se disconnect kar sakte ho. Disconnect ke baad GOD AI us account par post/reply nahi karega. Dobara use karna ho toh upar se phir Connect karna hoga.</p>
+<p class="small" id="disconnectEmailText">Login email check ho raha hai…</p>
+<p><button class="pill" type="button" onclick="loadDisconnectAccounts()">Refresh connected accounts</button></p>
+<div id="disconnectList" class="list" aria-live="polite"><p class="muted">Connected accounts yahan dikhenge.</p></div>
+<p class="small">Note: Ye GOD AI se saved connection hatata hai. Google/Meta account ke andar di gayi permission bhi hatani ho toh official Google/Meta settings se access remove karo.</p>
+</section>
+
 <button id="helpChatBtn" class="gold" onclick="toggleHelpChat()">💬 Help / Madad</button>
 <div id="helpChat" role="dialog" aria-label="GOD AI help chatbot">
 <div class="hcHead"><b>🤖 GOD AI Help</b><button class="pill" onclick="toggleHelpChat()">✕</button></div>
@@ -2182,4 +2193,81 @@ overlay.addEventListener('click',function(e){if(e.target===overlay)closeSuccess(
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!overlay.hidden)closeSuccess()});
 })();
 </script>
+
+<!-- GOD AI disconnect accounts logic -->
+<script>
+(function(){
+var listEl=document.getElementById('disconnectList');
+var emailEl=document.getElementById('disconnectEmailText');
+if(!listEl)return;
+var providerNames={youtube:'YouTube',instagram:'Instagram',facebook:'Facebook',gmail:'Gmail',meta:'Facebook / Instagram',elevenlabs:'ElevenLabs',gemini:'Gemini',claude:'Claude',openai:'OpenAI',grok:'Grok',huggingface:'Hugging Face',googletts:'Google TTS',pexels:'Pexels',pixabay:'Pixabay'};
+function esc(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+function email(){try{return (typeof godUserEmail==='function'?godUserEmail():'').trim().toLowerCase()}catch(e){return ''}}
+function validEmail(e){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)}
+function localClear(provider){
+  try{
+    var social={youtube:['conn_yt','st-yt'],instagram:['conn_ig','st-ig'],facebook:['conn_fb','st-fb'],gmail:['conn_gmail','st-gmail'],meta:['conn_ig','st-ig']};
+    if(social[provider]){localStorage.removeItem('godai_'+social[provider][0]);var st=document.getElementById(social[provider][1]);if(st)st.textContent='Not connected';}
+    if(provider==='meta'){localStorage.removeItem('godai_conn_fb');var fb=document.getElementById('st-fb');if(fb)fb.textContent='Not connected';}
+    if(['gemini','claude','openai','grok','huggingface','pexels','pixabay'].indexOf(provider)>=0){localStorage.removeItem('godai_ai_'+provider);var ai=document.getElementById('st-'+provider);if(ai)ai.textContent='Not connected';}
+    if(provider==='elevenlabs'){localStorage.removeItem('godai_voice_eleven');localStorage.removeItem('godai_elevenVoiceId');var ev=document.getElementById('st-eleven');if(ev)ev.textContent='ElevenLabs: not connected';}
+    if(provider==='googletts'){localStorage.removeItem('godai_voice_googleTts');var gt=document.getElementById('st-googleTts');if(gt)gt.textContent='Google TTS: not connected';}
+    if(typeof renderGodActivation==='function')renderGodActivation();
+  }catch(e){}
+}
+function row(item,index){
+  var provider=String(item.provider||'').toLowerCase();
+  var name=providerNames[provider]||provider||'Account';
+  var detail=item.displayName||item.accountId||(item.kind==='key'?'Saved API key':'Connected account');
+  return '<div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.14)">'+
+    '<span><b>'+esc(name)+'</b><br><span class="small">'+esc(detail)+'</span></span>'+
+    '<button class="pill" type="button" data-disconnect-index="'+index+'" style="border-color:#f87171;color:#fecaca">Disconnect '+esc(name)+'</button></div>';
+}
+var current=[];
+window.loadDisconnectAccounts=function(){
+  var e=email();
+  if(emailEl)emailEl.textContent=e?('Login email: '+e):'Pehle upar Login me apna email likho, fir yahan connected accounts dikhenge.';
+  if(!validEmail(e)){listEl.innerHTML='<p class="muted">Login email nahi mila. Upar Login dabao, email likho, fir Refresh dabao.</p>';return Promise.resolve(false)}
+  listEl.innerHTML='<p class="muted">Processing… connected accounts check ho rahe hai.</p>';
+  var base=(typeof GOD_SERVER_URL!=='undefined'?GOD_SERVER_URL:'https://god-ai-server.onrender.com');
+  return Promise.all([
+    fetch(base+'/api/accounts?email='+encodeURIComponent(e)).then(function(r){if(!r.ok)throw new Error('accounts '+r.status);return r.json()}),
+    fetch(base+'/api/connect-key/status?email='+encodeURIComponent(e)).then(function(r){if(!r.ok)throw new Error('keys '+r.status);return r.json()}).catch(function(){return {keys:[]}})
+  ]).then(function(results){
+    var accounts=(results[0].accounts||[]).map(function(a){return {provider:a.provider,accountId:a.accountId||'',displayName:a.displayName||'',kind:'account'}});
+    var keys=((results[1]&&results[1].keys)||[]).map(function(k){return {provider:k.provider,accountId:'',displayName:'Saved API key',kind:'key',serverProvider:'key:'+k.provider}});
+    current=accounts.concat(keys);
+    if(!current.length){listEl.innerHTML='<p class="muted">Is email par koi connected account ya saved API key nahi mila.</p>';return true}
+    listEl.innerHTML=current.map(row).join('');
+    listEl.querySelectorAll('[data-disconnect-index]').forEach(function(btn){btn.addEventListener('click',function(){disconnectOne(Number(btn.getAttribute('data-disconnect-index')),btn)})});
+    return true;
+  }).catch(function(){
+    listEl.innerHTML='<p class="muted">Server se connected accounts nahi mile. Server jag raha ho sakta hai — 1 minute baad Refresh dabao.</p>';
+    return false;
+  });
+};
+function disconnectOne(index,btn){
+  var item=current[index],e=email();if(!item||!validEmail(e))return;
+  var name=providerNames[String(item.provider).toLowerCase()]||item.provider;
+  if(!window.confirm(name+' disconnect karna hai? Iske baad GOD AI is account/key ko use nahi karega.'))return;
+  btn.disabled=true;btn.textContent='Processing…';
+  var base=(typeof GOD_SERVER_URL!=='undefined'?GOD_SERVER_URL:'https://god-ai-server.onrender.com');
+  fetch(base+'/api/accounts/disconnect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:e,provider:item.serverProvider||item.provider,accountId:item.accountId||''})})
+  .then(function(r){return r.json().catch(function(){return {}}).then(function(d){if(!r.ok||d.ok!==true)throw new Error('disconnect failed');return d})})
+  .then(function(){
+    localClear(String(item.provider).toLowerCase());
+    if(typeof toast==='function')toast(name+' disconnected ✅');
+    return window.loadDisconnectAccounts();
+  }).catch(function(){
+    btn.disabled=false;btn.textContent='Disconnect '+name;
+    if(typeof toast==='function')toast('Disconnect nahi hua — server check karke dobara try karo');
+  });
+}
+window.disconnectGodAccount=disconnectOne;
+setTimeout(function(){window.loadDisconnectAccounts()},800);
+var loginEmail=document.getElementById('uEmail');
+if(loginEmail)loginEmail.addEventListener('change',function(){setTimeout(window.loadDisconnectAccounts,250)});
+})();
+</script>
+
 </body></html>
