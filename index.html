@@ -220,8 +220,8 @@ html{scroll-behavior:auto}
 @keyframes godPulse{0%{box-shadow:0 0 0 0 rgba(55,224,139,.55)}70%{box-shadow:0 0 0 16px rgba(55,224,139,0)}100%{box-shadow:0 0 0 0 rgba(55,224,139,0)}}
 .checkGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:14px 0;text-align:left}
 .checkItem{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.28);border:1px solid #3a3a3a;border-radius:14px;padding:11px 13px}
-.checkItem.ok{border-color:#1f6b45}
-.checkItem.miss{border-color:#7a2e2e}
+.checkItem.ok{background:rgba(5,46,27,.55);border-color:#22c55e;color:#bbf7d0}
+.checkItem.miss{background:rgba(60,10,10,.35);border-color:#7a2e2e}
 .checkItem .ck{font-size:19px}
 .checkItem button{margin-left:auto;padding:7px 12px;font-size:13px}
 .bigActivate{font-size:23px;font-weight:900;letter-spacing:1px;padding:18px 40px;border-radius:999px;margin:10px 6px}
@@ -1825,12 +1825,12 @@ function godConnections(){return{youtube:!!store.get('conn_yt',false),instagram:
 function godChecks(){var c=godConnections();var anySocial=c.youtube||c.instagram||c.facebook;return[
 {label:'Email likha hai',ok:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(godEmail()),fix:'Email likho',go:"document.getElementById('godEmail').focus()"},
 {label:'Kam se kam EK account connect (YouTube / Instagram / Facebook)',ok:anySocial,fix:'Connect',go:"document.getElementById('connect').scrollIntoView({behavior:'smooth'})"},
-{label:'YouTube connected'+(c.youtube?'':' (optional)'),ok:c.youtube,optional:true,fix:'Connect',go:"document.getElementById('connect').scrollIntoView({behavior:'smooth'})"},
-{label:'Instagram connected'+(c.instagram?'':' (optional)'),ok:c.instagram,optional:true,fix:'Connect',go:"document.getElementById('connect').scrollIntoView({behavior:'smooth'})"},
-{label:'Facebook Profile + Pages connected'+(c.facebook?'':' (optional)'),ok:c.facebook,optional:true,fix:'Connect',go:"document.getElementById('connect').scrollIntoView({behavior:'smooth'})"},
-{label:'Gmail connected — support mail (recommended, optional)',ok:c.gmail,optional:true,fix:'Connect',go:"document.getElementById('connect').scrollIntoView({behavior:'smooth'})"},
-{label:'AI brain connected — Gemini / Claude / OpenAI / Grok (recommended, optional)',ok:c.ai,optional:true,fix:'Connect AI',go:"document.getElementById('connect-ai').scrollIntoView({behavior:'smooth'})"},
-{label:'ElevenLabs natural voice (optional)',ok:c.elevenlabs,optional:true,fix:'Voiceover',go:"show('voice');document.getElementById('step2').scrollIntoView({behavior:'smooth'})"},
+{label:c.youtube?'YouTube connected':'YouTube (optional — not connected)',ok:c.youtube,optional:true,fix:'Connect',go:"document.getElementById('connect').scrollIntoView({behavior:'smooth'})"},
+{label:c.instagram?'Instagram connected':'Instagram (optional — not connected)',ok:c.instagram,optional:true,fix:'Connect',go:"document.getElementById('connect').scrollIntoView({behavior:'smooth'})"},
+{label:c.facebook?'Facebook Profile + Pages connected':'Facebook Profile + Pages (optional — not connected)',ok:c.facebook,optional:true,fix:'Connect',go:"document.getElementById('connect').scrollIntoView({behavior:'smooth'})"},
+{label:c.gmail?'Gmail connected — support mail':'Gmail support mail (recommended, optional — not connected)',ok:c.gmail,optional:true,fix:'Connect',go:"document.getElementById('connect').scrollIntoView({behavior:'smooth'})"},
+{label:c.ai?'AI brain connected — Gemini / Claude / OpenAI / Grok':'AI brain — Gemini / Claude / OpenAI / Grok (recommended, optional — not connected)',ok:c.ai,optional:true,fix:'Connect AI',go:"document.getElementById('connect-ai').scrollIntoView({behavior:'smooth'})"},
+{label:c.elevenlabs?'ElevenLabs natural voice connected':'ElevenLabs natural voice (optional — not connected)',ok:c.elevenlabs,optional:true,fix:'Voiceover',go:"show('voice');document.getElementById('step2').scrollIntoView({behavior:'smooth'})"},
 {label:'Auto Free Clips — Wikimedia/Openverse, no key needed',ok:c.stock,optional:false,fix:'Open',go:"document.getElementById('connect-stock').scrollIntoView({behavior:'smooth'})"}
 ]}
 function renderGodActivation(){
@@ -1990,18 +1990,19 @@ godLiveReal();setInterval(godLiveReal,15000);
 #godProcessing.on{opacity:1;transform:translate(-50%,0)}
 .godSpinner{width:24px;height:24px;border-radius:50%;border:4px solid rgba(255,255,255,.25);border-top-color:#f5c542;animation:godSpin .7s linear infinite;flex:0 0 auto}
 @keyframes godSpin{to{transform:rotate(360deg)}}
-.godConnected{background:#052e1b!important;color:#4ade80!important;border:2px solid #22c55e!important;border-radius:999px;padding:6px 12px!important;font-weight:900!important;display:inline-block}
-#godFingerGuide{position:fixed;z-index:99997;left:18px;top:45%;display:flex;align-items:center;gap:8px;pointer-events:none;transition:left .8s ease,top .8s ease;filter:drop-shadow(0 8px 16px rgba(0,0,0,.5))}
-#godFinger{font-size:54px;line-height:1;animation:godPoint 1s ease-in-out infinite alternate}
-@keyframes godPoint{from{transform:translateX(0) rotate(-4deg)}to{transform:translateX(18px) rotate(4deg)}}
-#godGuideText{background:#f5c542;color:#201400;font-weight:900;border-radius:16px;padding:10px 14px;max-width:230px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-#godGuideClose{pointer-events:auto;border:0;background:#201400;color:#fff;border-radius:50%;width:30px;height:30px;font-weight:900;cursor:pointer;flex:0 0 auto}
-.godGuideTarget{outline:4px solid #f5c542!important;outline-offset:4px!important;box-shadow:0 0 0 8px rgba(245,197,66,.25),0 0 35px rgba(245,197,66,.8)!important}
-@media(max-width:640px){#godFinger{font-size:42px}#godGuideText{max-width:180px;font-size:14px}#godProcessing{bottom:76px;width:max-content;max-width:92vw}}
+.status.godConnected,[id^="st-"].godConnected{background:#052e1b!important;color:#4ade80!important;border:2px solid #22c55e!important;border-radius:999px;padding:6px 12px!important;font-weight:900!important;display:inline-block}
+.checkItem.godConnected{background:rgba(5,46,27,.55)!important;color:#bbf7d0;border:2px solid #22c55e!important;border-radius:14px}
+#godFingerGuide{position:fixed;z-index:99997;left:8px;top:8px;display:flex;align-items:center;gap:6px;max-width:min(260px,calc(100vw - 16px));pointer-events:none;transition:left .45s ease,top .45s ease;filter:drop-shadow(0 6px 12px rgba(0,0,0,.5))}
+#godFinger{font-size:34px;line-height:1;flex:0 0 auto;animation:godPoint 1s ease-in-out infinite alternate}
+@keyframes godPoint{from{transform:translateY(0)}to{transform:translateY(6px)}}
+#godGuideText{background:#f5c542;color:#201400;font-weight:900;font-size:13px;line-height:1.25;border-radius:12px;padding:7px 10px;max-width:170px;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+#godGuideClose{pointer-events:auto;border:0;background:#201400;color:#fff;border-radius:50%;width:24px;height:24px;font-size:14px;font-weight:900;cursor:pointer;flex:0 0 auto;align-self:flex-start}
+.godGuideTarget{outline:3px solid #f5c542!important;outline-offset:3px!important;box-shadow:0 0 0 6px rgba(245,197,66,.22),0 0 26px rgba(245,197,66,.7)!important}
+@media(max-width:640px){#godFinger{font-size:30px}#godGuideText{max-width:150px;font-size:12.5px}#godProcessing{bottom:76px;width:max-content;max-width:92vw}}
 @media(prefers-reduced-motion:reduce){#godFinger,.godSpinner{animation-duration:2s}}
 </style>
 <div id="godProcessing" role="status" aria-live="polite"><span class="godSpinner"></span><span id="godProcessingText">Processing… please wait</span></div>
-<div id="godFingerGuide" aria-live="polite"><div id="godGuideText">Start here</div><div id="godFinger">👈🏻</div><button id="godGuideClose" type="button" aria-label="Close guide" title="Close guide">×</button></div>
+<div id="godFingerGuide" aria-live="polite"><div id="godGuideText">Start here</div><div id="godFinger">👇🏻</div><button id="godGuideClose" type="button" aria-label="Close guide" title="Close guide">×</button></div>
 <script>
 (function(){
 var processing=document.getElementById('godProcessing'),pText=document.getElementById('godProcessingText'),timer=null,pending=0;
@@ -2021,32 +2022,60 @@ if(window.fetch&&!window.__godFetchWrapped){window.__godFetchWrapped=true;var ol
  window.fetch=function(){pending++;showProcessing('Processing… server is working');
   return oldFetch.apply(this,arguments).then(function(r){pending=Math.max(0,pending-1);hideProcessingSoon(500);setTimeout(markConnected,300);setTimeout(updateGuide,300);return r},
   function(err){pending=Math.max(0,pending-1);hideProcessingSoon(500);throw err})}}
-/* Big green ✅ whenever something is connected */
+/* Green ✅ ONLY when truly connected. Checklist rows are judged by their
+   ok/miss class (never by the word "connected" in the label), and their
+   inner HTML/button is never rewritten. Status pills need an explicit
+   positive "Connected"/"Ready" and no "not connected". */
 function markConnected(){
- document.querySelectorAll('.status,[id^="st-"],.checkItem,.godStatus').forEach(function(el){
-  var t=el.textContent||'';
-  if(/connected|auto free clips.*ready|active/i.test(t)&&!/not connected|not active/i.test(t)){
+ document.querySelectorAll('.checkItem').forEach(function(el){
+  var ok=el.classList.contains('ok')&&!el.classList.contains('miss');
+  el.classList.toggle('godConnected',ok);
+  var ck=el.querySelector('.ck');
+  if(ck){var want=ok?'✅':'❌';if(ck.textContent!==want)ck.textContent=want}
+ });
+ document.querySelectorAll('.status,[id^="st-"]').forEach(function(el){
+  if(el.closest('.checkItem'))return;
+  var t=(el.textContent||'').trim();
+  var negative=/not connected|not active|disconnected/i.test(t);
+  var positive=!negative&&(/^(✅\s*)?(connected|ready)\b/i.test(t)||/:\s*connected\b/i.test(t)||/connected\s*[✓✅]/i.test(t)||/^auto free clips.*\bready\b/i.test(t));
+  if(positive){
    if(t.indexOf('✅')<0)el.textContent='✅ '+t.replace(/[✓✔]/g,'').trim();
    el.classList.add('godConnected');
-  }});
+  }else if(el.classList.contains('godConnected')){
+   el.classList.remove('godConnected');
+   if(t.indexOf('✅')===0)el.textContent=t.replace(/^✅\s*/,'');
+  }
+ });
 }
 new MutationObserver(function(){markConnected()}).observe(document.body,{subtree:true,childList:true,characterData:true});
 /* Animated finger instructor: moves to the next unfinished step */
-var guide=document.getElementById('godFingerGuide'),gText=document.getElementById('godGuideText'),target=null;
+var guide=document.getElementById('godFingerGuide'),gText=document.getElementById('godGuideText'),finger=document.getElementById('godFinger'),target=null;
 function saved(k,d){try{var v=JSON.parse(localStorage.getItem('godai_'+k));return v==null?d:v}catch(e){return d}}
 function nextStep(){
  var email=(document.getElementById('godEmail')||{}).value||saved('godEmail','');
  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return{el:document.getElementById('godEmail'),text:'1. Pehle yahan apna email likho'};
  if(!(saved('conn_yt',false)||saved('conn_ig',false)||saved('conn_fb',false)))
-  return{el:document.querySelector('#connect .connect button, #connect button'),text:'2. Ab ek account connect karo — YouTube / Instagram / Facebook'};
+  return{el:document.querySelector('#connect .connect button, #connect button'),text:'2. Ab ek account connect karo'};
  if(!saved('godActivated',false))return{el:document.getElementById('activateGodBtn'),text:'3. Ab ACTIVATE GOD dabao ⚡'};
  return{el:document.getElementById('activateGodBtn'),text:'✅ Sab ready hai! GOD AI kaam karega'};
 }
 function placeGuide(){
  if(!target||guide.style.display==='none')return;
- var r=target.getBoundingClientRect();
- var x=Math.max(8,Math.min(window.innerWidth-330,r.left-300));
- var y=Math.max(70,Math.min(window.innerHeight-120,r.top+r.height/2-35));
+ var r=target.getBoundingClientRect(),vw=window.innerWidth,vh=window.innerHeight,gap=10;
+ /* Target off-screen: hide the guide instead of floating it over other buttons/inputs */
+ if(r.bottom<0||r.top>vh||r.right<0||r.left>vw){guide.style.visibility='hidden';return}
+ var gw=guide.offsetWidth||240,gh=guide.offsetHeight||56,x,y,icon='👇🏻';
+ var above=r.top-gap-gh,below=r.bottom+gap;
+ if(above>=8){y=above;x=r.left;icon='👇🏻'} /* above the input/button, finger points down at it */
+ else if(below+gh<=vh-8){y=below;x=r.left;icon='👆🏻'} /* below it, finger points up */
+ else if(r.left-gap-gw>=8){x=r.left-gap-gw;y=r.top+r.height/2-gh/2;icon='👉🏻'} /* beside it (left) */
+ else if(r.right+gap+gw<=vw-8){x=r.right+gap;y=r.top+r.height/2-gh/2;icon='👈🏻'} /* beside it (right) */
+ else{guide.style.visibility='hidden';return} /* no room without covering the target */
+ x=Math.max(8,Math.min(vw-gw-8,x));y=Math.max(8,Math.min(vh-gh-8,y));
+ /* Final guard: the guide must never overlap the input/button it points at */
+ if(x<r.right&&x+gw>r.left&&y<r.bottom&&y+gh>r.top){guide.style.visibility='hidden';return}
+ guide.style.visibility='visible';
+ if(finger&&finger.textContent!==icon)finger.textContent=icon;
  guide.style.left=x+'px';guide.style.top=y+'px';
 }
 function updateGuide(){
