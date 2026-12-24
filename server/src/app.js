@@ -48,6 +48,39 @@ function readJson(req) {
   });
 }
 
+/* Report reply system: immediate confirmation + honest 30-minute target.
+   30 minutes is a target, not a guarantee — status reply says so, and an
+   unresolved report past target automatically shows a delay reply. */
+function reportAutoReply(category) {
+  if (category === 'connect') {
+    return 'Report mil gaya ✅ GOD AI abhi beta version me hai, isliye kuch din account connect me problem ho sakti hai — tension mat lo, hum check karke fix kar rahe hain. Hamara target hai 30 minute ke andar solve karna; agar zyada time lage toh isi confirmation link par update milega. / We received your report. GOD AI is in beta, so connect problems may happen for some days. Our target is to solve within 30 minutes; check this link for updates.';
+  }
+  return 'Report mil gaya ✅ Humne kaam shuru kar diya hai. Hamara target hai 30 minute ke andar solve karna; agar zyada time lage toh isi confirmation link par update milega — solve ho gaya ya time lagega, dono yahin dikhega. / We received your report and started working. Our target is to solve within 30 minutes; check this link for updates.';
+}
+function publicReport(report) {
+  const now = Date.now();
+  const targetAt = report.targetAt || new Date(new Date(report.createdAt).getTime() + 30*60*1000).toISOString();
+  const overdue = report.reportStatus !== 'resolved' && now > new Date(targetAt).getTime();
+  let reply = report.reply || reportAutoReply(report.category);
+  if (report.reportStatus === 'resolved' && !report.reply) reply = '✅ Solve ho gaya! Ab phir try karo. Problem phir aaye toh naya report bhejo. / Solved — please try again.';
+  else if (report.reportStatus === 'working' && !report.reply) reply = '🛠️ Hum is par kaam kar rahe hain. Target 30 minute hai; time lagega toh yahin update milega.';
+  else if (overdue) reply = '⏳ Sorry, 30 minute se zyada time lag raha hai. Problem abhi solve nahi hua hai, hum abhi bhi kaam kar rahe hain — isi link par next update milega. / Sorry, this is taking longer than 30 minutes. We are still working on it.';
+  const confirmationUrl = `${config.siteUrl}/?report=${report.id}#reportProblem`;
+  const connectUrl = `${config.siteUrl}/#connect`;
+  const activateUrl = `${config.siteUrl}/#activate-god`;
+  const youtubeConnectUrl = report.email
+    ? `${(config.publicBaseUrl.includes('localhost') && config.siteUrl.includes('github.io')) ? 'https://god-ai-server.onrender.com' : config.publicBaseUrl}/api/oauth/youtube/start?email=${encodeURIComponent(report.email)}` : connectUrl;
+  if (report.category === 'connect' && report.reportStatus !== 'resolved') {
+    reply += `\n\n🔗 YouTube connect link: ${youtubeConnectUrl}\nOfficial page par login + Allow karo, fir wapas aakar ACTIVATE GOD dabao jaise pehle kiya tha: ${activateUrl}\n📩 Confirmation / status link: ${confirmationUrl}`;
+  }
+  return { reportId: report.id, category: report.category, status: report.reportStatus,
+    connectUrl, activateUrl, youtubeConnectUrl,
+    statusLabel: report.reportStatus === 'resolved' ? '✅ Solved' : (overdue ? '⏳ Time lag raha hai — working' : (report.reportStatus === 'working' ? '🛠️ Working' : '📩 Received — working')),
+    reply, createdAt: report.createdAt, updatedAt: report.updatedAt,
+    targetMinutes: 30, targetAt, overdue,
+    confirmationUrl };
+}
+
 async function handler(req, res) {
   const url = new URL(req.url, config.publicBaseUrl);
   const path = url.pathname.replace(/\/$/, '') || '/';
@@ -231,10 +264,18 @@ async function handler(req, res) {
         message: 'Problem thoda detail me likho (kam se kam 10 akshar).' });
       recent.push(now); reportHits.set(ip, recent);
       const report = await store.createProblemReport({ email, category, message,
+        reply: reportAutoReply(category),
         page: String(body.page || '').slice(0, 200),
         userAgent: String(req.headers['user-agent'] || '').slice(0, 200) });
-      return send(res, 201, { ok: true, reportId: report.id,
-        message: 'Report mil gaya ✅ Owner check karega.' });
+      const pub = publicReport(report);
+      return send(res, 201, { ok: true, ...pub, message: pub.reply });
+    }
+
+    const reportStatusMatch = path.match(/^\/api\/report\/([\w-]+)$/);
+    if (req.method === 'GET' && reportStatusMatch) {
+      const report = await store.getProblemReport(reportStatusMatch[1]);
+      if (!report) return send(res, 404, { error: 'report_not_found', message: 'Ye report nahi mila. Confirmation link sahi se kholo.' });
+      return send(res, 200, { ok: true, ...publicReport(report) });
     }
 
     // Owner admin: requires ADMIN_KEY env on the server. No key in code/browser.
@@ -265,7 +306,11 @@ async function handler(req, res) {
         if (!['open', 'working', 'resolved'].includes(body.status)) {
           return send(res, 400, { error: 'invalid_status', allowed: ['open', 'working', 'resolved'] });
         }
-        const report = await store.updateProblemReport(reportMatch[1], body.status);
+        const preset = body.status === 'resolved'
+          ? '✅ Solve ho gaya! Ab phir try karo. Problem phir aaye toh naya report bhejo. / Solved — please try again.'
+          : (body.status === 'working' ? '🛠️ Hum is par kaam kar rahe hain. Thoda time lagega — isi confirmation link par update milega.' : null);
+        const report = await store.updateProblemReport(reportMatch[1], body.status,
+          String(body.reply || '').trim().slice(0, 1000) || preset);
         if (!report) return send(res, 404, { error: 'report_not_found' });
         return send(res, 200, { ok: true, report });
       }
@@ -370,7 +415,7 @@ async function handler(req, res) {
       routes: ['GET /health', 'GET /api/status', 'POST /api/jobs', 'GET /api/jobs',
         'GET /api/jobs/:id', 'POST /api/jobs/:id/cancel', 'POST /api/jobs/:id/retry',
         'GET /api/oauth/:provider/start', 'GET /api/oauth/:provider/callback',
-        'POST /api/activate', 'GET /api/activate/status', 'POST /api/report', 'GET /api/admin/reports (x-admin-key)', 'POST /api/connect-key', 'GET /api/connect-key/status', 'GET /api/admin/overview (x-admin-key)',
+        'POST /api/activate', 'GET /api/activate/status', 'POST /api/report', 'GET /api/report/:id', 'GET /api/admin/reports (x-admin-key)', 'POST /api/connect-key', 'GET /api/connect-key/status', 'GET /api/admin/overview (x-admin-key)',
         'GET /api/accounts?email=', 'GET|POST /api/schedule', 'POST /api/cron/tick (x-cron-secret)',
         'GET /media/:file.mp4', 'GET /privacy', 'GET /terms', 'GET /data-deletion', 'GET /api/cron/wake'],
     });
