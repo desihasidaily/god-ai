@@ -535,10 +535,10 @@ html{scroll-behavior:auto}
 <div class="liveScreen">
 <div class="liveBar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="addr" id="liveAddr">god-ai://live-screen</span><span class="liveBadge paused" id="liveBadge">READY</span></div>
 <div class="liveBody">
-<div class="liveNow" id="liveNow">GOD AI is working. <span>ready</span>. Watch every step here, always live.</div>
+<div class="liveNow" id="liveNow">Your real work status <span>will show here</span>.</div>
 <div class="progress"><i id="liveProgress"></i></div>
 <div class="small" id="liveMeta">Nothing is running yet. Your accounts stay safe — GOD AI never asks for your PIN or password here.</div>
-<div class="liveSteps" id="liveSteps"></div>
+<div class="liveSteps" id="liveSteps"></div><div id="godLiveReal" class="small" style="margin-top:12px;text-align:left">Login email se aapka real kaam yahan dikhega.</div>
 <div class="controlOverlay" id="controlOverlay" hidden><b>✋ You have control.</b><br>GOD AI is paused. Open the official page below and enter your PIN / password / OTP <b>yourself, only on that official page</b>. Never type it in GOD AI or send it in chat. When finished, tap <b>Continue</b>.
 <p><button class="pill" onclick="openOfficial('yt')">Official Google / YouTube</button> <button class="pill" onclick="openOfficial('ig')">Official Instagram</button> <button class="pill" onclick="openOfficial('fb')">Official Facebook</button></p></div>
 </div></div>
@@ -953,6 +953,7 @@ if(u&&source!=='uEmail'&&u.value!==e)u.value=e;
 store.set('godEmail',e);
 var user=store.get('user',{})||{};if(user.name||user.email||e){user.email=e;store.set('user',user)}
 if(typeof renderGodActivation==='function')renderGodActivation();
+if(typeof scheduleGodServerCheck==='function')scheduleGodServerCheck(e);
 return e}
 window.syncGodEmail=syncGodEmail;
 function sendKeyToServer(provider,apiKey,extra){
@@ -1536,7 +1537,7 @@ $('promptOut').innerHTML='<b>Your saved special request:</b> '+escHtml(sp)}
 renderAutopilot()})();
 
 function login(){const n=$('uName').value.trim(),e=syncGodEmail($('uEmail').value,'uEmail');if(!n||!e){toast('Please write name and email');return}
-store.set('user',{name:n,email:e});syncGodEmail(e,'login');closeModal('loginModal');toast('Welcome, '+n+' ✅ Login email saved for activation')}
+store.set('user',{name:n,email:e});syncGodEmail(e,'login');closeModal('loginModal');if(typeof refreshGodServerState==='function')refreshGodServerState(true);toast('Welcome, '+n+' ✅ Login email saved for activation')}
 
 /* How to Use guide */
 function setHowLang(lang){const hi=lang==='hi';
@@ -1839,7 +1840,11 @@ window.testNotification=testNotification;window.requestNotifPermission=requestNo
 var godWorkTimer=null,godWorkIdx=0;
 var GOD_WORK_LINES=['AI IS WORKING — aaj ka video plan bana raha hai…','AI IS WORKING — comments aur messages dekh raha hai…','AI IS WORKING — title, hashtags aur description likh raha hai…','AI IS WORKING — upload time ka intezaar kar raha hai…','AI IS WORKING — monetization aur earning par nazar rakh raha hai…'];
 function godEmail(){var el=$('uEmail');var e=(el?el.value.trim():'')||store.get('godEmail','')||((store.get('user',{})||{}).email||'');return e}
-function godConnections(){return{youtube:!!store.get('conn_yt',false),instagram:!!store.get('conn_ig',false),facebook:!!store.get('conn_fb',false),gmail:!!store.get('conn_gmail',false),ai:['gemini','claude','openai','grok','huggingface'].some(function(k){return !!store.get('ai_'+k,'')}),elevenlabs:!!store.get('voice_eleven',''),stock:true}}
+var godServerState={email:'',checked:false,checking:false,activated:false,connections:{},accounts:[],keys:[]};
+function godConnections(){var s=(godServerState.email===godEmail())?godServerState:{connections:{},accounts:[],keys:[]};var sc=s.connections||{};
+function acct(pr){return (s.accounts||[]).some(function(a){return a&&a.provider===pr&&a.status!=='disconnected'})}
+function key(pr){return (s.keys||[]).some(function(k){return k===pr||(k&&(k.provider===pr||k.name===pr))})}
+return{youtube:!!store.get('conn_yt',false)||!!sc.youtube||acct('youtube'),instagram:!!store.get('conn_ig',false)||!!sc.instagram||acct('instagram'),facebook:!!store.get('conn_fb',false)||!!sc.facebook||acct('facebook'),gmail:!!store.get('conn_gmail',false)||!!sc.gmail||acct('gmail'),ai:['gemini','claude','openai','grok','huggingface'].some(function(k){return !!store.get('ai_'+k,'')||key(k)})||!!sc.ai,elevenlabs:!!store.get('voice_eleven','')||!!sc.elevenlabs||key('elevenlabs'),stock:true}}
 function godChecks(){var c=godConnections();var anySocial=c.youtube||c.instagram||c.facebook;return[
 {label:'Login email likha hai',ok:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(godEmail()),fix:'Login',go:"openModal('loginModal')"},
 {label:'Kam se kam EK account connect (YouTube / Instagram / Facebook)',ok:anySocial,fix:'Connect',go:"document.getElementById('connect').scrollIntoView({behavior:'smooth'})"},
@@ -1854,8 +1859,11 @@ function godChecks(){var c=godConnections();var anySocial=c.youtube||c.instagram
 function renderGodActivation(){
 var checks=godChecks();
 var missing=checks.filter(function(c){return !c.ok&&!c.optional});
-var active=store.get('godActivated',null);
-if(active&&missing.length){store.set('godActivated',null);active=null}
+var localActive=store.get('godActivated',null);
+var emailNow=godEmail();
+var serverActive=!!(godServerState.checked&&godServerState.email===emailNow&&godServerState.activated);
+var active=serverActive?{on:true,email:emailNow,serverConfirmed:true}:((localActive&&(!localActive.email||localActive.email===emailNow))?localActive:null);
+var checking=!!(emailNow&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailNow)&&godServerState.email!==emailNow||godServerState.checking);
 var list=$('godChecklist');
 if(list)list.innerHTML=checks.map(function(c){
 return '<div class="checkItem '+(c.ok?'ok':'miss')+'"><span class="ck">'+(c.ok?'✅':'❌')+'</span><span>'+escHtml(c.label)+'</span>'+(c.ok?'':'<button class="pill" onclick="'+c.go+'">'+escHtml(c.fix)+' →</button>')+'</div>'}).join('');
@@ -1863,19 +1871,20 @@ var pulse=$('godPulse'),title=$('godStatusTitle'),text=$('godStatusText'),miss=$
 if(godWorkTimer){clearInterval(godWorkTimer);godWorkTimer=null}
 if(active){
 if(pulse)pulse.hidden=false;
-if(title)title.textContent='🟢 AI IS WORKING';
+if(title)title.textContent='✅ GOD AI Active hai';
 if(text)text.textContent=GOD_WORK_LINES[0];
 godWorkIdx=0;
 godWorkTimer=setInterval(function(){godWorkIdx=(godWorkIdx+1)%GOD_WORK_LINES.length;var t=$('godStatusText');if(t)t.textContent=GOD_WORK_LINES[godWorkIdx]},4000);
 if(miss)miss.textContent=store.get('godActivationPending',null)?'🟡 Server save pending hai (free server jag raha hai) — automatic retry hoga. GOD is device par active hai.':'';
-if(btn)btn.textContent='✅ GOD IS ACTIVE';
+if(btn){btn.textContent='✅ Active';btn.disabled=false}
 if(pause)pause.hidden=false;
 }else{
 if(pulse)pulse.hidden=true;
-if(title)title.textContent='GOD AI is not active yet';
+if(checking){if(title)title.textContent='⏳ Checking your account…';if(text)text.textContent='Server par check ho raha hai ki aapka account pehle se active hai ya nahi.';if(miss)miss.textContent='';if(btn){btn.textContent='⏳ Checking…';btn.disabled=true}}
+else{if(title)title.textContent='GOD AI is not active yet';
 if(text)text.textContent=missing.length?('Abhi '+missing.length+' cheez baki hai — pehle connect karo, fir ACTIVATE GOD dabao.'):'Sab connected hai! 🎉 Ab ACTIVATE GOD dabao.';
 if(miss)miss.textContent=missing.length?('⚠️ Baki hai: '+missing.map(function(c){return c.label}).join(' · ')):'';
-if(btn)btn.textContent='⚡ ACTIVATE GOD';
+if(btn){btn.textContent='⚡ ACTIVATE GOD';btn.disabled=false}}
 if(pause)pause.hidden=true;
 }
 return{missing:missing,active:!!active}}
@@ -1913,10 +1922,23 @@ var GOD_SERVER='https://god-ai-server.onrender.com';
 function checkGodServer(){var t=$('serverStatusTitle'),x=$('serverStatusText'),pulse=$('serverPulse');if(!t)return;var ctrl=('AbortController' in window)?new AbortController():null;var timer=ctrl?setTimeout(function(){ctrl.abort()},70000):null;fetch(GOD_SERVER+'/health',ctrl?{signal:ctrl.signal}:{}).then(function(r){return r.json()}).then(function(d){if(timer)clearTimeout(timer);if(d&&d.ok){if(pulse)pulse.hidden=false;t.textContent='🟢 Server: Online';x.textContent='Server is live and saving jobs safely.'+(d.supabaseConfigured?' Database connected.':'')+' AI keys and account permissions are connected separately.'}else{throw new Error('bad')}}).catch(function(){if(timer)clearTimeout(timer);if(pulse)pulse.hidden=true;t.textContent='🟡 Server: Waking up';x.textContent='The free server sleeps when idle. Wait a minute and refresh — the website still works.'})}
 window.checkGodServer=checkGodServer;checkGodServer();
 window.activateGod=activateGod;window.deactivateGod=deactivateGod;window.renderGodActivation=renderGodActivation;
-window.addEventListener('focus',function(){renderGodActivation();if(store.get('godActivationPending',null))registerActivationOnServer()});
+var godCheckTimer=null;
+function scheduleGodServerCheck(e){e=String(e||'').trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))return;if(godServerState.email===e&&godServerState.checked)return;clearTimeout(godCheckTimer);godCheckTimer=setTimeout(function(){refreshGodServerState()},600)}
+function refreshGodServerState(force){var em=godEmail();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){renderGodActivation();return Promise.resolve(false)}
+if(!force&&godServerState.email===em&&godServerState.checked)return Promise.resolve(godServerState.activated);
+godServerState={email:em,checked:false,checking:true,activated:false,connections:{},accounts:[],keys:[]};renderGodActivation();
+function getJ(u){return fetch(GOD_SERVER+u).then(function(r){return r.json()}).catch(function(){return null})}
+return Promise.all([getJ('/api/activate/status?email='+encodeURIComponent(em)),getJ('/api/accounts?email='+encodeURIComponent(em)),getJ('/api/connect-key/status?email='+encodeURIComponent(em))]).then(function(res){
+if(godEmail()!==em)return false;var d=res[0]||{},ac=res[1]||{},ky=res[2]||{};
+godServerState={email:em,checked:true,checking:false,activated:!!d.activated,connections:(d.user&&d.user.connections)||{},accounts:ac.accounts||[],keys:ky.keys||[]};
+var c=godConnections();if(c.youtube)store.set('conn_yt',true);if(c.instagram)store.set('conn_ig',true);if(c.facebook)store.set('conn_fb',true);if(c.gmail)store.set('conn_gmail',true);
+if(godServerState.activated)store.set('godActivated',{on:true,at:Date.now(),email:em,serverConfirmed:true});
+renderGodActivation();if(typeof godLiveReal==='function')godLiveReal();return godServerState.activated})}
+window.refreshGodServerState=refreshGodServerState;window.scheduleGodServerCheck=scheduleGodServerCheck;
+window.addEventListener('focus',function(){renderGodActivation();refreshGodServerState(true);if(store.get('godActivationPending',null))registerActivationOnServer()});
 (function initGodEmail(){syncGodEmail(store.get('godEmail','')||((store.get('user',{})||{}).email||''),'init');
 if(store.get('godActivationPending',null))setTimeout(registerActivationOnServer,3000);
-var em=godEmail();if(em&&!store.get('godActivated',null)){fetch(GOD_SERVER+'/api/activate/status?email='+encodeURIComponent(em)).then(function(r){return r.json()}).then(function(d){if(d&&d.activated){store.set('godActivated',{on:true,at:Date.now(),email:em,serverConfirmed:true});renderGodActivation();toast('🟢 GOD ACTIVE hai — AI IS WORKING')}}).catch(function(){})}})();
+refreshGodServerState(true)})();
 window.addEventListener('storage',function(){syncGodEmail(store.get('godEmail','')||((store.get('user',{})||{}).email||''),'storage')});
 renderGodActivation();
 
@@ -2001,8 +2023,19 @@ var hcInit=false;
 function toggleHelpChat(){var c=document.getElementById('helpChat');c.classList.toggle('open');if(c.classList.contains('open')&&!hcInit){hcInit=true;hcAdd("Namaste! Main GOD AI Help hoon. 🙏\nAPI key kaha milega, account kaise connect hoga, ACTIVATE kaise hoga — sab simple Hindi/English me bataunga.\nNeeche button dabao ya sawal likho.",false);var chips=["Gemini free key kaha milega?","Activate kaise karu?","Account connect kaise karu?","ElevenLabs voice key","Auto Free Clips — key chahiye kya?","Free photo video sound kaha milega?","Demo video kaha hai?"];document.getElementById('hcChips').innerHTML=chips.map(function(s){return '<button class="pill" onclick="sendHelp(this.textContent)">'+s+'</button>';}).join('');}}
 showDemo();renderDemoUrl();
 </script><p style="text-align:center;padding:18px"><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a> · <a href="data-deletion.html">Data Deletion</a></p><p style="text-align:center;padding:10px;font-size:13px;opacity:.8">We can manage about 50 people in a minute. If the site is slow, please try again after some time.</p><script>
-async function godLiveReal(){try{let r=await fetch('https://god-ai-server.onrender.com/api/jobs');let d=await r.json();let jobs=(d.jobs||[]).slice(0,5);let el=document.getElementById('godLiveReal');if(!el){el=document.createElement('div');el.id='godLiveReal';el.style.cssText='margin:12px;padding:12px;border:1px solid #ddd;border-radius:12px';document.body.appendChild(el)}el.innerHTML='<b>Live work status</b>'+jobs.map(j=>'<div>'+new Date(j.createdAt||j.created_at).toLocaleTimeString()+' — '+(j.kind||'job')+': <b>'+j.status+'</b></div>').join('')}catch(e){}}
-godLiveReal();setInterval(godLiveReal,15000);
+function godLiveEmail(){var el=document.getElementById('uEmail');return ((el?el.value.trim():'')||(function(){try{return JSON.parse(localStorage.getItem('godai_godEmail'))||''}catch(e){return ''}})()).toLowerCase()}
+async function godLiveReal(){var el=document.getElementById('godLiveReal');if(!el)return;var em=godLiveEmail();
+if(!em){el.innerHTML='Pehle upar <b>Login</b> me apna email likho — fir aapka real kaam yahan dikhega.';return}
+try{let r=await fetch('https://god-ai-server.onrender.com/api/jobs');let d=await r.json();
+let jobs=(d.jobs||[]).filter(function(j){var p=j.payload||{},res=j.result||{};if(p.kind==='god_user')return false;return String(p.email||res.email||'').toLowerCase()===em}).slice(0,5);
+var now=document.getElementById('liveNow'),meta=document.getElementById('liveMeta'),badge=document.getElementById('liveBadge');
+if(!jobs.length){el.innerHTML='<b>Aapka kaam:</b> abhi is email ke liye koi job nahi hai. Daily kaam apne time par yahan dikhega.';if(now)now.innerHTML='No work yet for <span>this email</span>.';if(meta)meta.textContent='Account active hai toh daily video apne time par banega aur yahan status dikhega.';if(badge){badge.textContent='READY';badge.className='liveBadge paused'}return}
+el.innerHTML='<b>Aapka real kaam (latest pehle):</b>'+jobs.map(function(j){var res=j.result||{};var up=(res.uploads&&res.uploads[0]&&res.uploads[0].url)?' · <a href="'+res.uploads[0].url+'" target="_blank" rel="noopener">Video dekho</a>':'';var ttl=res.title?' — '+String(res.title).replace(/</g,'&lt;'):'';return '<div>'+new Date(j.createdAt||j.created_at).toLocaleString()+' — '+(j.type||j.kind||'job')+': <b>'+j.status+'</b>'+ttl+up+'</div>'}).join('');
+var latest=jobs[0];if(now)now.innerHTML='Latest work: <span>'+(latest.type||'job')+' — '+latest.status+'</span>';
+if(meta)meta.textContent='Ye status server se real hai, sirf aapke login email ka.';
+if(badge){var running=/running|processing|queued|pending/i.test(latest.status);badge.textContent=running?'● LIVE':String(latest.status).toUpperCase();badge.className='liveBadge'+(running?'':' paused')}
+}catch(e){el.innerHTML='Server jag raha hai — 1 minute me aapka kaam yahan dikhega.'}}
+window.godLiveReal=godLiveReal;godLiveReal();setInterval(godLiveReal,15000);
 </script><p style="text-align:center"><a href="https://www.youtube.com/@GODAIIndia">GOD AI on YouTube</a></p><!-- GOD AI processing + finger guide -->
 <style>
 #godProcessing{position:fixed;left:50%;bottom:86px;transform:translate(-50%,20px);z-index:99998;display:flex;align-items:center;gap:10px;background:rgba(20,12,40,.96);color:#fff;border:2px solid #f5c542;border-radius:999px;padding:10px 18px;font-weight:800;box-shadow:0 10px 35px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:.25s}
