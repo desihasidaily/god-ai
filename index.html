@@ -1871,7 +1871,7 @@ throw new Error((r.data&&r.data.message)||'server error')}).catch(function(){
 store.set('godActivationPending',{email:email,at:Date.now()});renderGodActivation();return false})}
 function activateGod(){
 var r=renderGodActivation();
-if(r.active&&!(store.get('godActivationPending',null))){toast('🟢 AI IS WORKING — GOD pehle se active hai');return}
+if(r.active&&!(store.get('godActivationPending',null))){toast('🟢 AI IS WORKING — GOD pehle se active hai');if(typeof showGodActivationSuccess==='function')showGodActivationSuccess();return}
 if(r.missing.length){
 toast('Pehle ye karo: '+r.missing.map(function(c){return c.label}).join(' · '));
 document.getElementById('activate-god').scrollIntoView({behavior:'smooth'});
@@ -1882,6 +1882,7 @@ renderGodActivation();
 toast('⚡ GOD ACTIVATED — server par save ho raha hai…');
 registerActivationOnServer().then(function(ok){
 toast(ok?'⚡ GOD ACTIVATED — AI IS WORKING ✓ server par save ho gaya':'⚡ GOD active hai is device par — free server jag raha hai, save automatic retry hoga');
+if(ok&&typeof showGodActivationSuccess==='function')setTimeout(showGodActivationSuccess,350);
 if(typeof pushAiMessage==='function')pushAiMessage('info','⚡ GOD ACTIVATED — AI IS WORKING','Email: '+godEmail()+(ok?'. Server par activation save ho gaya.':'. Server save pending hai — automatic retry hoga.')+' Paisa/deal/delete me pehle tumhari approval lagegi.');
 if(typeof logActivity==='function')logActivity('⚡ GOD ACTIVATED — AI IS WORKING ('+godEmail()+')')})}
 function deactivateGod(){
@@ -2009,7 +2010,7 @@ function hideProcessingSoon(ms){clearTimeout(timer);timer=setTimeout(function(){
 window.godShowProcessing=showProcessing;window.godHideProcessing=function(){hideProcessingSoon(100)};
 /* Spinner after button actions */
 document.addEventListener('click',function(e){
- var b=e.target.closest('button');if(!b||b.id==='godGuideClose')return;
+ var b=e.target.closest('button');if(!b||b.id==='godGuideClose'||b.closest('#godActivationSuccess'))return;
  var label=(b.textContent||'').trim().replace(/\s+/g,' ');
  if(/connect|activate|save|make|search|find|upload|login|continue|report|enable|test/i.test(label))showProcessing('Processing… please wait');
  else{showProcessing('Working…');}
@@ -2062,6 +2063,86 @@ window.addEventListener('resize',placeGuide);
 document.addEventListener('input',function(){setTimeout(updateGuide,250)});
 setInterval(function(){markConnected();updateGuide()},4000);
 setTimeout(function(){markConnected();updateGuide()},600);
+})();
+</script>
+
+<!-- GOD AI activation success popup -->
+<style>
+#godActivationSuccess{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at 50% 20%,rgba(34,197,94,.28),transparent 38%),radial-gradient(circle at 15% 85%,rgba(245,197,66,.22),transparent 34%),rgba(5,3,18,.82);backdrop-filter:blur(8px);opacity:0;transition:opacity .3s ease}
+#godActivationSuccess[hidden]{display:none}
+#godActivationSuccess.on{opacity:1}
+.godSuccessCard{position:relative;width:min(540px,100%);max-height:calc(100vh - 40px);overflow:auto;text-align:center;color:#fff;background:linear-gradient(155deg,rgba(49,24,94,.98),rgba(13,18,48,.98) 55%,rgba(4,47,46,.98));border:2px solid rgba(245,197,66,.9);border-radius:30px;padding:34px 30px 30px;box-shadow:0 30px 90px rgba(0,0,0,.65),0 0 55px rgba(34,197,94,.28),inset 0 1px 0 rgba(255,255,255,.25);transform:translateY(24px) scale(.96);transition:transform .35s cubic-bezier(.2,1.35,.35,1)}
+#godActivationSuccess.on .godSuccessCard{transform:translateY(0) scale(1)}
+.godSuccessClose{position:absolute;top:14px;right:14px;width:38px;height:38px;border:1px solid rgba(255,255,255,.35);border-radius:50%;background:rgba(255,255,255,.1);color:#fff;font-size:24px;line-height:1;cursor:pointer}
+.godSuccessClose:hover,.godSuccessClose:focus-visible{background:rgba(255,255,255,.22);outline:3px solid rgba(245,197,66,.65);outline-offset:2px}
+.godSuccessCheck{width:92px;height:92px;margin:2px auto 18px;display:grid;place-items:center;font-size:54px;background:radial-gradient(circle at 35% 30%,#bbf7d0,#22c55e 58%,#15803d);border:3px solid #dcfce7;border-radius:50%;box-shadow:0 0 0 10px rgba(34,197,94,.16),0 0 42px rgba(34,197,94,.75);animation:godSuccessPulse 1.6s ease-in-out infinite}
+@keyframes godSuccessPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.godSuccessEyebrow{margin:0 0 8px;color:#f5c542;font-size:13px;font-weight:900;letter-spacing:2.5px}
+.godSuccessCard h2{margin:0 0 14px;font-size:clamp(30px,7vw,42px);line-height:1.12}
+.godSuccessMain{margin:0 0 12px;font-size:clamp(20px,5vw,25px);font-weight:900;color:#86efac}
+.godSuccessText{margin:0 auto 20px;max-width:440px;color:#e9e7ff;font-size:17px;line-height:1.55}
+.godSuccessWeekly{margin:0 auto 20px;padding:16px 18px;background:rgba(245,197,66,.12);border:1px solid rgba(245,197,66,.65);border-radius:18px;color:#fff7d6;font-size:16px;line-height:1.55}
+.godSuccessWeekly strong{color:#fde68a}
+#godNextWeeklyCheck{display:block;margin-top:6px;font-weight:900;color:#fff}
+.godSuccessClosePage{margin:0 0 22px;font-size:19px;font-weight:900;color:#fff}
+.godSuccessButton{border:0;border-radius:999px;padding:15px 34px;background:linear-gradient(135deg,#f5c542,#22c55e);color:#10200f;font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 12px 30px rgba(34,197,94,.35)}
+.godSuccessButton:hover,.godSuccessButton:focus-visible{filter:brightness(1.08);outline:3px solid rgba(255,255,255,.75);outline-offset:3px}
+.godSuccessConfetti{position:absolute;top:-14px;width:9px;height:15px;border-radius:3px;pointer-events:none;animation:godSuccessFall 2.8s ease-in forwards}
+@keyframes godSuccessFall{to{transform:translateY(110vh) rotate(720deg);opacity:.15}}
+@media(max-width:520px){#godActivationSuccess{padding:14px}.godSuccessCard{padding:30px 20px 24px;border-radius:24px}.godSuccessCheck{width:80px;height:80px;font-size:47px}.godSuccessText,.godSuccessWeekly{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.godSuccessCheck,.godSuccessConfetti{animation:none}.godSuccessCard,#godActivationSuccess{transition:none}}
+</style>
+<div id="godActivationSuccess" hidden>
+  <div class="godSuccessCard" role="dialog" aria-modal="true" aria-labelledby="godActivationSuccessTitle" aria-describedby="godActivationSuccessText">
+    <button class="godSuccessClose" id="godActivationSuccessClose" type="button" aria-label="Close success popup">×</button>
+    <div class="godSuccessCheck" aria-hidden="true">✅</div>
+    <p class="godSuccessEyebrow">GOD AI IS ACTIVE</p>
+    <h2 id="godActivationSuccessTitle">Successfully Activated!</h2>
+    <p class="godSuccessMain">Now everything is working well.</p>
+    <p class="godSuccessText" id="godActivationSuccessText">GOD AI will now keep working for you. Sit back and relax — your daily work is in safe hands.</p>
+    <div class="godSuccessWeekly">📅 <strong>Please come back once every week</strong> and check that everything is running properly.<span id="godNextWeeklyCheck"></span></div>
+    <p class="godSuccessClosePage">Now you can close this page.</p>
+    <button class="godSuccessButton" id="godActivationSuccessDone" type="button">Got it ✅</button>
+  </div>
+</div>
+<script>
+(function(){
+var overlay=document.getElementById('godActivationSuccess');
+var done=document.getElementById('godActivationSuccessDone');
+var closeBtn=document.getElementById('godActivationSuccessClose');
+var nextCheck=document.getElementById('godNextWeeklyCheck');
+var lastFocus=null;
+function makeConfetti(){
+ overlay.querySelectorAll('.godSuccessConfetti').forEach(function(el){el.remove()});
+ var colors=['#f5c542','#22c55e','#38bdf8','#f472b6','#a78bfa','#ffffff'];
+ for(var i=0;i<28;i++){
+  var piece=document.createElement('span');
+  piece.className='godSuccessConfetti';
+  piece.style.left=(Math.random()*100)+'%';
+  piece.style.background=colors[i%colors.length];
+  piece.style.animationDelay=(Math.random()*.7)+'s';
+  piece.style.transform='rotate('+(Math.random()*180)+'deg)';
+  overlay.appendChild(piece);
+ }
+}
+function closeSuccess(){
+ overlay.classList.remove('on');
+ setTimeout(function(){overlay.hidden=true;document.body.style.overflow='';if(lastFocus&&lastFocus.focus)lastFocus.focus()},220);
+}
+window.showGodActivationSuccess=function(){
+ lastFocus=document.activeElement;
+ var next=new Date(Date.now()+7*24*60*60*1000);
+ nextCheck.textContent='Your next weekly check: '+next.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ if(window.godHideProcessing)window.godHideProcessing();
+ makeConfetti();
+ overlay.hidden=false;
+ document.body.style.overflow='hidden';
+ requestAnimationFrame(function(){overlay.classList.add('on');done.focus()});
+};
+done.addEventListener('click',closeSuccess);
+closeBtn.addEventListener('click',closeSuccess);
+overlay.addEventListener('click',function(e){if(e.target===overlay)closeSuccess()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!overlay.hidden)closeSuccess()});
 })();
 </script>
 </body></html>
