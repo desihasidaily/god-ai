@@ -1,17 +1,18 @@
 'use strict';
-/** Script + SEO generation. Uses the user's Gemini key, else their
- * HuggingFace token (Inference Providers — token + credits required,
- * NOT free/no-key), else an honest built-in template (original text).
+/** Script + SEO generation. Uses whichever AI key the user actually
+ * connected (Gemini -> Claude -> Grok -> OpenAI -> HuggingFace), else an
+ * honest built-in template (original text). A provider is only claimed
+ * in pack.source when its API really returned the pack — never faked.
  * Topics rotate through the user's chosen categories. */
 const { config } = require('./config');
 
 const TOPICS = [
-  { key: 'relatable_comedy', label: 'Relatable Comedy & Skits', hook: 'Har ghar ki kahani 😂', query: 'funny family home', tags: ['comedy', 'relatable', 'funny', 'family'] },
-  { key: 'quick_hacks', label: 'Quick Hacks & DIY', hook: 'Ye trick pehle kyu nahi pata thi? 🤯', query: 'kitchen cooking hack', tags: ['hacks', 'diy', 'tips', 'lifehack'] },
-  { key: 'heartwarming', label: 'Heartwarming Stories', hook: 'Dil chhu lene wala pal ❤️', query: 'kindness helping people', tags: ['heartwarming', 'kindness', 'emotional'] },
-  { key: 'satisfying', label: 'Satisfying Process', hook: 'Dekhte reh jaoge 😌', query: 'satisfying painting process', tags: ['satisfying', 'process', 'asmr'] },
-  { key: 'mini_drama', label: 'Mini-Drama Cliffhanger', hook: 'Aage kya hua? Part 2 kal 👀', query: 'dramatic city people', tags: ['drama', 'story', 'cliffhanger'] },
-  { key: 'facts_tech', label: 'Trending Facts & Tech Tips', hook: 'Kya aapko ye pata tha? 📱', query: 'smartphone technology', tags: ['facts', 'tech', 'didyouknow'] },
+  { key: 'relatable_comedy', label: 'Relatable Comedy & Skits', hook: 'Har ghar ki kahani 😂', query: 'funny family home', queries: ['funny family home', 'family laughing home', 'indian family home'], tags: ['comedy', 'relatable', 'funny', 'family'] },
+  { key: 'quick_hacks', label: 'Quick Hacks & DIY', hook: 'Ye trick pehle kyu nahi pata thi? 🤯', query: 'kitchen cooking hack', queries: ['kitchen cooking hack', 'cooking kitchen hands', 'home kitchen'], tags: ['hacks', 'diy', 'tips', 'lifehack'] },
+  { key: 'heartwarming', label: 'Heartwarming Stories', hook: 'Dil chhu lene wala pal ❤️', query: 'kindness helping people', queries: ['kindness helping people', 'volunteers helping', 'helping hands'], tags: ['heartwarming', 'kindness', 'emotional'] },
+  { key: 'satisfying', label: 'Satisfying Process', hook: 'Dekhte reh jaoge 😌', query: 'satisfying painting process', queries: ['satisfying painting process', 'painting artist hands', 'pottery making hands'], tags: ['satisfying', 'process', 'asmr'] },
+  { key: 'mini_drama', label: 'Mini-Drama Cliffhanger', hook: 'Aage kya hua? Part 2 kal 👀', query: 'dramatic city people', queries: ['dramatic city people', 'city street people', 'busy street india'], tags: ['drama', 'story', 'cliffhanger'] },
+  { key: 'facts_tech', label: 'Trending Facts & Tech Tips', hook: 'Kya aapko ye pata tha? 📱', query: 'smartphone technology', queries: ['smartphone technology', 'person smartphone', 'mobile phone hands'], tags: ['facts', 'tech', 'didyouknow'] },
 ];
 
 function topicForDate(date = new Date(), allowed, seed) {
@@ -39,57 +40,112 @@ function templatePack(topic, { language = 'hi', long = false } = {}) {
     description: `${lines.join('\n')}\n\n${hashtags}`,
     caption: `${topic.hook}\n${hashtags}`,
     hashtags, tags: [...topic.tags, 'shorts'], categoryId: '24', // Entertainment
-    scriptLines: lines, stockQuery: topic.query,
+    scriptLines: lines, stockQuery: topic.query, stockQueries: topic.queries || [topic.query],
     pinnedComment: 'Aapko konsa part sabse pasand aaya? 👇',
   };
 }
 
 const packPrompt = (topic, opts) =>
   `Write original short-video content in ${opts.language === 'hi' ? 'Hindi (Roman script)' : opts.language} ` +
-  `on topic category "${topic.label}". Return ONLY JSON: {"title":"<=90 chars with hook","description":"3-4 lines","caption":"2 lines","hashtags":"#a #b #c #d #e","tags":["a","b"],"scriptLines":["line1","line2","line3","line4"],"stockQuery":"english stock video search words","pinnedComment":"question"}. ` +
+  `on topic category "${topic.label}". Return ONLY JSON: {"title":"<=90 chars with hook","description":"3-4 lines","caption":"2 lines","hashtags":"#a #b #c #d #e","tags":["a","b"],"scriptLines":["line1","line2","line3","line4"],"stockQuery":"english stock video search words","stockQueries":["query1","query2","query3"],"pinnedComment":"question"}. ` +
   'No copyrighted text, no false claims, no engagement bait.';
-const parsePack = (topic, opts, source, text) => ({ source, topic: topic.key,
-  language: opts.language, categoryId: '24',
-  ...JSON.parse(String(text).replace(/```json|```/g, '').trim()) });
+let fetchImpl = (...a) => fetch(...a);
+function _setFetch(fn) { fetchImpl = fn || ((...a) => fetch(...a)); }
+
+/** Merge an AI reply over the template so missing/bad fields can never
+ * break the render; stockQueries always present for background search. */
+function parsePack(topic, opts, source, text) {
+  const base = templatePack(topic, opts);
+  const raw = JSON.parse(String(text).replace(/```json|```/g, '').trim());
+  const str = (v, fb, max) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : fb);
+  const lines = Array.isArray(raw.scriptLines)
+    ? raw.scriptLines.filter((l) => typeof l === 'string' && l.trim()).map((l) => l.trim().slice(0, 140)).slice(0, 6)
+    : [];
+  const queries = [...(Array.isArray(raw.stockQueries) ? raw.stockQueries : []), raw.stockQuery,
+    ...(topic.queries || []), topic.query]
+    .filter((q) => typeof q === 'string' && q.trim()).map((q) => q.trim().slice(0, 60));
+  return { ...base, source, topic: topic.key, language: opts.language, categoryId: '24',
+    title: str(raw.title, base.title, 100), description: str(raw.description, base.description, 1200),
+    caption: str(raw.caption, base.caption, 400), hashtags: str(raw.hashtags, base.hashtags, 200),
+    tags: Array.isArray(raw.tags) && raw.tags.length
+      ? raw.tags.filter((x) => typeof x === 'string').slice(0, 12) : base.tags,
+    scriptLines: lines.length >= 2 ? lines : base.scriptLines,
+    stockQuery: queries[0], stockQueries: [...new Set(queries)].slice(0, 4),
+    pinnedComment: str(raw.pinnedComment, base.pinnedComment, 200) };
+}
+const timeout = (ms) => (AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined);
 
 async function geminiPack(topic, opts) {
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(opts.geminiKey || config.keys.gemini)}`,
+  const res = await fetchImpl(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(opts.geminiKey)}`,
     { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: packPrompt(topic, opts) }] }] }) });
+      body: JSON.stringify({ contents: [{ parts: [{ text: packPrompt(topic, opts) }] }] }),
+      signal: timeout(60000) });
   if (!res.ok) throw new Error(`gemini_${res.status}`);
   const data = await res.json();
   return parsePack(topic, opts, 'gemini', data?.candidates?.[0]?.content?.parts?.[0]?.text || '');
 }
 
-/** HuggingFace Inference Providers (OpenAI-compatible router).
- * Honest note: needs the user's HF token AND credits/PRO — free accounts
- * get no inference credits, and there is no no-key route. Any failure
- * (402/no credits, model busy) falls back to the template pack. */
-async function huggingFacePack(topic, opts) {
-  const res = await fetch('https://router.huggingface.co/v1/chat/completions', {
+/** Claude (Anthropic Messages API) with the user's own connected key. */
+async function claudePack(topic, opts) {
+  const res = await fetchImpl('https://api.anthropic.com/v1/messages', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${opts.hfToken}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: opts.hfModel || config.keys.hfModel,
-      messages: [{ role: 'user', content: packPrompt(topic, opts) }], max_tokens: 700 }),
-    signal: AbortSignal.timeout ? AbortSignal.timeout(60000) : undefined });
-  if (!res.ok) throw new Error(`huggingface_${res.status}`);
+    headers: { 'x-api-key': opts.claudeKey, 'anthropic-version': '2023-06-01',
+      'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: opts.claudeModel || config.keys.claudeModel, max_tokens: 900,
+      messages: [{ role: 'user', content: packPrompt(topic, opts) }] }),
+    signal: timeout(60000) });
+  if (!res.ok) throw new Error(`claude_${res.status}`);
   const data = await res.json();
-  return parsePack(topic, opts, 'huggingface', data?.choices?.[0]?.message?.content || '');
+  const text = (data?.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('');
+  return parsePack(topic, opts, 'claude', text);
 }
 
+/** OpenAI-compatible chat APIs: Grok (xAI), OpenAI, HuggingFace router.
+ * HuggingFace honest note: needs the user's HF token AND credits/PRO —
+ * free accounts get no inference credits, and there is no no-key route. */
+async function chatPack(topic, opts, { source, url, key, model }) {
+  const res = await fetchImpl(url, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model, max_tokens: 900,
+      messages: [{ role: 'user', content: packPrompt(topic, opts) }] }),
+    signal: timeout(60000) });
+  if (!res.ok) throw new Error(`${source}_${res.status}`);
+  const data = await res.json();
+  return parsePack(topic, opts, source, data?.choices?.[0]?.message?.content || '');
+}
+const grokPack = (topic, opts) => chatPack(topic, opts, { source: 'grok',
+  url: 'https://api.x.ai/v1/chat/completions', key: opts.grokKey,
+  model: opts.grokModel || config.keys.grokModel });
+const openaiPack = (topic, opts) => chatPack(topic, opts, { source: 'openai',
+  url: 'https://api.openai.com/v1/chat/completions', key: opts.openaiKey,
+  model: opts.openaiModel || config.keys.openaiModel });
+const huggingFacePack = (topic, opts) => chatPack(topic, opts, { source: 'huggingface',
+  url: 'https://router.huggingface.co/v1/chat/completions', key: opts.hfToken,
+  model: opts.hfModel || config.keys.hfModel });
+
 async function makePack({ topicKey, language = 'hi', long = false, allowedTopics,
-  seed, geminiKey, hfToken, date } = {}) {
+  seed, geminiKey, claudeKey, grokKey, openaiKey, hfToken, date } = {}) {
   const topic = TOPICS.find((t) => t.key === topicKey) ||
     topicForDate(date ? new Date(`${date}T12:00:00Z`) : new Date(), allowedTopics, seed);
-  const opts = { language, long, geminiKey, hfToken };
-  if (geminiKey || config.keys.gemini) {
-    try { return await geminiPack(topic, opts); }
-    catch { /* try next provider, never fail the daily post for AI */ }
-  }
-  if (hfToken || config.keys.huggingface) {
-    try { return await huggingFacePack(topic, { ...opts, hfToken: hfToken || config.keys.huggingface }); }
-    catch { /* no credits/model busy -> template below */ }
+  const opts = { language, long,
+    geminiKey: geminiKey || config.keys.gemini,
+    claudeKey: claudeKey || config.keys.claude,
+    grokKey: grokKey || config.keys.grok,
+    openaiKey: openaiKey || config.keys.openai,
+    hfToken: hfToken || config.keys.huggingface };
+  // Only providers the user really connected (or owner env) are tried;
+  // any failure (quota/billing/model) falls through, post never stops.
+  const attempts = [
+    opts.geminiKey && (() => geminiPack(topic, opts)),
+    opts.claudeKey && (() => claudePack(topic, opts)),
+    opts.grokKey && (() => grokPack(topic, opts)),
+    opts.openaiKey && (() => openaiPack(topic, opts)),
+    opts.hfToken && (() => huggingFacePack(topic, opts)),
+  ].filter(Boolean);
+  for (const attempt of attempts) {
+    try { return await attempt(); } catch { /* try next connected AI */ }
   }
   return templatePack(topic, { language, long });
 }
@@ -109,4 +165,4 @@ function replyFor(commentText, seed = 0) {
   return REPLIES[Math.abs(seed) % REPLIES.length];
 }
 
-module.exports = { TOPICS, topicForDate, templatePack, makePack, huggingFacePack, replyFor };
+module.exports = { TOPICS, topicForDate, templatePack, makePack, claudePack, grokPack, openaiPack, huggingFacePack, replyFor, _setFetch };

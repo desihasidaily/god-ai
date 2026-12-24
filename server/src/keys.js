@@ -15,13 +15,17 @@ async function userKey(email, provider) {
 }
 /** All keys a render/content job for this user may use (env = owner fallback). */
 async function keysFor(email) {
-  const [eleven, gemini, hf, pexels, pixabay] = await Promise.all([
-    userKey(email, 'elevenlabs'), userKey(email, 'gemini'),
+  const [eleven, gemini, claude, openai, grok, hf, pexels, pixabay] = await Promise.all([
+    userKey(email, 'elevenlabs'), userKey(email, 'gemini'), userKey(email, 'claude'),
+    userKey(email, 'openai'), userKey(email, 'grok'),
     userKey(email, 'huggingface'), userKey(email, 'pexels'), userKey(email, 'pixabay')]);
   return {
     elevenlabs: eleven.key || config.keys.elevenlabs,
     elevenVoiceId: eleven.meta.voiceId || config.keys.elevenVoiceId,
     gemini: gemini.key || config.keys.gemini,
+    claude: claude.key || config.keys.claude,
+    openai: openai.key || config.keys.openai,
+    grok: grok.key || config.keys.grok,
     huggingface: hf.key || config.keys.huggingface,
     pexels: pexels.key || config.keys.pexels,
     pixabay: pixabay.key || config.keys.pixabay,

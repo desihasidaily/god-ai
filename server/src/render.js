@@ -1,7 +1,11 @@
 'use strict';
 /**
- * Video render pipeline (free): stock clip (Pexels/Pixabay with key, or
- * Wikimedia Commons / Openverse with NO key) OR code-animated background,
+ * Video render pipeline (free): REAL stock background on every render —
+ * Pexels/Pixabay if the user connected a key, else Wikimedia Commons /
+ * Openverse with NO key (search + category routes, several queries and
+ * several candidates are tried, images get a Ken Burns zoom). Only if
+ * every free source really fails does it fall back to the code-animated
+ * gradient, and the result says so honestly (backgroundFallback).
  * + voiceover (user's ElevenLabs key, else free espeak-ng) + generated
  * background music + caption text, vertical 720x1280,
  * duration capped at 180s. Needs ffmpeg — Render native Node has none,
@@ -42,103 +46,195 @@ async function ffmpegAvailable() {
   try { await run('ffmpeg', ['-version'], 5000); return true; } catch { return false; }
 }
 
-/** Find one free-licence portrait stock clip. Returns {url,source,credit} or null. */
-async function findStockClip(query, keys = {}) {
-  const pexelsKey = keys.pexels || config.keys.pexels;
-  const pixabayKey = keys.pixabay || config.keys.pixabay;
-  if (pexelsKey) {
-    try {
-      const res = await fetchImpl(
-        `https://api.pexels.com/videos/search?query=${encodeURIComponent(query)}&orientation=portrait&per_page=5&size=medium`,
-        { headers: { Authorization: pexelsKey } });
-      if (res.ok) {
-        const data = await res.json();
-        for (const v of data.videos || []) {
-          const file = (v.video_files || [])
-            .filter((f) => f.height >= f.width && f.height <= 1920)
-            .sort((a, b) => b.height - a.height)[0];
-          if (file) return { url: file.link, source: 'pexels', credit: v.user?.name || null,
-            sourcePage: v.url || null, duration: v.duration || null };
-        }
-      }
-    } catch { /* try next provider */ }
-  }
-  if (pixabayKey) {
-    try {
-      const res = await fetchImpl(
-        `https://pixabay.com/api/videos/?key=${encodeURIComponent(pixabayKey)}` +
-        `&q=${encodeURIComponent(query)}&safesearch=true&per_page=5`);
-      if (res.ok) {
-        const data = await res.json();
-        const hit = (data.hits || [])[0];
-        const file = hit?.videos?.medium || hit?.videos?.small;
-        if (file?.url) return { url: file.url, source: 'pixabay', credit: hit.user || null,
-          sourcePage: hit.pageURL || null, duration: hit.duration || null };
-      }
-    } catch { /* fall through to code animation */ }
-  }
-  // No-key free sources: Wikimedia Commons (video, then image) + Openverse.
-  const wiki = await wikimediaMedia(query).catch(() => null);
-  if (wiki) return wiki;
-  const open = await openverseImage(query).catch(() => null);
-  if (open) return open;
-  return null;
-}
-
 const UA = { 'User-Agent': 'GOD-AI/1.0 (free stock search; contact via website)' };
 async function fetchJson(url) {
   const res = await fetchImpl(url, { headers: UA,
     signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined });
   if (!res.ok) throw new Error(`http_${res.status}`);
-  return res.json();
-}
-/** Wikimedia Commons search — no API key. Prefers a real video file. */
-async function wikimediaMedia(query) {
-  for (const kind of ['video', 'bitmap']) {
-    const url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json' +
-      '&generator=search&gsrnamespace=6&gsrlimit=8' +
-      `&gsrsearch=${encodeURIComponent(`filetype:${kind} ${query}`)}` +
-      '&prop=imageinfo&iiprop=url|mime|extmetadata&iiurlwidth=720';
-    const data = await fetchJson(url);
-    const pages = Object.values(data?.query?.pages || {});
-    for (const page of pages) {
-      const info = page.imageinfo && page.imageinfo[0];
-      if (!info || !info.url) continue;
-      const mime = info.mime || '';
-      const isVideo = mime.startsWith('video/');
-      const isImage = mime.startsWith('image/') && !mime.includes('svg');
-      if (kind === 'video' && !isVideo) continue;
-      if (kind === 'bitmap' && !isImage) continue;
-      const meta = info.extmetadata || {};
-      const license = meta.LicenseShortName?.value || 'see source page';
-      return { url: isImage && info.thumburl ? info.thumburl : info.url,
-        source: 'wikimedia', isImage, credit: stripHtml(meta.Artist?.value) || null,
-        license, sourcePage: info.descriptionurl || null };
-    }
-  }
-  return null;
-}
-/** Openverse image search — no API key for anonymous use (rate-limited). */
-async function openverseImage(query) {
-  const url = 'https://api.openverse.org/v1/images/?page_size=8' +
-    '&license=cc0,pdm,by,by-sa&filter_dead=false' +
-    `&q=${encodeURIComponent(query)}`;
-  const data = await fetchJson(url);
-  for (const r of data.results || []) {
-    if (!r.url) continue;
-    return { url: r.url, source: 'openverse', isImage: true,
-      credit: r.creator || null, license: (r.license || '').toUpperCase() || 'see source page',
-      sourcePage: r.foreign_landing_url || null };
-  }
-  return null;
+  const data = await res.json();
+  if (data && data.error) throw new Error(`api_${data.error.code || 'error'}`);
+  return data;
 }
 const stripHtml = (t) => t ? String(t).replace(/<[^>]*>/g, '').trim().slice(0, 80) : null;
+const badTitle = (title) => /map|diagram|logo|icon|chart|flag|coat of arms|signature|poster|book cover/i.test(title || '');
 
-async function download(url, dest) {
-  const res = await fetchImpl(url);
+/** Normalise the query list: pack queries first, then simpler fallbacks. */
+function stockQueries(opts = {}) {
+  const raw = [...(opts.stockQueries || []), opts.stockQuery].filter(Boolean);
+  const out = [];
+  for (const q of raw) {
+    const clean = String(q).trim().toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ');
+    if (clean) out.push(clean);
+    const words = clean.split(' ').filter((w) => w.length > 2);
+    if (words.length > 2) out.push(words.slice(0, 2).join(' '));
+  }
+  return [...new Set(out)].slice(0, 4);
+}
+
+async function pexelsCandidates(query, key) {
+  const res = await fetchImpl(
+    `https://api.pexels.com/videos/search?query=${encodeURIComponent(query)}&orientation=portrait&per_page=5&size=medium`,
+    { headers: { Authorization: key } });
+  if (!res.ok) return [];
+  const data = await res.json();
+  const out = [];
+  for (const v of data.videos || []) {
+    const file = (v.video_files || [])
+      .filter((f) => f.height >= f.width && f.height <= 1920)
+      .sort((a, b) => b.height - a.height)[0];
+    if (file) out.push({ url: file.link, source: 'pexels', isImage: false,
+      credit: v.user?.name || null, license: 'Pexels License', sourcePage: v.url || null });
+  }
+  return out;
+}
+async function pixabayCandidates(query, key) {
+  const res = await fetchImpl(
+    `https://pixabay.com/api/videos/?key=${encodeURIComponent(key)}` +
+    `&q=${encodeURIComponent(query)}&safesearch=true&per_page=5`);
+  if (!res.ok) return [];
+  const data = await res.json();
+  return (data.hits || []).map((hit) => {
+    const file = hit?.videos?.medium || hit?.videos?.small;
+    return file?.url ? { url: file.url, source: 'pixabay', isImage: false,
+      credit: hit.user || null, license: 'Pixabay License', sourcePage: hit.pageURL || null } : null;
+  }).filter(Boolean);
+}
+
+function wikiCandidate(page, wantVideo) {
+  const info = page.imageinfo && page.imageinfo[0];
+  if (!info || !info.url || badTitle(page.title)) return null;
+  const mime = info.mime || '';
+  const isVideo = mime.startsWith('video/');
+  const isImage = mime.startsWith('image/') && !mime.includes('svg') && !mime.includes('tiff');
+  if (wantVideo ? !isVideo : !isImage) return null;
+  if (info.size && info.size > (isVideo ? 80 : 25) * 1024 * 1024) return null;
+  if (isImage && info.width && info.width < 500) return null;
+  const meta = info.extmetadata || {};
+  return { url: isImage && info.thumburl ? info.thumburl : info.url,
+    source: 'wikimedia', isImage, credit: stripHtml(meta.Artist?.value) || null,
+    license: meta.LicenseShortName?.value || 'see source page',
+    sourcePage: info.descriptionurl || null };
+}
+/** Wikimedia Commons search — no API key. Real video first, then image. */
+async function wikimediaSearch(query, kind) {
+  const url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json' +
+    '&generator=search&gsrnamespace=6&gsrlimit=10' +
+    `&gsrsearch=${encodeURIComponent(`filetype:${kind} ${query}`)}` +
+    '&prop=imageinfo&iiprop=url|mime|size|extmetadata&iiurlwidth=1080';
+  const data = await fetchJson(url);
+  // Relevance guard: Commons search also matches descriptions, which gave
+  // e.g. a Biden video for "smartphone" — require a query word in the title.
+  const stems = query.split(' ').filter((w) => w.length > 3).map((w) => w.slice(0, 5));
+  return Object.values(data?.query?.pages || {})
+    .filter((page) => !stems.length ||
+      stems.some((s) => String(page.title || '').toLowerCase().includes(s)))
+    .map((page) => wikiCandidate(page, kind === 'video')).filter(Boolean);
+}
+/** Keyword -> Commons category. Category listing keeps working even
+ * when Commons search is "too busy" (seen live), so a real Wikimedia
+ * photo background is still found instead of a plain gradient. */
+const CATEGORY_MAP = [
+  [/family|home|mother|father|kids|children/, ['Families', 'Kitchens']],
+  [/kitchen|cook|food|recipe|chai|tea/, ['Kitchens', 'Cooking', 'Food']],
+  [/kind|help|volunteer|charity|donat/, ['Volunteering', 'Charity']],
+  [/paint|art|pottery|craft|satisfy|process|draw/, ['Painting', 'Pottery']],
+  [/city|street|people|drama|market|traffic/, ['Streets', 'Cities']],
+  [/phone|smartphone|tech|computer|mobile/, ['Smartphones', 'Mobile phones']],
+  [/cat/, ['Cats']], [/dog/, ['Dogs']],
+  [/nature|mountain|river|forest|sunset|village|farm/, ['Landscapes', 'Nature']],
+];
+async function wikimediaCategory(query, seedText) {
+  const cats = (CATEGORY_MAP.find(([re]) => re.test(query)) || [null, ['Landscapes']])[1];
+  const out = [];
+  // Vary the alphabetical start point so the same first photo is not reused daily.
+  const letter = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[
+    Math.abs([...String(seedText || query)].reduce((a, c) => a + c.charCodeAt(0), 0)) % 26];
+  for (const cat of cats) {
+    try {
+      const url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json' +
+        '&generator=categorymembers&gcmtype=file&gcmlimit=25' +
+        `&gcmtitle=${encodeURIComponent(`Category:${cat}`)}` +
+        `&gcmstartsortkeyprefix=${letter}` +
+        '&prop=imageinfo&iiprop=url|mime|size|extmetadata&iiurlwidth=1080';
+      const data = await fetchJson(url);
+      out.push(...Object.values(data?.query?.pages || {})
+        .map((page) => wikiCandidate(page, false)).filter(Boolean));
+      if (out.length >= 4) break;
+    } catch { /* next category */ }
+  }
+  return out;
+}
+/** Openverse image search — no API key for anonymous use (rate-limited,
+ * so it is one route among several, never the only one). */
+async function openverseCandidates(query) {
+  const url = 'https://api.openverse.org/v1/images/?page_size=10' +
+    '&license=cc0,pdm,by,by-sa&filter_dead=false&mature=false' +
+    `&q=${encodeURIComponent(query)}`;
+  const data = await fetchJson(url);
+  return (data.results || []).filter((r) => r.url && !badTitle(r.title) &&
+    (!r.width || r.width >= 500)).map((r) => ({ url: r.url, source: 'openverse',
+    isImage: true, credit: r.creator || null,
+    license: (r.license || '').toUpperCase() || 'see source page',
+    sourcePage: r.foreign_landing_url || null }));
+}
+
+/**
+ * Collect real free-stock background candidates, best first:
+ * connected Pexels/Pixabay video -> Wikimedia video -> Openverse image ->
+ * Wikimedia image search -> Wikimedia category image. Every route is
+ * tried with several queries; failures are skipped, never faked.
+ */
+async function findStockCandidates(queries, keys = {}, seedText) {
+  const list = Array.isArray(queries) ? queries : [queries];
+  const pexelsKey = keys.pexels || config.keys.pexels;
+  const pixabayKey = keys.pixabay || config.keys.pixabay;
+  const buckets = { keyVideo: [], wikiVideo: [], openImage: [], wikiImage: [], category: [] };
+  const jobs = [];
+  if (pexelsKey) jobs.push(pexelsCandidates(list[0], pexelsKey)
+    .then((r) => buckets.keyVideo.push(...r)).catch(() => {}));
+  if (pixabayKey) jobs.push(pixabayCandidates(list[0], pixabayKey)
+    .then((r) => buckets.keyVideo.push(...r)).catch(() => {}));
+  for (const q of list.slice(0, 2)) {
+    jobs.push(wikimediaSearch(q, 'video').then((r) => buckets.wikiVideo.push(...r)).catch(() => {}));
+    jobs.push(openverseCandidates(q).then((r) => buckets.openImage.push(...r)).catch(() => {}));
+    jobs.push(wikimediaSearch(q, 'bitmap').then((r) => buckets.wikiImage.push(...r)).catch(() => {}));
+  }
+  jobs.push(wikimediaCategory(list.join(' '), seedText)
+    .then((r) => buckets.category.push(...r)).catch(() => {}));
+  await Promise.all(jobs);
+  const ordered = [...buckets.keyVideo, ...buckets.wikiVideo, ...buckets.openImage,
+    ...buckets.wikiImage, ...buckets.category];
+  const seen = new Set();
+  return ordered.filter((c) => c.url && !seen.has(c.url) && seen.add(c.url)).slice(0, 14);
+}
+/** Back-compat: first candidate or null. */
+async function findStockClip(query, keys = {}) {
+  const candidates = await findStockCandidates(stockQueries({ stockQuery: query }), keys, query);
+  return candidates[0] || null;
+}
+const wikimediaMedia = async (query) =>
+  (await wikimediaSearch(query, 'video').catch(() => []))[0] ||
+  (await wikimediaSearch(query, 'bitmap').catch(() => []))[0] || null;
+const openverseImage = async (query) =>
+  (await openverseCandidates(query).catch(() => []))[0] || null;
+
+async function download(url, dest, isImage) {
+  const maxBytes = (isImage ? 20 : 80) * 1024 * 1024;
+  const res = await fetchImpl(url, { headers: UA,
+    signal: AbortSignal.timeout ? AbortSignal.timeout(45000) : undefined });
   if (!res.ok) throw new Error(`stock_download_${res.status}`);
+  const declared = Number(res.headers?.get?.('content-length') || 0);
+  if (declared > maxBytes) throw new Error('stock_clip_too_large');
   const buf = Buffer.from(await res.arrayBuffer());
-  if (buf.length > 200 * 1024 * 1024) throw new Error('stock_clip_too_large');
+  if (buf.length < 8000) throw new Error('stock_file_too_small');
+  if (buf.length > maxBytes) throw new Error('stock_clip_too_large');
+  const head = buf.subarray(0, 16);
+  const looksImage = head[0] === 0xff && head[1] === 0xd8 || // jpeg
+    head.subarray(1, 4).toString() === 'PNG' ||
+    head.subarray(0, 4).toString() === 'RIFF' || head.subarray(0, 3).toString() === 'GIF';
+  const looksVideo = head.subarray(4, 8).toString() === 'ftyp' ||
+    head[0] === 0x1a && head[1] === 0x45 || head.subarray(0, 4).toString() === 'OggS';
+  if (isImage ? !looksImage : !looksVideo) throw new Error('stock_file_not_real_media');
   fs.writeFileSync(dest, buf);
   return dest;
 }
@@ -189,10 +285,14 @@ async function makeVoice(lines, opts, dir, id) {
 }
 
 /**
- * Render one vertical MP4.
- * opts: {seconds, title, scriptLines, stockQuery, stockUrl, audioPath, width, height,
- *        elevenLabsKey, elevenVoiceId, language, stockKeys:{pexels,pixabay}}
- * Returns {filePath, fileName, seconds, source, credit, sourcePage, bytes}
+ * Render one vertical MP4 with a REAL stock background whenever any free
+ * source answers (see findStockCandidates). Image backgrounds move with
+ * a slow Ken Burns zoom so the video never looks like a still slide.
+ * opts: {seconds, title, scriptLines, stockQuery, stockQueries, stockUrl,
+ *        audioPath, width, height, elevenLabsKey, elevenVoiceId, language,
+ *        stockKeys:{pexels,pixabay}}
+ * Returns {filePath, fileName, seconds, source, background:{...}, credit,
+ *          license, sourcePage, voiceSource, bytes}
  */
 async function renderVideo(opts = {}) {
   const seconds = Math.max(5, Math.min(config.render.maxSeconds, Number(opts.seconds) || 45));
@@ -203,28 +303,8 @@ async function renderVideo(opts = {}) {
   const out = path.join(dir, `${id}.mp4`);
   const lines = (opts.scriptLines && opts.scriptLines.length ? opts.scriptLines : [opts.title || 'GOD AI'])
     .slice(0, 6);
+  const queries = stockQueries(opts);
 
-  let stock = null; let inputArgs; let source = 'code_animation';
-  const clipPath = path.join(dir, `${id}-src.mp4`);
-  if (opts.stockUrl || opts.stockQuery) {
-    stock = opts.stockUrl
-      ? { url: opts.stockUrl, source: opts.stockSource || 'provided', credit: null, sourcePage: null }
-      : await findStockClip(opts.stockQuery, opts.stockKeys || {});
-    if (stock) {
-      try {
-        await download(stock.url, clipPath);
-        inputArgs = stock.isImage
-          ? ['-loop', '1', '-framerate', '30', '-i', clipPath]
-          : ['-stream_loop', '-1', '-i', clipPath];
-        source = stock.source;
-      } catch { stock = null; }
-    }
-  }
-  if (!stock) {
-    // Code-animated gradient background (no AI video limit, no copyright).
-    inputArgs = ['-f', 'lavfi', '-i',
-      `gradients=s=${W}x${H}:c0=0x2a0a4a:c1=0xff2e88:c2=0xffb347:c3=0x12002b:speed=0.02:d=${seconds}`];
-  }
   const voice = (opts.audioPath && fs.existsSync(opts.audioPath))
     ? { path: opts.audioPath, source: 'provided' }
     : await makeVoice(lines, opts, dir, id);
@@ -233,32 +313,75 @@ async function renderVideo(opts = {}) {
     : ['-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100'];
   // Original generated background music (no copyright), kept very low.
   const musicArgs = ['-f', 'lavfi', '-i', 'sine=frequency=261.63:sample_rate=44100'];
-
   const font = fontPath();
-  let vf = `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},fps=30,format=yuv420p`;
-  if (font) {
+  const textFilters = () => {
+    if (!font) return '';
     const per = seconds / lines.length;
-    lines.forEach((line, i) => {
+    return lines.map((line, i) => {
       const start = (i * per).toFixed(2); const end = ((i + 1) * per).toFixed(2);
-      vf += `,drawtext=fontfile=${font}:text='${escText(line)}':fontcolor=white:fontsize=${Math.round(W / 16)}` +
+      return `,drawtext=fontfile=${font}:text='${escText(line)}':fontcolor=white:fontsize=${Math.round(W / 16)}` +
         `:borderw=3:bordercolor=black@0.7:x=(w-text_w)/2:y=h*0.72:enable='between(t,${start},${end})'`;
-    });
+    }).join('');
+  };
+  const encode = async (inputArgs, vf) => {
+    const fc = `[0:v]${vf}[v];[1:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=1[a1];` +
+      '[2:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=0.06[a2];' +
+      '[a1][a2]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[a]';
+    await run('ffmpeg', ['-y', ...inputArgs, ...audioArgs, ...musicArgs,
+      '-t', String(seconds), '-filter_complex', fc,
+      '-map', '[v]', '-map', '[a]', '-shortest',
+      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23',
+      '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out]);
+  };
+  const finish = (stock, fallbackReason) => {
+    const bytes = fs.statSync(out).size;
+    if (!bytes) throw new Error('render_produced_empty_file');
+    return { filePath: out, fileName: `${id}.mp4`, seconds,
+      source: stock ? stock.source : 'code_animation',
+      background: stock
+        ? { source: stock.source, isImage: !!stock.isImage, query: queries[0] || null,
+            credit: stock.credit || null, license: stock.license || null,
+            sourcePage: stock.sourcePage || null }
+        : { source: 'code_animation', isImage: false, query: queries[0] || null,
+            fallbackReason: fallbackReason || 'no_stock_candidate' },
+      voiceSource: voice ? voice.source : 'none',
+      credit: stock?.credit || null, license: stock?.license || null,
+      sourcePage: stock?.sourcePage || null, bytes };
+  };
+
+  let candidates = [];
+  if (opts.stockUrl) {
+    candidates = [{ url: opts.stockUrl, source: opts.stockSource || 'provided',
+      isImage: !!opts.stockIsImage, credit: null, license: null, sourcePage: null }];
+  } else if (queries.length) {
+    candidates = await findStockCandidates(queries, opts.stockKeys || {},
+      `${opts.title || ''}|${queries[0]}`);
   }
-  const fc = `[0:v]${vf}[v];[1:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=1[a1];` +
-    '[2:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=0.06[a2];' +
-    '[a1][a2]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[a]';
-  await run('ffmpeg', ['-y', ...inputArgs, ...audioArgs, ...musicArgs,
-    '-t', String(seconds), '-filter_complex', fc,
-    '-map', '[v]', '-map', '[a]', '-shortest',
-    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23',
-    '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out]);
-  try { fs.unlinkSync(clipPath); } catch { /* ignore */ }
-  const bytes = fs.statSync(out).size;
-  if (!bytes) throw new Error('render_produced_empty_file');
-  return { filePath: out, fileName: `${id}.mp4`, seconds, source,
-    voiceSource: voice ? voice.source : 'none',
-    credit: stock?.credit || null, license: stock?.license || null,
-    sourcePage: stock?.sourcePage || null, bytes };
+  const clipPath = path.join(dir, `${id}-src.bin`);
+  let lastError = candidates.length ? null : 'no_stock_candidate';
+  for (const stock of candidates.slice(0, 6)) {
+    try {
+      await download(stock.url, clipPath, stock.isImage);
+      const frames = Math.round(seconds * 30);
+      const vf = stock.isImage
+        ? `scale=${W * 2}:${H * 2}:force_original_aspect_ratio=increase,crop=${W * 2}:${H * 2},` +
+          `zoompan=z='min(zoom+0.0012,1.18)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=${W}x${H}:fps=30,` +
+          `eq=saturation=1.08:brightness=-0.04,format=yuv420p${textFilters()}`
+        : `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},fps=30,` +
+          `eq=saturation=1.08:brightness=-0.04,format=yuv420p${textFilters()}`;
+      await encode(stock.isImage ? ['-i', clipPath] : ['-stream_loop', '-1', '-i', clipPath], vf);
+      try { fs.unlinkSync(clipPath); } catch { /* ignore */ }
+      return finish(stock);
+    } catch (err) {
+      lastError = String(err.message || err).slice(0, 160);
+      try { fs.unlinkSync(clipPath); } catch { /* ignore */ }
+    }
+  }
+  // Honest last resort only: every free stock route really failed.
+  await encode(['-f', 'lavfi', '-i',
+    `gradients=s=${W}x${H}:c0=0x2a0a4a:c1=0xff2e88:c2=0xffb347:c3=0x12002b:speed=0.02:d=${seconds}`],
+    `scale=${W}:${H},fps=30,format=yuv420p${textFilters()}`);
+  return finish(null, lastError);
 }
 
 /** Public URL for a rendered file (Instagram needs a reachable video_url). */
@@ -266,5 +389,5 @@ function publicMediaUrl(fileName) {
   return `${config.publicBaseUrl}/media/${encodeURIComponent(fileName)}`;
 }
 
-module.exports = { renderVideo, findStockClip, wikimediaMedia, openverseImage, makeVoice,
+module.exports = { renderVideo, findStockClip, findStockCandidates, stockQueries, wikimediaMedia, openverseImage, makeVoice,
   ffmpegAvailable, mediaDir, publicMediaUrl, _setFetch };

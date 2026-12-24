@@ -38,6 +38,12 @@ const config = {
   siteUrl: (process.env.SITE_URL || 'https://desihasidaily.github.io').replace(/\/$/, ''),
   keys: {
     gemini: process.env.GEMINI_API_KEY || '',
+    claude: process.env.CLAUDE_API_KEY || '',
+    openai: process.env.OPENAI_API_KEY || '',
+    grok: process.env.GROK_API_KEY || '',
+    claudeModel: process.env.CLAUDE_MODEL || 'claude-3-5-haiku-latest',
+    openaiModel: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+    grokModel: process.env.GROK_MODEL || 'grok-3-mini',
     pexels: process.env.PEXELS_API_KEY || '',
     pixabay: process.env.PIXABAY_API_KEY || '',
     elevenlabs: process.env.ELEVENLABS_API_KEY || '',
