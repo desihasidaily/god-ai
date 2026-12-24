@@ -80,8 +80,14 @@ async function handler(req, res) {
     // Public wake ping for free external cron (cron-job.org): wakes the
     // sleeping free instance; does not queue posts by itself.
     if (req.method === 'GET' && path === '/api/cron/wake') {
+      // Wake ping also ticks the scheduler (idempotent: lastRunDate /
+      // premadeFor guards), so 20:00 premake + 18:30 post queue even
+      // when this ping is what woke the sleeping free instance.
+      let queued = [];
+      try { queued = await scheduler.tick(); queued.forEach((q) => queue.enqueue(q.jobId)); }
+      catch { /* store hiccup; in-process tick retries */ }
       return send(res, 200, { ok: true, awake: true, time: new Date().toISOString(),
-        cronConfigured: Boolean(config.cronSecret) });
+        cronConfigured: Boolean(config.cronSecret), queued });
     }
 
 

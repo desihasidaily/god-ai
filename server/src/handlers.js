@@ -15,7 +15,7 @@ const providers = require('./providers');
 const { keysFor } = require('./keys');
 
 const JOB_TYPES = ['make_video', 'edit_video', 'analyse_video', 'seo',
-  'upload_post', 'reply_comments', 'problem_solver', 'daily_autopilot', 'raw_footage'];
+  'upload_post', 'reply_comments', 'problem_solver', 'daily_autopilot', 'premake_video', 'raw_footage'];
 
 async function accountsFor(email, platforms) {
   const all = await store.listAccounts(email);
@@ -70,34 +70,102 @@ async function commentSweep(email, postIdsByPlatform = {}) {
   return out;
 }
 
-async function dailyAutopilot(payload) {
-  const email = String(payload.email || '').toLowerCase();
-  if (!email) throw new Error('email_required');
-  const schedule = payload.schedule || await store.getSchedule(email);
-  const dayNumber = Math.floor(Date.now() / 86400000);
+function istDate(now = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata',
+    year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+async function buildPack(email, schedule, date, topicKey) {
+  const dayNumber = Math.floor(Date.parse(`${date}T12:00:00Z`) / 86400000);
   const long = schedule.longVideoEveryDays > 0 &&
     dayNumber % schedule.longVideoEveryDays === 0;
   const seconds = Math.min(schedule.maxDurationSeconds || 180,
     long ? 150 : (schedule.durationSeconds || 45));
   const keys = await keysFor(email);
-  const pack = await content.makePack({ topicKey: payload.topicKey,
+  // Seed = email, date = target date: different video per user per day.
+  const pack = await content.makePack({ topicKey,
     language: schedule.language || 'hi', long, allowedTopics: schedule.topics,
-    seed: email, geminiKey: keys.gemini, hfToken: keys.huggingface });
-  const video = await render.renderVideo({ seconds, width: schedule.renderWidth, height: schedule.renderHeight, title: pack.title,
-    scriptLines: pack.scriptLines, stockQuery: pack.stockQuery,
+    seed: email, date, geminiKey: keys.gemini, hfToken: keys.huggingface });
+  return { pack, long, seconds, keys };
+}
+async function renderPack(email, schedule, pack, seconds, keys) {
+  return render.renderVideo({ seconds, width: schedule.renderWidth, height: schedule.renderHeight,
+    title: pack.title, scriptLines: pack.scriptLines, stockQuery: pack.stockQuery,
     language: schedule.language || 'hi', elevenLabsKey: keys.elevenlabs,
     elevenVoiceId: keys.elevenVoiceId, stockKeys: keys });
+}
+const videoMeta = (video) => ({ fileName: video.fileName,
+  url: render.publicMediaUrl(video.fileName), source: video.source,
+  credit: video.credit || null, license: video.license || null,
+  voiceSource: video.voiceSource || null,
+  sourcePage: video.sourcePage || null, bytes: video.bytes || null });
+
+async function findJob(type, email, date, excludeId) {
+  const jobs = await store.listJobs({ limit: 200 }).catch(() => []);
+  return jobs.find((j) => j.type === type && j.status === 'done' && j.id !== excludeId &&
+    String((j.payload || {}).email || '').toLowerCase() === email &&
+    ((j.payload || {}).date === date || (j.result || {}).date === date ||
+     (j.result || {}).premakeFor === date) &&
+    !(j.payload || {}).kind) || null;
+}
+
+/** Premake: render tomorrow's (or today's catch-up) video ready, with
+ * voice + music, WITHOUT uploading. daily_autopilot reuses this pack
+ * (and the rendered file if the ephemeral disk still has it). */
+async function premakeVideo(payload, jobId) {
+  const email = String(payload.email || '').toLowerCase();
+  if (!email) throw new Error('email_required');
+  const date = payload.date || istDate();
+  const existing = await findJob('premake_video', email, date, jobId);
+  if (existing && existing.result && existing.result.pack) {
+    return { ...existing.result, duplicatePrevented: true, premakeJobId: existing.id };
+  }
+  const schedule = payload.schedule || await store.getSchedule(email);
+  const { pack, long, seconds, keys } = await buildPack(email, schedule, date, payload.topicKey);
+  const video = await renderPack(email, schedule, pack, seconds, keys);
+  return { email, date, premakeFor: date, uploaded: false, long, seconds,
+    topic: pack.topic, title: pack.title, contentSource: pack.source,
+    pack, video: videoMeta(video) };
+}
+
+async function dailyAutopilot(payload, jobId) {
+  const email = String(payload.email || '').toLowerCase();
+  if (!email) throw new Error('email_required');
+  const date = payload.date || istDate();
+  // Duplicate guard: same user+date already uploaded -> never upload again.
+  const done = await findJob('daily_autopilot', email, date, jobId);
+  if (done && done.result && (done.result.uploads || []).some((u) => u.ok)) {
+    return { email, date, duplicatePrevented: true, uploads: done.result.uploads,
+      title: done.result.title || null, blocker: null, comments: [] };
+  }
+  const schedule = payload.schedule || await store.getSchedule(email);
+  const premade = await findJob('premake_video', email, date, null);
+  let pack; let video; let long; let seconds; let usedPremake = null;
+  if (premade && premade.result && premade.result.pack) {
+    pack = premade.result.pack; long = !!premade.result.long;
+    seconds = premade.result.seconds || schedule.durationSeconds || 45;
+    usedPremake = premade.id;
+    const fileName = premade.result.video && premade.result.video.fileName;
+    const filePath = fileName && `${render.mediaDir()}/${fileName}`;
+    if (filePath && fs.existsSync(filePath)) {
+      video = { ...premade.result.video, filePath };
+    } else {
+      // Ephemeral disk lost the file: re-render the SAME ready pack.
+      const keys = await keysFor(email);
+      video = await renderPack(email, schedule, pack, seconds, keys);
+    }
+  } else {
+    const built = await buildPack(email, schedule, date, payload.topicKey);
+    pack = built.pack; long = built.long; seconds = built.seconds;
+    video = await renderPack(email, schedule, pack, seconds, built.keys);
+  }
   const { results, blocker } = await publishToAll(email, pack, video,
     schedule.platforms || ['youtube', 'instagram', 'facebook']);
   const postIds = {};
   for (const r of results) if (r.ok) (postIds[r.platform] = postIds[r.platform] || []).push(r.id);
   const comments = schedule.commentReply === false ? [] : await commentSweep(email, postIds);
-  return { email, date: payload.date || null, long, seconds,
+  return { email, date, long, seconds, usedPremake,
     topic: pack.topic, title: pack.title, contentSource: pack.source,
-    video: { fileName: video.fileName, source: video.source, credit: video.credit,
-      license: video.license || null, voiceSource: video.voiceSource || null,
-      sourcePage: video.sourcePage, bytes: video.bytes },
-    uploads: results, blocker, comments };
+    video: videoMeta(video), uploads: results, blocker, comments };
 }
 
 async function runJob(job) {
@@ -142,8 +210,10 @@ async function runJob(job) {
       if (blocker && !results.length) throw new Error(blocker);
       return { placeholder: false, uploads: results, blocker };
     }
+    case 'premake_video':
+      return { placeholder: false, ...(await premakeVideo(p, job.id)) };
     case 'daily_autopilot':
-      return { placeholder: false, ...(await dailyAutopilot(p)) };
+      return { placeholder: false, ...(await dailyAutopilot(p, job.id)) };
     case 'reply_comments': {
       const email = String(p.email || '').toLowerCase();
       if (!email) throw new Error('email_required');
@@ -163,4 +233,4 @@ async function runJob(job) {
   }
 }
 
-module.exports = { JOB_TYPES, runJob, dailyAutopilot, publishToAll, commentSweep };
+module.exports = { JOB_TYPES, runJob, dailyAutopilot, premakeVideo, publishToAll, commentSweep };

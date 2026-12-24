@@ -3,11 +3,14 @@
  * Daily scheduler: default 18:30 Asia/Kolkata per activated user.
  * Free-tier reality: Render free spins down when idle, so an in-process
  * timer alone can miss 18:30. Two wakes cover it, both free:
- *  1) in-process tick every 60s while the instance is awake;
- *  2) POST /api/cron/tick (x-cron-secret) from a free external cron
- *     (e.g. cron-job.org every 10 min) — the ping also wakes Render.
+ *   1) in-process tick every 60s while the instance is awake;
+ *   2) POST /api/cron/tick (x-cron-secret) from a free external cron
+ *      (e.g. cron-job.org every 10 min) — the ping also wakes Render.
  * A run is due when local time >= postTime and lastRunDate != today,
  * so a late wake still posts that day, exactly once.
+ * Premake: at premakeTime (20:00 IST) tomorrow's video is rendered
+ * ready (premake_video job, no upload); 18:30 daily_autopilot reuses
+ * it. Missed premake catches up for today before post time.
  */
 const store = require('./store');
 
@@ -27,6 +30,31 @@ function isDue(schedule, now = new Date()) {
   return minutes >= h * 60 + (m || 0) && schedule.lastRunDate !== date;
 }
 
+function addDays(dateStr, days) {
+  const d = new Date(`${dateStr}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+function minutesOf(hhmm, fallback) {
+  const [h, m] = String(hhmm || fallback).split(':').map(Number);
+  return h * 60 + (m || 0);
+}
+/** Which date's video should be premade right now (null = none).
+ * 20:00 IST -> tomorrow's video ready today. If that was missed (server
+ * asleep), catch up for today any time before post time, so the 18:30
+ * upload still uses a ready video instead of rendering at post time. */
+function premakeTarget(schedule, now = new Date()) {
+  if (!schedule || schedule.active === false) return null;
+  const { date, minutes } = istParts(now, schedule.timezone || 'Asia/Kolkata');
+  const post = minutesOf(schedule.postTime, '18:30');
+  const premake = minutesOf(schedule.premakeTime, '20:00');
+  let target = null;
+  if (minutes < post && schedule.lastRunDate !== date) target = date;
+  else if (minutes >= premake) target = addDays(date, 1);
+  if (!target || schedule.premadeFor === target) return null;
+  return target;
+}
+
 async function tick(now = new Date()) {
   const users = await store.listUsers(500);
   const queued = [];
@@ -34,25 +62,19 @@ async function tick(now = new Date()) {
     if (!user.activated) continue;
     const schedule = await store.getSchedule(user.email);
     if (!schedule || schedule.active === false) continue;
-    const { date, minutes } = istParts(now, schedule.timezone || 'Asia/Kolkata');
-    if (isDue(schedule, now)) {
-      const job = await store.createJob({ type: 'daily_autopilot',
-        payload: { email: user.email, date, schedule } });
-      await store.saveSchedule(user.email, { lastRunDate: date });
-      queued.push({ email: user.email, jobId: job.id, date });
+    const { date } = istParts(now, schedule.timezone || 'Asia/Kolkata');
+    const target = premakeTarget(schedule, now);
+    if (target) {
+      const job = await store.createJob({ type: 'premake_video',
+        payload: { email: user.email, date: target, schedule } });
+      await store.saveSchedule(user.email, { premadeFor: target });
+      queued.push({ email: user.email, jobId: job.id, date: target, type: 'premake_video' });
     }
-    // Premake tomorrow's video from 20:00 local time, once per day.
-    if (minutes >= 20 * 60) {
-      const d = new Date(`${date}T00:00:00Z`);
-      d.setUTCDate(d.getUTCDate() + 1);
-      const tomorrow = d.toISOString().slice(0, 10);
-      if (schedule.premadeFor !== tomorrow) {
-        const job = await store.createJob({ type: 'make_video',
-          payload: { email: user.email, premakeFor: tomorrow } });
-        await store.saveSchedule(user.email, { premadeFor: tomorrow });
-        queued.push({ email: user.email, jobId: job.id, date: tomorrow, premakeFor: tomorrow });
-      }
-    }
+    if (!isDue(schedule, now)) continue;
+    const job = await store.createJob({ type: 'daily_autopilot',
+      payload: { email: user.email, date, schedule } });
+    await store.saveSchedule(user.email, { lastRunDate: date });
+    queued.push({ email: user.email, jobId: job.id, date, type: 'daily_autopilot' });
   }
   return queued;
 }
@@ -72,4 +94,4 @@ function start(onJobs) {
 }
 function stop() { if (timer) clearInterval(timer); timer = null; }
 
-module.exports = { istParts, isDue, tick, start, stop };
+module.exports = { istParts, isDue, premakeTarget, addDays, tick, start, stop };

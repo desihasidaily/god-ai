@@ -233,7 +233,7 @@ async function deleteAccount(email, provider, accountId = '') {
 const DEFAULT_SCHEDULE = { postTime: '18:30', timezone: 'Asia/Kolkata', active: true,
   durationSeconds: 45, maxDurationSeconds: 180, longVideoEveryDays: 4,
   platforms: ['youtube', 'instagram', 'facebook'], topics: [], language: 'hi',
-  commentReply: true, lastRunDate: null };
+  commentReply: true, lastRunDate: null, premakeTime: '20:00', premadeFor: null };
 async function saveSchedule(email, patch = {}) {
   const em = cleanEmail(email);
   const current = await getSchedule(em).catch(() => null);

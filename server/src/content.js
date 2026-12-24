@@ -79,9 +79,9 @@ async function huggingFacePack(topic, opts) {
 }
 
 async function makePack({ topicKey, language = 'hi', long = false, allowedTopics,
-  seed, geminiKey, hfToken } = {}) {
+  seed, geminiKey, hfToken, date } = {}) {
   const topic = TOPICS.find((t) => t.key === topicKey) ||
-    topicForDate(new Date(), allowedTopics, seed);
+    topicForDate(date ? new Date(`${date}T12:00:00Z`) : new Date(), allowedTopics, seed);
   const opts = { language, long, geminiKey, hfToken };
   if (geminiKey || config.keys.gemini) {
     try { return await geminiPack(topic, opts); }
