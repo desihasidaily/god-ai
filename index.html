@@ -2001,4 +2001,4 @@ showDemo();renderDemoUrl();
 </script><p style="text-align:center;padding:18px"><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a> · <a href="data-deletion.html">Data Deletion</a></p><p style="text-align:center;padding:10px;font-size:13px;opacity:.8">We can manage about 50 people in a minute. If the site is slow, please try again after some time.</p><script>
 async function godLiveReal(){try{let r=await fetch('https://god-ai-server.onrender.com/api/jobs');let d=await r.json();let jobs=(d.jobs||[]).slice(0,5);let el=document.getElementById('godLiveReal');if(!el){el=document.createElement('div');el.id='godLiveReal';el.style.cssText='margin:12px;padding:12px;border:1px solid #ddd;border-radius:12px';document.body.appendChild(el)}el.innerHTML='<b>Live work status</b>'+jobs.map(j=>'<div>'+new Date(j.createdAt||j.created_at).toLocaleTimeString()+' — '+(j.kind||'job')+': <b>'+j.status+'</b></div>').join('')}catch(e){}}
 godLiveReal();setInterval(godLiveReal,15000);
-</script></body></html>
+</script><p style="text-align:center"><a href="https://www.youtube.com/@GODAIIndia">GOD AI on YouTube</a></p></body></html>
