@@ -274,7 +274,7 @@ html{scroll-behavior:auto}
 <p class="muted">Sab kuch connect ho jaye, fir ek button dabao — <b>ACTIVATE GOD</b>. Uske baad GOD AI khud kaam karega: video banana, upload, title/hashtags, comments aur messages ka reply.</p>
 <div class="godStatus" id="godStatus"><span class="pulseDot" id="godPulse" hidden></span><div><b id="godStatusTitle">GOD AI is not active yet</b><div class="small" id="godStatusText">Neeche checklist dekho — jo baki hai pehle wo connect karo.</div></div></div>
 <div class="godStatus" id="serverStatus"><span class="pulseDot" id="serverPulse" hidden></span><div><b id="serverStatusTitle">Server: checking…</b><div class="small" id="serverStatusText">Connecting to the GOD AI server. First wake-up can take 30–60 seconds.</div></div></div>
-<p style="max-width:520px;margin:14px auto 4px;text-align:left"><label for="godEmail"><b>Your email</b> <span class="small">(activation isi email par save hoga)</span></label><input id="godEmail" type="email" placeholder="you@example.com" autocomplete="email" style="width:100%;padding:13px;border-radius:12px;margin-top:6px" oninput="store.set('godEmail',this.value.trim());renderGodActivation()"></p>
+<p style="max-width:520px;margin:14px auto 4px;text-align:left"><label for="godEmail"><b>Your email</b> <span class="small">(write once — same email for Login + activation)</span></label><input id="godEmail" type="email" placeholder="you@example.com" autocomplete="email" style="width:100%;padding:13px;border-radius:12px;margin-top:6px" oninput="syncGodEmail(this.value,'godEmail')"></p>
 <p class="small"><b>Sirf 2 cheez chahiye:</b> email + YouTube / Instagram / Facebook me se <b>koi EK</b> account connect. Gmail aur AI key baad me bhi connect kar sakte ho — wo activation nahi rokenge.</p>
 <div class="checkGrid" id="godChecklist"></div>
 <div id="godMissing"></div>
@@ -907,9 +907,9 @@ document.addEventListener('DOMContentLoaded',function(){if(document.getElementBy
 </nav>
 
 <div class="modal" id="loginModal"><div class="sheet"><h3>Login / Create account</h3>
-<p class="muted">Many people can use GOD AI. Each person gets their own channels, memory and schedule.</p>
+<p class="muted">Many people can use GOD AI. Each person gets their own channels, memory and schedule. <b>Write your email only once</b> — Login and the starting page use the same email automatically.</p>
 <label>Your name</label><input id="uName" placeholder="Your name">
-<label>Email</label><input id="uEmail" type="email" placeholder="you@example.com">
+<label for="uEmail">Email <span class="small">(same as starting page — filled automatically)</span></label><input id="uEmail" type="email" placeholder="you@example.com" autocomplete="email" oninput="syncGodEmail(this.value,'uEmail')">
 <label>Password</label><input id="uPass" type="password" placeholder="Create a password">
 <p><button class="gold" style="width:100%" onclick="login()">Continue</button></p>
 <button class="pill" style="width:100%" onclick="closeModal('loginModal')">Close</button>
@@ -937,6 +937,16 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem('godai_'+k))??d
    Needs the user's email; without it we say so honestly. */
 var GOD_SERVER_URL='https://god-ai-server.onrender.com';
 function godUserEmail(){var el=document.getElementById('godEmail');var e=(el?el.value.trim():'')||store.get('godEmail','')||((store.get('user',{})||{}).email||'');return e}
+/* ONE email only: Login email and starting-page email are the same value.
+   Typing in either box fills the other, so nobody writes it twice. */
+function syncGodEmail(value,source){var e=String(value==null?'':value).trim();var g=$('godEmail'),u=$('uEmail');
+if(g&&source!=='godEmail'&&g.value!==e)g.value=e;
+if(u&&source!=='uEmail'&&u.value!==e)u.value=e;
+store.set('godEmail',e);
+var user=store.get('user',{})||{};if(user.name||user.email||e){user.email=e;store.set('user',user)}
+if(typeof renderGodActivation==='function')renderGodActivation();
+return e}
+window.syncGodEmail=syncGodEmail;
 function sendKeyToServer(provider,apiKey,extra){
 var email=godUserEmail();
 if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){toast('Pehle apna email likho (ACTIVATE GOD wala), fir key connect karo');return Promise.resolve(false)}
@@ -1007,7 +1017,7 @@ function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTi
 function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.remove('on'));$('v-'+v).classList.add('on');
 document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('on',e.dataset.v===v));
 $('v-'+v).scrollIntoView({behavior:'smooth',block:'start'})}
-function openModal(id){$(id).classList.add('on')}function closeModal(id){$(id).classList.remove('on')}
+function openModal(id){if(id==='loginModal'){var user=store.get('user',{})||{};if($('uName')&&!$('uName').value)$('uName').value=user.name||'';syncGodEmail(godUserEmail(),'loginOpen')}$(id).classList.add('on')}function closeModal(id){$(id).classList.remove('on')}
 let pendingConnect=null;
 function connectFlow(name,key){pendingConnect={name,key};$('cTitle').textContent='Connect '+name;
 if(key==='gmail'){$('cBody').innerHTML='<p><b>Step 1:</b> Tap Continue. The official Google sign-in page opens.</p><p><b>Step 2:</b> Sign in there. Never type your Gmail password on GOD AI.</p><p><b>Step 3:</b> Allow mail permission so GOD AI can read support replies and prepare drafts.</p><p><b>Step 4:</b> Come back here and set auto-draft / auto-reply in Problem Solver. Money, deals and contracts always need your approval first.</p>'}
@@ -1517,8 +1527,8 @@ if(sp&&$('specialPrompt')){$('specialPrompt').value=sp;
 $('promptOut').innerHTML='<b>Your saved special request:</b> '+escHtml(sp)}
 renderAutopilot()})();
 
-function login(){const n=$('uName').value.trim(),e=$('uEmail').value.trim();if(!n||!e){toast('Please write name and email');return}
-store.set('user',{name:n,email:e});closeModal('loginModal');toast('Welcome, '+n)}
+function login(){const n=$('uName').value.trim(),e=syncGodEmail($('uEmail').value,'uEmail');if(!n||!e){toast('Please write name and email');return}
+store.set('user',{name:n,email:e});syncGodEmail(e,'login');closeModal('loginModal');toast('Welcome, '+n+' ✅ Same email saved for activation')}
 
 /* How to Use guide */
 function setHowLang(lang){const hi=lang==='hi';
@@ -1895,10 +1905,10 @@ function checkGodServer(){var t=$('serverStatusTitle'),x=$('serverStatusText'),p
 window.checkGodServer=checkGodServer;checkGodServer();
 window.activateGod=activateGod;window.deactivateGod=deactivateGod;window.renderGodActivation=renderGodActivation;
 window.addEventListener('focus',function(){renderGodActivation();if(store.get('godActivationPending',null))registerActivationOnServer()});
-(function initGodEmail(){var el=$('godEmail');if(el&&!el.value)el.value=store.get('godEmail','')||((store.get('user',{})||{}).email||'');
+(function initGodEmail(){syncGodEmail(store.get('godEmail','')||((store.get('user',{})||{}).email||''),'init');
 if(store.get('godActivationPending',null))setTimeout(registerActivationOnServer,3000);
 var em=godEmail();if(em&&!store.get('godActivated',null)){fetch(GOD_SERVER+'/api/activate/status?email='+encodeURIComponent(em)).then(function(r){return r.json()}).then(function(d){if(d&&d.activated){store.set('godActivated',{on:true,at:Date.now(),email:em,serverConfirmed:true});renderGodActivation();toast('🟢 GOD ACTIVE hai — AI IS WORKING')}}).catch(function(){})}})();
-window.addEventListener('storage',function(){renderGodActivation()});
+window.addEventListener('storage',function(){syncGodEmail(store.get('godEmail','')||((store.get('user',{})||{}).email||''),'storage')});
 renderGodActivation();
 
 
@@ -1968,7 +1978,7 @@ var KB=[
 [["source browser","photo kaha","picture","sound kaha","music kaha","free video kaha","free photo"], "Free photo/video/sound ke liye GOD AI me 🌐 Source Browser tab hai:\n1) Video / Picture / Sound chuno\n2) English search words likho (happy family, rain, cat)\n3) Preview dekho, Select karo — next video job me save ho jayega.\nPhoto/video/sound Auto Free Clips se ayega — Wikimedia Commons/Openverse, koi key nahi chahiye. Licence/credit page check karna. Copyright song/movie clip nahi milega — sirf free-license source."],
 [["pexels","pixabay","free clips","auto free clips"],"Auto Free Clips ready hai — koi key connect nahi karna. GOD AI Wikimedia Commons aur Openverse se free photo/video/sound automatic dhundhega. Source Browser me search karke Select bhi kar sakte ho."],
 [["api","key kaha","key kahan","key kaise"],"API key matlab ek secret code jo GOD AI ko AI service use karne deta hai.\nSabse easy FREE: Gemini — https://aistudio.google.com/apikey\nNaam likho (Gemini / Claude / OpenAI / Grok / ElevenLabs), main exact steps dunga. Free clips ke liye koi key nahi chahiye.\nYaad rakho: API key OPTIONAL hai. Bina key ke bhi account connect karke ACTIVATE kar sakte ho."],
-[["activate","active","kaam nahi","kam nahi","nahi hua","nehi hua"],"ACTIVATE aise hoga:\n1) Upar ACTIVATE GOD section me apna EMAIL likho\n2) YouTube / Instagram / Facebook me se kam se kam EK connect karo (official page par login + Allow, fir 'Maine sign-in + Allow kar diya' dabao)\n3) ACTIVATE GOD dabao\nAPI key zaroori nahi hai. Server jagane me 30-60 second lag sakta hai — page band mat karo, dobara try karo."],
+[["activate","active","kaam nahi","kam nahi","nahi hua","nehi hua"],"ACTIVATE aise hoga:\n1) Apna EMAIL sirf ek baar likho — Login me likha email yahan automatic aa jayega, aur yahan likha email Login me automatic aa jayega\n2) YouTube / Instagram / Facebook me se kam se kam EK connect karo (official page par login + Allow, fir 'Maine sign-in + Allow kar diya' dabao)\n3) ACTIVATE GOD dabao\nAPI key zaroori nahi hai. Server jagane me 30-60 second lag sakta hai — page band mat karo, dobara try karo."],
 [["connect","youtube","instagram","facebook","gmail","account"],"Account connect:\n1) Step 1 me Connect YouTube / Instagram / Facebook / Gmail dabao\n2) Official page khulega — wahi login karo, password GOD AI par kabhi mat likho\n3) Allow dabao, wapas aakar '✓ Maine sign-in + Allow kar diya' dabao\n4) Fir ACTIVATE GOD dabao."],
 [["password","otp","pin","safe","surakshit"],"Safe rule: Password, OTP, PIN GOD AI par ya chat me kabhi mat likho. Login hamesha official YouTube/Instagram/Facebook/Google page par hota hai. API key bhi kisi ko mat bhejo."],
 [["free","paisa","price","cost","charge"],"GOD AI website free hai (ads aayenge). Gemini/ElevenLabs ke free plan hain, aur Auto Free Clips ke liye koi key nahi chahiye. Claude/OpenAI/Grok API me paisa lag sakta hai — wo paisa wahi company tumhare account se legi, pehle unki site par price dekho. Views/income ki guarantee nahi hai."],
@@ -2052,7 +2062,7 @@ new MutationObserver(function(){markConnected()}).observe(document.body,{subtree
 var guide=document.getElementById('godFingerGuide'),gText=document.getElementById('godGuideText'),finger=document.getElementById('godFinger'),target=null;
 function saved(k,d){try{var v=JSON.parse(localStorage.getItem('godai_'+k));return v==null?d:v}catch(e){return d}}
 function nextStep(){
- var email=(document.getElementById('godEmail')||{}).value||saved('godEmail','');
+ var email=(document.getElementById('godEmail')||{}).value||saved('godEmail','')||((saved('user',{})||{}).email||'');
  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return{el:document.getElementById('godEmail'),text:'1. Pehle yahan apna email likho'};
  if(!(saved('conn_yt',false)||saved('conn_ig',false)||saved('conn_fb',false)))
   return{el:document.querySelector('#connect .connect button, #connect button'),text:'2. Ab ek account connect karo'};
