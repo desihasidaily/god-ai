@@ -256,6 +256,12 @@ html{scroll-behavior:auto}
 @keyframes softPulse{0%,100%{opacity:1}50%{opacity:.88}}
 .reveal{opacity:.25}
 .reveal.in{opacity:1}
+
+/* Clear Login popup */
+#loginModal{z-index:100001;align-items:center;padding:16px;background:rgba(0,0,0,.88);backdrop-filter:blur(6px)}
+#loginModal .sheet{border-radius:24px;border:2px solid #f5c542;box-shadow:0 20px 70px rgba(0,0,0,.7);text-align:left}
+#loginModal h3{font-size:28px;margin:0 0 10px;color:#f5c542}
+#loginModal input{font-size:17px;padding:14px}
 </style><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6674108051456605" crossorigin="anonymous"></script></head><body>
 <header><div><div class="logo">GOD <span>AI</span></div><div class="tag">YOUR SOCIAL MEDIA AGENT</div></div><div class="sp"></div>
 <button class="pill" onclick="installApp()">Install App</button><button class="gold" id="topLoginBtn" onclick="openModal('loginModal')">Login</button></header>
@@ -916,7 +922,7 @@ document.addEventListener('DOMContentLoaded',function(){if(document.getElementBy
 <button onclick="openModal('loginModal')">●<span>Login</span></button>
 </nav>
 
-<div class="modal" id="loginModal"><div class="sheet"><h3>Login / Create account</h3>
+<div class="modal" id="loginModal" role="dialog" aria-modal="true" aria-label="Login" onclick="if(event.target===this)closeModal('loginModal')"><div class="sheet"><h3>👋 Login</h3><p class="muted"><b>Ye Login popup hai.</b> Yahan name aur email likho, fir Continue dabao.</p>
 <p class="muted">Many people can use GOD AI. Each person gets their own channels, memory and schedule. <b>Write your email only here in Login</b> — activation will use this same email.</p>
 <label>Your name</label><input id="uName" placeholder="Your name">
 <label for="uEmail">Email</label><input id="uEmail" type="email" placeholder="you@example.com" autocomplete="email" oninput="syncGodEmail(this.value,'uEmail')">
@@ -1026,7 +1032,7 @@ function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTi
 function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.remove('on'));$('v-'+v).classList.add('on');
 document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('on',e.dataset.v===v));
 $('v-'+v).scrollIntoView({behavior:'smooth',block:'start'})}
-function openModal(id){if(id==='loginModal'){var user=store.get('user',{})||{};if($('uName')&&!$('uName').value)$('uName').value=user.name||'';syncGodEmail(godUserEmail(),'loginOpen')}$(id).classList.add('on')}function closeModal(id){$(id).classList.remove('on')}
+function openModal(id){if(id==='loginModal'){var user=store.get('user',{})||{};if($('uName')&&!$('uName').value)$('uName').value=user.name||'';syncGodEmail(godUserEmail(),'loginOpen')}$(id).classList.add('on');document.body.style.overflow='hidden';if(id==='loginModal')setTimeout(function(){var f=$('uName');if(f)f.focus()},80)}function closeModal(id){$(id).classList.remove('on');document.body.style.overflow=''}
 let pendingConnect=null;
 function connectFlow(name,key){pendingConnect={name,key};$('cTitle').textContent='Connect '+name;
 if(key==='gmail'){$('cBody').innerHTML='<p><b>Step 1:</b> Tap Continue. The official Google sign-in page opens.</p><p><b>Step 2:</b> Sign in there. Never type your Gmail password on GOD AI.</p><p><b>Step 3:</b> Allow mail permission so GOD AI can read support replies and prepare drafts.</p><p><b>Step 4:</b> Come back here and set auto-draft / auto-reply in Problem Solver. Money, deals and contracts always need your approval first.</p>'}
