@@ -3,6 +3,11 @@
 <title>GOD AI — Your Social Media Agent</title>
 <meta name="description" content="GOD AI makes videos, edits, analyses, schedules daily posts and replies to comments for YouTube, Instagram and Facebook.">
 <meta name="theme-color" content="#0b0a08">
+<meta name="god-ai-version" content="2026-12-24.2">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GOD AI">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href='data:application/manifest+json,{"name":"GOD AI","short_name":"GOD AI","display":"standalone","background_color":"%230b0a08","theme_color":"%230b0a08","start_url":"."}'>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#0b0a08;color:#f5efe4}
@@ -267,6 +272,16 @@ html{scroll-behavior:auto}
 #loginModal .sheet{border-radius:24px;border:2px solid #f5c542;box-shadow:0 20px 70px rgba(0,0,0,.7);text-align:left}
 #loginModal h3{font-size:28px;margin:0 0 10px;color:#f5c542}
 #loginModal input{font-size:17px;padding:14px}
+.browserSupport{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0;text-align:left}
+.browserSupport .browserCard{background:rgba(0,0,0,.32);border:1px solid #4a3d1e;border-radius:14px;padding:12px 14px;line-height:1.45}
+.browserSupport .browserCard b{color:#ffd76a}
+.browserSupport .browserCard span{display:block;color:#d8cba9;font-size:14px;margin-top:3px}
+#devUpdateBanner{position:fixed;top:76px;left:50%;transform:translateX(-50%);z-index:100000;width:min(760px,calc(100vw - 24px));background:linear-gradient(135deg,#2b2108,#17121f);border:2px solid #f5c542;border-radius:18px;padding:14px 16px;box-shadow:0 18px 55px rgba(0,0,0,.65);text-align:left}
+#devUpdateBanner[hidden]{display:none!important}
+#devUpdateBanner b{color:#ffd76a;font-size:18px}
+#devUpdateBanner p{margin:5px 0 10px;color:#f5efe4;line-height:1.45}
+#devUpdateBanner .devUpdateBtns{display:flex;gap:9px;flex-wrap:wrap}
+@media(max-width:640px){#devUpdateBanner{top:68px}}
 </style><script>
 /* Independent Login popup opener: defined in <head>, no dependency on the
    main script, server check, processing overlay or finger guide.
@@ -290,6 +305,7 @@ window.closeLoginModal=function(){
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6674108051456605" crossorigin="anonymous"></script></head><body>
 <header><div><div class="logo">GOD <span>AI</span></div><div class="tag">YOUR SOCIAL MEDIA AGENT</div></div><div class="sp"></div>
 <button class="pill" onclick="installApp()">Install App</button><button class="gold" id="topLoginBtn" type="button" onclick="return openLoginModal()">Login</button></header>
+<div id="devUpdateBanner" hidden role="alert" aria-live="polite"><b>🛠️ Developers are working — GOD AI updated</b><p id="devUpdateText">New changes are ready. Please refresh once to use the latest GOD AI.</p><div class="devUpdateBtns"><button class="gold" type="button" id="devUpdateRefresh">Refresh now</button><button class="pill" type="button" id="devUpdateDismiss">OK</button></div></div>
 <main>
 <section class="hero"><div class="heroIn"><span class="badge">FREE TO USE · ADS SUPPORT THE SERVICE</span>
 <h1>One agent for <span>YouTube, Instagram &amp; Facebook</span></h1>
@@ -319,14 +335,20 @@ window.closeLoginModal=function(){
 <div class="sp"></div><button class="gold" onclick="makeDailyReport()">📋 Today's report</button> <button class="pill" onclick="markAllAiRead()">Mark all read</button></div>
 <div class="notifBox" id="notifSettings" aria-label="Notification settings">
 <h3>📲 Phone / Browser Notifications</h3>
-<p class="muted" style="margin:0">GOD AI ka alert, brand offer, problem ya daily report aaye toh browser notification bhi milega — page band ho tab bhi, jahan browser support kare. / Get a browser notification for every important GOD AI message.</p>
+<p class="muted" style="margin:0">GOD AI ka alert, brand offer, problem ya daily report aaye toh browser notification bhi milega, jab GOD AI page/app khula ho aur browser support kare. / Get a browser notification for important GOD AI messages.</p>
+<div class="browserSupport" aria-label="Browsers that support GOD AI notifications">
+<div class="browserCard"><b>✅ Google Chrome</b><span>Android phone aur computer — supported.</span></div>
+<div class="browserCard"><b>✅ Microsoft Edge</b><span>Computer aur Android — supported.</span></div>
+<div class="browserCard"><b>✅ Mozilla Firefox</b><span>Computer aur Android — supported.</span></div>
+<div class="browserCard"><b>🍎 Safari — iPhone / iPad</b><span>Normal Safari tab me notification nahi aayega. Pehle Safari me <b>Share → Add to Home Screen</b> karo, fir Home Screen wale <b>GOD AI</b> app ko kholo aur <b>Enable notifications</b> dabao.</span></div>
+</div>
 <div class="notifBtns"><button class="gold" id="notifPermBtn" onclick="requestNotifPermission()">🔔 Enable notifications</button><button class="pill" onclick="testNotification()">Send test notification</button><span id="notifStatus" role="status">Checking…</span></div>
 <div class="notifGrid">
 <div class="switchRow"><label class="switch"><input type="checkbox" id="notifEnabled" checked onchange="saveNotifSettings()"><span class="slider"></span></label><div><b>Notifications ON</b><div class="small">Master switch — band karne par koi notification nahi jayegi.</div></div></div>
 <div class="switchRow"><label class="switch"><input type="checkbox" id="notifOnMessage" checked onchange="saveNotifSettings()"><span class="slider"></span></label><div><b>Alert / offer / problem</b><div class="small">Har naye AI message par notification.</div></div></div>
 <div class="switchRow"><label class="switch"><input type="checkbox" id="notifOnReport" checked onchange="saveNotifSettings()"><span class="slider"></span></label><div><b>Daily report</b><div class="small">Roz ki report ready hone par notification.</div></div></div>
 </div>
-<p class="small" style="margin:10px 0 0">Permission browser mangega — <b>Allow</b> dabana. Agar pehle Block kar diya hai, toh browser ki site settings se Notifications Allow karo. iPhone par pehle website ko Home Screen par Add karna pad sakta hai.</p>
+<p class="small" style="margin:10px 0 0">Permission browser mangega — <b>Allow</b> dabana. Agar pehle Block kar diya hai, toh browser ki site settings se Notifications Allow karo. iPhone/iPad par Safari me <b>Share → Add to Home Screen</b> karke installed GOD AI app se notification ON karo.</p>
 </div>
 <div class="aiMsgLatest" id="aiMsgLatest"></div>
 <div class="aiMsgFilters" id="aiMsgFilters">
@@ -1220,6 +1242,7 @@ function saveAds(){store.set('ads',{net:$('adNet').value,pub:$('pubId').value});
 function removeAds(){toast('Remove Ads: choose a plan in the app. Free plan keeps ads.')}
 let deferredPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e});
 async function installApp(){if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null}
+else if(/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))toast('iPhone/iPad Safari: Share → Add to Home Screen → GOD AI app kholo')
 else toast('Android: Chrome menu ⋮ → Add to Home screen → Install')}
 
 const aiInfo={
@@ -1830,14 +1853,16 @@ if($('notifEnabled'))$('notifEnabled').checked=s.enabled;
 if($('notifOnMessage'))$('notifOnMessage').checked=s.onMessage;
 if($('notifOnReport'))$('notifOnReport').checked=s.onReport;
 const st=$('notifStatus'),btn=$('notifPermBtn');if(!st)return;
-if(!('Notification' in window)){st.textContent='❌ Is browser me notification support nahi hai';if(btn)btn.disabled=true;return}
+const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isStandalone=window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+if(!('Notification' in window)){if(isIOS&&!isStandalone){st.textContent='🍎 Safari tab me nahi hoga — Share → Add to Home Screen, fir GOD AI app kholo';if(btn){btn.disabled=false;btn.textContent='🍎 Home Screen par Add karo'}}else{st.textContent='❌ Is browser me notification support nahi hai — Chrome, Edge ya Firefox use karo';if(btn)btn.disabled=true}return}
 if(Notification.permission==='granted'){st.textContent=s.enabled?'✅ Notifications ON hai':'⏸️ Permission hai, switch OFF hai';if(btn)btn.textContent='✅ Notifications allowed'}
 else if(Notification.permission==='denied'){st.textContent='🚫 Blocked hai — browser site settings se Allow karo';if(btn)btn.textContent='🚫 Notifications blocked'}
 else{st.textContent='Permission abhi nahi di — Enable dabao';if(btn)btn.textContent='🔔 Enable notifications'}}
 function saveNotifSettings(){store.set('notifications',{enabled:$('notifEnabled').checked,onMessage:$('notifOnMessage').checked,onReport:$('notifOnReport').checked});
 renderNotifSettings();toast('Notification settings saved')}
 async function requestNotifPermission(){
-if(!('Notification' in window)){toast('Is browser me notifications support nahi hai');renderNotifSettings();return 'unsupported'}
+if(!('Notification' in window)){const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);toast(isIOS?'Safari me Share → Add to Home Screen karo, fir GOD AI app kholkar Enable dabao':'Chrome, Edge ya Firefox me notifications support hai');renderNotifSettings();return 'unsupported'}
 try{const p=await Notification.requestPermission();renderNotifSettings();
 if(p==='granted'){toast('✅ Notifications ON ho gaya');showGodNotification('🔔 GOD AI notifications ON','Alert, brand offer, problem aur daily report ab notification me bhi aayega.','godai-welcome')}
 else if(p==='denied')toast('🚫 Notification blocked — browser site settings se Allow karo');
@@ -2334,4 +2359,73 @@ if(loginEmail)loginEmail.addEventListener('change',function(){setTimeout(window.
 })();
 </script>
 
+
+<!-- Developers-working alert: shown ONLY when the GOD AI version changes -->
+<script>
+(function(){
+var meta=document.querySelector('meta[name="god-ai-version"]');
+var current=meta?meta.getAttribute('content'):'';
+var banner=document.getElementById('devUpdateBanner');
+var text=document.getElementById('devUpdateText');
+var refreshBtn=document.getElementById('devUpdateRefresh');
+var dismissBtn=document.getElementById('devUpdateDismiss');
+if(!current||!banner)return;
+var seenKey='godai_seenAppVersion';
+var dismissedKey='godai_dismissedUpdateVersion';
+var pendingVersion='';
+function storageGet(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
+function storageSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function hasExistingGodData(){
+  try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i)||'';if(k.indexOf('godai_')===0&&k!==seenKey&&k!==dismissedKey)return true}}catch(e){}
+  return false;
+}
+function showUpdate(version,isReadyToRefresh){
+  if(!version||version===storageGet(dismissedKey))return;
+  pendingVersion=version;
+  if(text)text.textContent=isReadyToRefresh
+    ?'A new GOD AI update is ready. Developers have made changes — please refresh once to use the latest version.'
+    :'New changes have been added to GOD AI. You are now using the latest version.';
+  banner.hidden=false;
+}
+function hideUpdate(markSeen){
+  banner.hidden=true;
+  if(markSeen&&pendingVersion){storageSet(seenKey,pendingVersion);storageSet(dismissedKey,pendingVersion)}
+  pendingVersion='';
+}
+if(refreshBtn)refreshBtn.addEventListener('click',function(){
+  var v=pendingVersion||current;
+  storageSet(seenKey,v);storageSet(dismissedKey,v);
+  var url=window.location.href.split('#')[0];
+  url+=(url.indexOf('?')>=0?'&':'?')+'godai_v='+encodeURIComponent(v);
+  window.location.replace(url);
+});
+if(dismissBtn)dismissBtn.addEventListener('click',function(){hideUpdate(true)});
+
+/* First visit: save silently. Returning user + changed version: alert once. */
+var seen=storageGet(seenKey);
+if(!seen&&!hasExistingGodData())storageSet(seenKey,current);
+else if(seen!==current)showUpdate(current,false);
+
+/* While the page stays open, quietly check for a newer published version.
+   No banner is shown unless the version is actually different. */
+var checking=false,lastCheck=0;
+function checkForUpdate(){
+  if(checking||!banner.hidden||Date.now()-lastCheck<5*60*1000||!/^https?:$/.test(window.location.protocol))return;
+  checking=true;lastCheck=Date.now();
+  var url=window.location.href.split('#')[0];
+  url+=(url.indexOf('?')>=0?'&':'?')+'godai_update_check='+Date.now();
+  fetch(url,{cache:'no-store',credentials:'same-origin'})
+    .then(function(r){return r.ok?r.text():''})
+    .then(function(html){
+      var m=html.match(/<meta\s+name=["']god-ai-version["']\s+content=["']([^"']+)["']/i);
+      if(m&&m[1]&&m[1]!==current)showUpdate(m[1],true);
+    })
+    .catch(function(){})
+    .then(function(){checking=false});
+}
+setInterval(checkForUpdate,5*60*1000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)checkForUpdate()});
+window.addEventListener('focus',checkForUpdate);
+})();
+</script>
 </body></html>
