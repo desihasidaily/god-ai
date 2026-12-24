@@ -1871,12 +1871,12 @@ var pulse=$('godPulse'),title=$('godStatusTitle'),text=$('godStatusText'),miss=$
 if(godWorkTimer){clearInterval(godWorkTimer);godWorkTimer=null}
 if(active){
 if(pulse)pulse.hidden=false;
-if(title)title.textContent='✅ GOD AI Active hai';
+if(title)title.textContent='✅ Activated';
 if(text)text.textContent=GOD_WORK_LINES[0];
 godWorkIdx=0;
 godWorkTimer=setInterval(function(){godWorkIdx=(godWorkIdx+1)%GOD_WORK_LINES.length;var t=$('godStatusText');if(t)t.textContent=GOD_WORK_LINES[godWorkIdx]},4000);
 if(miss)miss.textContent=store.get('godActivationPending',null)?'🟡 Server save pending hai (free server jag raha hai) — automatic retry hoga. GOD is device par active hai.':'';
-if(btn){btn.textContent='✅ Active';btn.disabled=false}
+if(btn){btn.textContent='✅ Activated';btn.disabled=false}
 if(pause)pause.hidden=false;
 }else{
 if(pulse)pulse.hidden=true;
