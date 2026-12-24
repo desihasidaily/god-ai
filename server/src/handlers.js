@@ -96,12 +96,19 @@ const aiKeys = (keys) => ({ geminiKey: keys.gemini, claudeKey: keys.claude,
   grokKey: keys.grok, openaiKey: keys.openai, hfToken: keys.huggingface });
 
 async function renderPack(email, schedule, pack, seconds, keys) {
-  const video = await render.renderVideo({ seconds, width: schedule.renderWidth,
+  const once = () => render.renderVideo({ seconds, width: schedule.renderWidth,
     height: schedule.renderHeight, title: pack.title, scriptLines: pack.scriptLines,
     stockQuery: pack.stockQuery, stockQueries: pack.stockQueries,
     hook: pack.hook, thumbnailText: pack.thumbnailText, topic: pack.topic,
     language: schedule.language || 'hi', elevenLabsKey: keys.elevenlabs,
     elevenVoiceId: keys.elevenVoiceId, stockKeys: keys });
+  let video = await once();
+  // Voice is mandatory (owner rule): a voiceless render is retried once
+  // before it can ever be uploaded/scheduled.
+  if (!video.voiceSource || video.voiceSource === 'none') {
+    const retry = await once().catch(() => null);
+    if (retry && retry.voiceSource && retry.voiceSource !== 'none') video = retry;
+  }
   // Honest attribution for the real stock background (CC BY needs it).
   if (video.source !== 'code_animation' && pack.description &&
       !pack.description.includes('Background:')) {
@@ -126,7 +133,8 @@ const videoMeta = (video) => ({ fileName: video.fileName,
   url: render.publicMediaUrl(video.fileName), source: video.source,
   background: video.background || null, editing: video.editing || null,
   credit: video.credit || null, license: video.license || null,
-  voiceSource: video.voiceSource || null, music: video.music || null,
+  voiceSource: video.voiceSource || null, voiceError: video.voiceError || null,
+  music: video.music || null,
   thumbnail: video.thumbnail ? { fileName: video.thumbnail.fileName,
     url: render.publicMediaUrl(video.thumbnail.fileName) } : null,
   sourcePage: video.sourcePage || null, bytes: video.bytes || null });
@@ -162,12 +170,14 @@ async function premakeVideo(payload, jobId) {
       return { ...existing.result, duplicatePrevented: true, premakeJobId: existing.id };
     }
     // Older premake rendered but not scheduled on YouTube: schedule it now
-    // (same pack; re-render only if ephemeral file is gone).
+    // (same pack; re-render if ephemeral file is gone OR the old render
+    // has no voiceover — a voiceless video must never be scheduled).
     const pack = existing.result.pack;
     const seconds = existing.result.seconds || schedule.durationSeconds || 45;
     const fileName = existing.result.video?.fileName;
     const filePath = fileName && `${render.mediaDir()}/${fileName}`;
-    const video = filePath && fs.existsSync(filePath)
+    const oldVoice = existing.result.video?.voiceSource;
+    const video = filePath && fs.existsSync(filePath) && oldVoice && oldVoice !== 'none'
       ? { ...existing.result.video, filePath }
       : await renderPack(email, schedule, pack, seconds, await keysFor(email));
     const publishAt = publishAtFor(date, schedule);
@@ -221,10 +231,15 @@ async function dailyAutopilot(payload, jobId) {
     usedPremake = premade.id;
     const fileName = premade.result.video && premade.result.video.fileName;
     const filePath = fileName && `${render.mediaDir()}/${fileName}`;
-    if (filePath && fs.existsSync(filePath)) {
+    const premadeVoice = premade.result.video?.voiceSource;
+    const alreadyScheduled = (premade.result.scheduledUploads || [])
+      .some((u) => u.ok && u.scheduled);
+    if (filePath && fs.existsSync(filePath) &&
+        (alreadyScheduled || (premadeVoice && premadeVoice !== 'none'))) {
       video = { ...premade.result.video, filePath };
     } else {
-      // Ephemeral disk lost the file: re-render the SAME ready pack.
+      // Ephemeral disk lost the file, or old premake has no voiceover:
+      // re-render the SAME ready pack (voice mandatory).
       const keys = await keysFor(email);
       video = await renderPack(email, schedule, pack, seconds, keys);
     }

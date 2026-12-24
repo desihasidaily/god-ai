@@ -265,23 +265,104 @@ async function elevenLabsVoice(text, apiKey, voiceId, dest) {
   fs.writeFileSync(dest, buf);
   return dest;
 }
-/** Voiceover: user's ElevenLabs key first, free espeak-ng fallback, else null. */
+/** Spoken text: strip emoji/symbols TTS engines choke on, keep words. */
+function speakableText(lines) {
+  return lines.map((l) => String(l || '')
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, ' ')
+    .replace(/\s+/g, ' ').trim().replace(/[!?]+$/, '.')
+    .replace(/([^.])$/, '$1.'))
+    .filter(Boolean).join(' ... ');
+}
+/** Google Translate TTS language codes (free, no key). 'as' has no
+ * Google voice; Bengali is the closest supported neighbour. */
+const GTTS_LANG = { hi: 'hi', en: 'en', as: 'bn', bn: 'bn', ta: 'ta', te: 'te',
+  mr: 'mr', gu: 'gu', pa: 'pa', ur: 'ur', kn: 'kn', ml: 'ml', es: 'es',
+  fr: 'fr', ar: 'ar', de: 'de', pt: 'pt', ru: 'ru', ja: 'ja', ko: 'ko' };
+/** Split into <=180-char chunks on sentence/word boundaries (endpoint cap). */
+function ttsChunks(text, max = 180) {
+  const chunks = []; let cur = '';
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    if (cur && (cur.length + 1 + word.length) > max) { chunks.push(cur); cur = word; }
+    else cur = cur ? `${cur} ${word}` : word;
+    while (cur.length > max) { chunks.push(cur.slice(0, max)); cur = cur.slice(max); }
+  }
+  if (cur) chunks.push(cur);
+  return chunks;
+}
+/** Free Hindi/regional voice, no key, no binary needed: Google Translate
+ * TTS. This is the route that works on Render even when the service is
+ * NOT running the Dockerfile (no espeak-ng binary — that is exactly why
+ * voiceSource was 'none' on 24 Dec). Chunked, then joined with ffmpeg. */
+async function googleTtsVoice(text, lang, dir, id) {
+  const tl = GTTS_LANG[lang] || 'hi';
+  const chunks = ttsChunks(text);
+  if (!chunks.length) throw new Error('gtts_no_text');
+  const parts = [];
+  for (let i = 0; i < chunks.length; i++) {
+    const url = 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob'
+      + `&tl=${tl}&q=${encodeURIComponent(chunks[i])}`;
+    const res = await fetchImpl(url, { headers: {
+      'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36' },
+      signal: AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined });
+    if (!res.ok) throw new Error(`gtts_${res.status}`);
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length < 500) throw new Error('gtts_empty_audio');
+    const p = path.join(dir, `${id}-gtts-${i}.mp3`);
+    fs.writeFileSync(p, buf); parts.push(p);
+  }
+  if (parts.length === 1) return parts[0];
+  const list = path.join(dir, `${id}-gtts.txt`);
+  fs.writeFileSync(list, parts.map((p) => `file '${p.replace(/'/g, "'\\''")}'`).join('\n'));
+  const dest = path.join(dir, `${id}-voice-gtts.wav`);
+  await run('ffmpeg', ['-y', '-f', 'concat', '-safe', '0', '-i', list,
+    '-ar', '44100', '-ac', '1', dest], 60000);
+  if (!fs.existsSync(dest) || fs.statSync(dest).size < 1000) throw new Error('gtts_join_failed');
+  return dest;
+}
+/** ffmpeg's built-in flite synth — last resort, needs no binary/key.
+ * English voice, so Roman-script lines only; Devanagari is skipped. */
+async function fliteVoice(text, dir, id) {
+  const ascii = text.replace(/[^\x20-\x7E]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (ascii.replace(/[^a-zA-Z]/g, '').length < 10) throw new Error('flite_no_ascii_text');
+  const safe = ascii.replace(/\\/g, ' ').replace(/'/g, ' ').replace(/:/g, ',');
+  const dest = path.join(dir, `${id}-voice-flite.wav`);
+  await run('ffmpeg', ['-y', '-f', 'lavfi',
+    '-i', `flite=text='${safe}':voice=slt`, '-ar', '44100', dest], 60000);
+  if (!fs.existsSync(dest) || fs.statSync(dest).size < 1000) throw new Error('flite_empty');
+  return dest;
+}
+/** Voiceover, guaranteed chain: user's ElevenLabs key -> free Google TTS
+ * (proper Hindi voice, no binary) -> espeak-ng binary if present ->
+ * ffmpeg flite. Returns {path, source} or {path:null, source:'none',
+ * error} with every failure reason, never a silent unexplained null. */
 async function makeVoice(lines, opts, dir, id) {
-  const text = lines.map((l) => l.replace(/[!?]+$/,'.')).join(' ... ');
+  const text = speakableText(lines);
+  const lang = /^[a-z]{2}$/.test(opts.language || '') ? opts.language : 'hi';
+  const errors = [];
   if (opts.elevenLabsKey) {
     try {
       const dest = path.join(dir, `${id}-voice.mp3`);
       await elevenLabsVoice(text, opts.elevenLabsKey, opts.elevenVoiceId, dest);
       return { path: dest, source: 'elevenlabs' };
-    } catch { /* quota/key problem -> free voice, post never stops */ }
+    } catch (e) { errors.push(`elevenlabs:${e.message}`); }
   }
   try {
-    const dest = path.join(dir, `${id}-voice.wav`);
-    const lang = /^[a-z]{2}$/.test(opts.language || '') ? opts.language : 'hi';
-    await run('espeak-ng', ['-v', lang, '-s', '150', '-p', '45', '-a', '180', '-w', dest, text], 60000);
-    if (fs.existsSync(dest) && fs.statSync(dest).size > 1000) return { path: dest, source: 'espeak' };
-  } catch { /* espeak missing (non-Docker) -> silent + music */ }
-  return null;
+    const dest = await googleTtsVoice(text, lang, dir, id);
+    return { path: dest, source: 'google_tts' };
+  } catch (e) { errors.push(`google_tts:${e.message}`); }
+  for (const v of [...new Set([lang, 'en'])]) {
+    try {
+      const dest = path.join(dir, `${id}-voice.wav`);
+      await run('espeak-ng', ['-v', v, '-s', '150', '-p', '45', '-a', '180', '-w', dest, text], 60000);
+      if (fs.existsSync(dest) && fs.statSync(dest).size > 1000) return { path: dest, source: 'espeak' };
+      errors.push(`espeak_${v}:empty`);
+    } catch (e) { errors.push(`espeak_${v}:${e.message}`); }
+  }
+  try {
+    const dest = await fliteVoice(text, dir, id);
+    return { path: dest, source: 'flite' };
+  } catch (e) { errors.push(`flite:${e.message}`); }
+  return { path: null, source: 'none', error: errors.join(' | ').slice(0, 500) };
 }
 
 /** Free-licensed music only. Licence allowlist is enforced on EVERY
@@ -537,6 +618,15 @@ async function renderVideo(opts = {}) {
   const W = opts.width || config.render.width;
   const H = opts.height || config.render.height;
   const dir = mediaDir();
+  // Ephemeral disk is small: prune renders older than 36h so the disk
+  // never fills and silently breaks voice/render (seen locally 24 Dec).
+  try {
+    const cutoff = Date.now() - 36 * 3600 * 1000;
+    for (const f of fs.readdirSync(dir)) {
+      const p = path.join(dir, f);
+      if (fs.statSync(p).mtimeMs < cutoff) fs.rmSync(p, { force: true });
+    }
+  } catch { /* prune is best-effort */ }
   const id = randomUUID();
   const out = path.join(dir, `${id}.mp4`);
   const lines = (opts.scriptLines && opts.scriptLines.length ? opts.scriptLines : [opts.title || 'GOD AI'])
@@ -549,7 +639,8 @@ async function renderVideo(opts = {}) {
   const voice = (opts.audioPath && fs.existsSync(opts.audioPath))
     ? { path: opts.audioPath, source: 'provided' }
     : await makeVoice(lines, opts, dir, id);
-  const voiceDur = voice ? await probeDuration(voice.path) : null;
+  const hasVoice = !!(voice && voice.path);
+  const voiceDur = hasVoice ? await probeDuration(voice.path) : null;
   const music = await freeMusic(dir, id, opts);
   const font = fontPath();
   const chunks = captionChunks(lines, seconds);
@@ -669,7 +760,7 @@ async function renderVideo(opts = {}) {
     const musicIdx = scenes.length + 1;
     const sfxIdx = scenes.length + 2;
     const cuts = plan.starts.slice(1);
-    inputArgs.push(...(voice ? ['-i', voice.path]
+    inputArgs.push(...(hasVoice ? ['-i', voice.path]
       : ['-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100']));
     inputArgs.push(...(music.path ? ['-stream_loop', '-1', '-i', music.path]
       : ['-f', 'lavfi', '-i',
@@ -749,7 +840,8 @@ async function renderVideo(opts = {}) {
           'hook_pop', 'progress_bar', 'end_cta'],
         audio: 'voice_compressed_music_ducking_whoosh_cuts',
         fallbackReason: editInfo?.fallbackReason || null },
-      voiceSource: voice ? voice.source : 'none',
+      voiceSource: hasVoice ? voice.source : 'none',
+      voiceError: hasVoice ? null : (voice?.error || 'voice_failed'),
       music: { source: music.source, title: music.title || null,
         credit: music.credit || null, license: music.license || null,
         licenseUrl: music.licenseUrl || null,
@@ -823,5 +915,5 @@ function publicMediaUrl(fileName) {
   return `${config.publicBaseUrl}/media/${encodeURIComponent(fileName)}`;
 }
 
-module.exports = { renderVideo, scenePlan, captionChunks, probeDuration, freeMusic, musicQueries, allowedMusicLicense, openverseMusicCandidates, wikimediaMusicSearch, wikimediaMusicCategory, makeThumbnail, findStockClip, findStockCandidates, stockQueries, wikimediaMedia, openverseImage, makeVoice,
+module.exports = { renderVideo, scenePlan, captionChunks, probeDuration, freeMusic, musicQueries, allowedMusicLicense, openverseMusicCandidates, wikimediaMusicSearch, wikimediaMusicCategory, makeThumbnail, findStockClip, findStockCandidates, stockQueries, wikimediaMedia, openverseImage, makeVoice, speakableText, ttsChunks,
   ffmpegAvailable, mediaDir, publicMediaUrl, _setFetch };
