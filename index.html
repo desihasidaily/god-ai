@@ -259,12 +259,37 @@ html{scroll-behavior:auto}
 
 /* Clear Login popup */
 #loginModal{z-index:100001;align-items:center;padding:16px;background:rgba(0,0,0,.88);backdrop-filter:blur(6px)}
+#loginModal.on{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+#topLoginBtn{position:relative;z-index:30;pointer-events:auto!important}
+#godProcessing,#godFingerGuide,#toast{pointer-events:none!important}
+#godActivationSuccess:not(.on){pointer-events:none!important}
+#godActivationSuccess.on{pointer-events:auto!important}
 #loginModal .sheet{border-radius:24px;border:2px solid #f5c542;box-shadow:0 20px 70px rgba(0,0,0,.7);text-align:left}
 #loginModal h3{font-size:28px;margin:0 0 10px;color:#f5c542}
 #loginModal input{font-size:17px;padding:14px}
-</style><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6674108051456605" crossorigin="anonymous"></script></head><body>
+</style><script>
+/* Independent Login popup opener: defined in <head>, no dependency on the
+   main script, server check, processing overlay or finger guide.
+   Even if another script fails, tapping Login must open the popup. */
+window.openLoginModal=function(){
+ var m=document.getElementById('loginModal');if(!m)return false;
+ var p=document.getElementById('godProcessing');if(p){p.classList.remove('on');p.style.pointerEvents='none'}
+ var s=document.getElementById('godActivationSuccess');if(s&&!s.classList.contains('on')){s.hidden=true;s.style.pointerEvents='none'}
+ m.hidden=false;m.classList.add('on');
+ m.style.display='flex';m.style.visibility='visible';m.style.opacity='1';m.style.pointerEvents='auto';m.style.zIndex='100001';
+ document.body.style.overflow='hidden';
+ try{var u=JSON.parse(localStorage.getItem('godai_user')||'{}')||{};var n=document.getElementById('uName');if(n&&!n.value)n.value=u.name||'';var e=document.getElementById('uEmail');if(e&&!e.value)e.value=u.email||JSON.parse(localStorage.getItem('godai_godEmail')||'""')||''}catch(err){}
+ setTimeout(function(){var f=document.getElementById('uName');if(f)try{f.focus()}catch(err){}},80);
+ return false;
+};
+window.closeLoginModal=function(){
+ var m=document.getElementById('loginModal');if(m){m.classList.remove('on');m.style.display='none';m.style.visibility='hidden';m.style.opacity='0';m.style.pointerEvents='none'}
+ document.body.style.overflow='';return false;
+};
+</script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6674108051456605" crossorigin="anonymous"></script></head><body>
 <header><div><div class="logo">GOD <span>AI</span></div><div class="tag">YOUR SOCIAL MEDIA AGENT</div></div><div class="sp"></div>
-<button class="pill" onclick="installApp()">Install App</button><button class="gold" id="topLoginBtn" onclick="openModal('loginModal')">Login</button></header>
+<button class="pill" onclick="installApp()">Install App</button><button class="gold" id="topLoginBtn" type="button" onclick="return openLoginModal()">Login</button></header>
 <main>
 <section class="hero"><div class="heroIn"><span class="badge">FREE TO USE · ADS SUPPORT THE SERVICE</span>
 <h1>One agent for <span>YouTube, Instagram &amp; Facebook</span></h1>
@@ -919,16 +944,16 @@ document.addEventListener('DOMContentLoaded',function(){if(document.getElementBy
 <button onclick="document.getElementById('connect').scrollIntoView({behavior:'smooth'})">⇄<span>Connect</span></button>
 <button onclick="show('make')">▶<span>Make</span></button>
 <button onclick="show('memory')">◉<span>Memory</span></button>
-<button onclick="openModal('loginModal')">●<span>Login</span></button>
+<button type="button" onclick="return openLoginModal()">●<span>Login</span></button>
 </nav>
 
-<div class="modal" id="loginModal" role="dialog" aria-modal="true" aria-label="Login" onclick="if(event.target===this)closeModal('loginModal')"><div class="sheet"><h3>👋 Login</h3><p class="muted"><b>Ye Login popup hai.</b> Yahan name aur email likho, fir Continue dabao.</p>
+<div class="modal" id="loginModal" role="dialog" aria-modal="true" aria-label="Login" onclick="if(event.target===this)closeLoginModal()"><div class="sheet"><h3>👋 Login</h3><p class="muted"><b>Ye Login popup hai.</b> Yahan name aur email likho, fir Continue dabao.</p>
 <p class="muted">Many people can use GOD AI. Each person gets their own channels, memory and schedule. <b>Write your email only here in Login</b> — activation will use this same email.</p>
 <label>Your name</label><input id="uName" placeholder="Your name">
 <label for="uEmail">Email</label><input id="uEmail" type="email" placeholder="you@example.com" autocomplete="email" oninput="syncGodEmail(this.value,'uEmail')">
 <label>Password</label><input id="uPass" type="password" placeholder="Create a password">
 <p><button class="gold" style="width:100%" onclick="login()">Continue</button></p>
-<button class="pill" style="width:100%" onclick="closeModal('loginModal')">Close</button>
+<button class="pill" type="button" style="width:100%" onclick="return closeLoginModal()">Close</button>
 <p class="small">Your login details stay on this device in this version. Server accounts keep each user's data separate.</p></div></div>
 
 <div class="modal" id="connectModal"><div class="sheet"><h3 id="cTitle">Connect</h3><div id="cBody" class="muted"></div>
@@ -1032,7 +1057,7 @@ function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTi
 function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.remove('on'));$('v-'+v).classList.add('on');
 document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('on',e.dataset.v===v));
 $('v-'+v).scrollIntoView({behavior:'smooth',block:'start'})}
-function openModal(id){if(id==='loginModal'){var user=store.get('user',{})||{};if($('uName')&&!$('uName').value)$('uName').value=user.name||'';syncGodEmail(godUserEmail(),'loginOpen')}$(id).classList.add('on');document.body.style.overflow='hidden';if(id==='loginModal')setTimeout(function(){var f=$('uName');if(f)f.focus()},80)}function closeModal(id){$(id).classList.remove('on');document.body.style.overflow=''}
+function openModal(id){if(id==='loginModal'){openLoginModal();try{var user=store.get('user',{})||{};if($('uName')&&!$('uName').value)$('uName').value=user.name||'';syncGodEmail(godUserEmail(),'loginOpen')}catch(e){}return}$(id).classList.add('on');document.body.style.overflow='hidden'}function closeModal(id){if(id==='loginModal'){closeLoginModal();return}$(id).classList.remove('on');document.body.style.overflow=''}
 let pendingConnect=null;
 function connectFlow(name,key){pendingConnect={name,key};$('cTitle').textContent='Connect '+name;
 if(key==='gmail'){$('cBody').innerHTML='<p><b>Step 1:</b> Tap Continue. The official Google sign-in page opens.</p><p><b>Step 2:</b> Sign in there. Never type your Gmail password on GOD AI.</p><p><b>Step 3:</b> Allow mail permission so GOD AI can read support replies and prepare drafts.</p><p><b>Step 4:</b> Come back here and set auto-draft / auto-reply in Problem Solver. Money, deals and contracts always need your approval first.</p>'}
@@ -2069,7 +2094,7 @@ function hideProcessingSoon(ms){clearTimeout(timer);timer=setTimeout(function(){
 window.godShowProcessing=showProcessing;window.godHideProcessing=function(){hideProcessingSoon(100)};
 /* Spinner after button actions */
 document.addEventListener('click',function(e){
- var b=e.target.closest('button');if(!b||b.id==='godGuideClose'||b.closest('#godActivationSuccess'))return;
+ var b=e.target&&e.target.closest?e.target.closest('button'):null;if(!b||b.id==='godGuideClose'||b.id==='topLoginBtn'||b.closest('#godActivationSuccess')||b.closest('#loginModal'))return;
  var label=(b.textContent||'').trim().replace(/\s+/g,' ');
  if(/connect|activate|save|make|search|find|upload|login|continue|report|enable|test/i.test(label))showProcessing('Processing… please wait');
  else{showProcessing('Working…');}
