@@ -9,7 +9,8 @@
  * A run is due when local time >= postTime and lastRunDate != today,
  * so a late wake still posts that day, exactly once.
  * Premake: at premakeTime (20:00 IST) tomorrow's video is rendered
- * ready (premake_video job, no upload); 18:30 daily_autopilot reuses
+ * ready and uploaded to YouTube private scheduled for 18:30 IST;
+ * 18:30 daily_autopilot reuses
  * it. Missed premake catches up for today before post time.
  */
 const store = require('./store');

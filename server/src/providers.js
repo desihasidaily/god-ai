@@ -26,7 +26,7 @@ async function jsonOrThrow(res, what) {
 }
 
 /* ---------------- YouTube ---------------- */
-async function youtubeUpload(account, { filePath, title, description, tags, categoryId, privacy = 'public', thumbnailPath }) {
+async function youtubeUpload(account, { filePath, title, description, tags, categoryId, privacy = 'public', publishAt, thumbnailPath }) {
   const token = await oauth.accessTokenFor(account);
   const bytes = fs.readFileSync(filePath);
   const init = await fetchImpl(
@@ -37,7 +37,8 @@ async function youtubeUpload(account, { filePath, title, description, tags, cate
       body: JSON.stringify({
         snippet: { title: String(title).slice(0, 100), description: description || '',
           tags: tags || [], categoryId: categoryId || '24' },
-        status: { privacyStatus: privacy, selfDeclaredMadeForKids: false },
+        status: { privacyStatus: publishAt ? 'private' : privacy, selfDeclaredMadeForKids: false,
+          ...(publishAt ? { publishAt } : {}) },
       }),
     });
   if (!init.ok) await jsonOrThrow(init, 'youtube_upload_init');
@@ -48,7 +49,9 @@ async function youtubeUpload(account, { filePath, title, description, tags, cate
     body: bytes,
   });
   const data = await jsonOrThrow(put, 'youtube_upload');
-  const out = { platform: 'youtube', id: data.id, url: `https://youtube.com/shorts/${data.id}` };
+  const out = { platform: 'youtube', id: data.id, url: `https://youtube.com/shorts/${data.id}`,
+    privacyStatus: publishAt ? 'private' : privacy,
+    ...(publishAt ? { scheduled: true, publishAt } : {}) };
   // Auto thumbnail (best effort): custom thumbnails need a phone-verified
   // channel; failure is reported honestly, upload itself never fails.
   if (thumbnailPath && fs.existsSync(thumbnailPath)) {

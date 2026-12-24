@@ -23,7 +23,7 @@ async function accountsFor(email, platforms) {
     (!platforms || platforms.includes(a.provider)));
 }
 
-async function publishToAll(email, pack, video, platforms) {
+async function publishToAll(email, pack, video, platforms, opts = {}) {
   const accounts = await accountsFor(email, platforms);
   const results = [];
   if (!accounts.length) {
@@ -38,7 +38,8 @@ async function publishToAll(email, pack, video, platforms) {
         posted = await providers.youtubeUpload(account, { filePath: video.filePath,
           title: pack.title, description: pack.description, tags: pack.tags,
           categoryId: pack.categoryId,
-          thumbnailPath: thumbPath && fs.existsSync(thumbPath) ? thumbPath : null });
+          thumbnailPath: thumbPath && fs.existsSync(thumbPath) ? thumbPath : null,
+          publishAt: opts.youtubePublishAt || null });
       } else if (account.provider === 'facebook') {
         posted = await providers.facebookUpload(account, { filePath: video.filePath,
           title: pack.title, description: pack.description });
@@ -139,22 +140,65 @@ async function findJob(type, email, date, excludeId) {
     !(j.payload || {}).kind) || null;
 }
 
+function publishAtFor(date, schedule) {
+  const [h, m] = String(schedule.postTime || '18:30').split(':').map(Number);
+  // Asia/Kolkata = UTC+05:30, no DST.
+  const utc = Date.UTC(...date.split('-').map(Number).map((v,i)=>i===1?v-1:v), h, m || 0) - 330*60000;
+  return new Date(utc).toISOString();
+}
+
 /** Premake: render tomorrow's (or today's catch-up) video ready, with
- * voice + music, WITHOUT uploading. daily_autopilot reuses this pack
+ * voice + music, uploads to YouTube private scheduled for postTime (18:30 IST)
+ * when far enough ahead. daily_autopilot reuses this pack
  * (and the rendered file if the ephemeral disk still has it). */
 async function premakeVideo(payload, jobId) {
   const email = String(payload.email || '').toLowerCase();
   if (!email) throw new Error('email_required');
   const date = payload.date || istDate();
   const existing = await findJob('premake_video', email, date, jobId);
-  if (existing && existing.result && existing.result.pack) {
-    return { ...existing.result, duplicatePrevented: true, premakeJobId: existing.id };
-  }
   const schedule = payload.schedule || await store.getSchedule(email);
+  if (existing && existing.result && existing.result.pack) {
+    if ((existing.result.scheduledUploads || []).some((u) => u.ok && u.scheduled)) {
+      return { ...existing.result, duplicatePrevented: true, premakeJobId: existing.id };
+    }
+    // Older premake rendered but not scheduled on YouTube: schedule it now
+    // (same pack; re-render only if ephemeral file is gone).
+    const pack = existing.result.pack;
+    const seconds = existing.result.seconds || schedule.durationSeconds || 45;
+    const fileName = existing.result.video?.fileName;
+    const filePath = fileName && `${render.mediaDir()}/${fileName}`;
+    const video = filePath && fs.existsSync(filePath)
+      ? { ...existing.result.video, filePath }
+      : await renderPack(email, schedule, pack, seconds, await keysFor(email));
+    const publishAt = publishAtFor(date, schedule);
+    if (Date.parse(publishAt) <= Date.now() + 5*60000) {
+      return { ...existing.result, duplicatePrevented: true, premakeJobId: existing.id,
+        scheduledError: 'publish_time_too_close_daily_upload_will_publish' };
+    }
+    const r = await publishToAll(email, pack, video, ['youtube'], { youtubePublishAt: publishAt });
+    const scheduled = r.results.some((u) => u.ok && u.scheduled);
+    return { ...existing.result, duplicatePrevented: true, premakeJobId: existing.id,
+      uploaded: scheduled, scheduled, publishAt: scheduled ? publishAt : null,
+      scheduledUploads: r.results,
+      scheduledError: scheduled ? null : (r.blocker || 'youtube_schedule_failed'),
+      video: videoMeta(video) };
+  }
   const { pack, long, seconds, keys } = await buildPack(email, schedule, date, payload.topicKey);
   const video = await renderPack(email, schedule, pack, seconds, keys);
-  return { email, date, premakeFor: date, uploaded: false, long, seconds,
-    topic: pack.topic, title: pack.title, contentSource: pack.source,
+  const publishAt = publishAtFor(date, schedule);
+  let scheduledUploads = []; let scheduledError = null;
+  const platforms = schedule.platforms || ['youtube'];
+  if (platforms.includes('youtube') && Date.parse(publishAt) > Date.now() + 5*60000) {
+    const r = await publishToAll(email, pack, video, ['youtube'], { youtubePublishAt: publishAt });
+    scheduledUploads = r.results;
+    if (!scheduledUploads.some((u) => u.ok)) scheduledError = r.blocker || 'youtube_schedule_failed';
+  } else if (platforms.includes('youtube')) {
+    scheduledError = 'publish_time_too_close_daily_upload_will_publish';
+  }
+  const scheduled = scheduledUploads.some((u) => u.ok && u.scheduled);
+  return { email, date, premakeFor: date, uploaded: scheduled, scheduled,
+    publishAt: scheduled ? publishAt : null, scheduledUploads, scheduledError,
+    long, seconds, topic: pack.topic, title: pack.title, contentSource: pack.source,
     pack, video: videoMeta(video) };
 }
 
@@ -189,8 +233,13 @@ async function dailyAutopilot(payload, jobId) {
     pack = built.pack; long = built.long; seconds = built.seconds;
     video = await renderPack(email, schedule, pack, seconds, built.keys);
   }
-  const { results, blocker } = await publishToAll(email, pack, video,
-    schedule.platforms || ['youtube', 'instagram', 'facebook']);
+  const scheduledUploads = (premade?.result?.scheduledUploads || []).filter((u) => u.ok && u.scheduled);
+  let platforms = schedule.platforms || ['youtube', 'instagram', 'facebook'];
+  if (scheduledUploads.length) platforms = platforms.filter((p) => p !== 'youtube');
+  const pub = platforms.length ? await publishToAll(email, pack, video, platforms)
+    : { results: [], blocker: null };
+  const results = [...scheduledUploads, ...pub.results];
+  const blocker = results.some((u) => u.ok) ? null : pub.blocker;
   const postIds = {};
   for (const r of results) if (r.ok) (postIds[r.platform] = postIds[r.platform] || []).push(r.id);
   const comments = schedule.commentReply === false ? [] : await commentSweep(email, postIds);
@@ -266,4 +315,4 @@ async function runJob(job) {
   }
 }
 
-module.exports = { JOB_TYPES, runJob, dailyAutopilot, premakeVideo, publishToAll, commentSweep };
+module.exports = { JOB_TYPES, runJob, dailyAutopilot, premakeVideo, publishToAll, commentSweep, publishAtFor };
