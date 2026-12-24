@@ -257,7 +257,7 @@ async function elevenLabsVoice(text, apiKey, voiceId, dest) {
     { method: 'POST',
       headers: { 'xi-api-key': apiKey, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
       body: JSON.stringify({ text: text.slice(0, 900), model_id: 'eleven_multilingual_v2',
-        voice_settings: { stability: 0.5, similarity_boost: 0.75 } }),
+        voice_settings: { stability: 0.45, similarity_boost: 0.8, style: 0.35, use_speaker_boost: true } }),
       signal: AbortSignal.timeout ? AbortSignal.timeout(60000) : undefined });
   if (!res.ok) throw new Error(`elevenlabs_${res.status}`);
   const buf = Buffer.from(await res.arrayBuffer());
@@ -267,7 +267,7 @@ async function elevenLabsVoice(text, apiKey, voiceId, dest) {
 }
 /** Voiceover: user's ElevenLabs key first, free espeak-ng fallback, else null. */
 async function makeVoice(lines, opts, dir, id) {
-  const text = lines.join('. ');
+  const text = lines.map((l) => l.replace(/[!?]+$/,'.')).join(' ... ');
   if (opts.elevenLabsKey) {
     try {
       const dest = path.join(dir, `${id}-voice.mp3`);
@@ -278,12 +278,64 @@ async function makeVoice(lines, opts, dir, id) {
   try {
     const dest = path.join(dir, `${id}-voice.wav`);
     const lang = /^[a-z]{2}$/.test(opts.language || '') ? opts.language : 'hi';
-    await run('espeak-ng', ['-v', lang, '-s', '145', '-w', dest, text], 60000);
+    await run('espeak-ng', ['-v', lang, '-s', '150', '-p', '45', '-a', '180', '-w', dest, text], 60000);
     if (fs.existsSync(dest) && fs.statSync(dest).size > 1000) return { path: dest, source: 'espeak' };
   } catch { /* espeak missing (non-Docker) -> silent + music */ }
   return null;
 }
 
+/** Free-licensed music only: Openverse audio filtered to CC0 / Public
+ * Domain / CC BY / CC BY-SA, credit returned for the description.
+ * YouTube Audio Library is deliberately NOT downloaded: it has no API,
+ * is manual-download only, and its licence covers the downloader's own
+ * channel, so automating it for other users would break its terms.
+ * Fallback is an original generated chord pad (no copyright). */
+async function freeMusic(dir, id, opts = {}) {
+  try {
+    const q = encodeURIComponent(opts.musicQuery || 'calm instrumental background');
+    const data = await fetchJson('https://api.openverse.org/v1/audio/?page_size=8' +
+      `&license=cc0,pdm,by,by-sa&filter_dead=false&q=${q}`);
+    for (const r of data.results || []) {
+      if (!r.url || !/mp3|ogg|wav/i.test(r.url)) continue;
+      try {
+        const dest = path.join(dir, `${id}-music.bin`);
+        const res = await fetchImpl(r.url, { headers: UA,
+          signal: AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined });
+        if (!res.ok) continue;
+        const buf = Buffer.from(await res.arrayBuffer());
+        if (buf.length < 20000 || buf.length > 25 * 1024 * 1024) continue;
+        fs.writeFileSync(dest, buf);
+        return { path: dest, source: 'openverse', credit: r.creator || r.title || null,
+          license: (r.license || '').toUpperCase() || null,
+          sourcePage: r.foreign_landing_url || null };
+      } catch { /* next track */ }
+    }
+  } catch { /* throttled/offline -> generated pad */ }
+  return { path: null, source: 'generated_original' };
+}
+/** Auto thumbnail: real frame from the rendered video + big hook text,
+ * 1280x720 JPG. Best effort: failure returns null, upload still goes. */
+async function makeThumbnail(videoPath, dir, id, text) {
+  try {
+    const font = fontPath(); if (!font) return null;
+    const dest = path.join(dir, `${id}-thumb.jpg`);
+    const words = String(text || 'Dekho!').replace(/[^\p{L}\p{N} !?]/gu, '').trim().split(/\s+/);
+    const lines = []; let cur = '';
+    for (const w of words) { if ((cur + ' ' + w).trim().length > 14) { lines.push(cur.trim()); cur = w; } else cur += ' ' + w; }
+    if (cur.trim()) lines.push(cur.trim());
+    const draw = lines.slice(0, 3).map((l, i) =>
+      `drawtext=fontfile=${font}:text='${escText(l)}':fontcolor=yellow:fontsize=92` +
+      `:borderw=5:bordercolor=black@0.9:box=1:boxcolor=black@0.45:boxborderw=16` +
+      `:x=(w-text_w)/2:y=${120 + i * 130}`).join(',');
+    await run('ffmpeg', ['-y', '-ss', '1.2', '-i', videoPath, '-frames:v', '1',
+      '-vf', `scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,eq=saturation=1.15,${draw}`,
+      '-q:v', '3', dest], 60000);
+    if (fs.existsSync(dest) && fs.statSync(dest).size > 5000) {
+      return { fileName: `${id}-thumb.jpg`, filePath: dest, bytes: fs.statSync(dest).size };
+    }
+  } catch { /* thumbnail optional */ }
+  return null;
+}
 /**
  * Render one vertical MP4 with a REAL stock background whenever any free
  * source answers (see findStockCandidates). Image backgrounds move with
@@ -311,21 +363,30 @@ async function renderVideo(opts = {}) {
   const audioArgs = voice
     ? ['-i', voice.path]
     : ['-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100'];
-  // Original generated background music (no copyright), kept very low.
-  const musicArgs = ['-f', 'lavfi', '-i', 'sine=frequency=261.63:sample_rate=44100'];
+  const music = await freeMusic(dir, id, opts);
+  const musicArgs = music.path
+    ? ['-stream_loop', '-1', '-i', music.path]
+    : ['-f', 'lavfi', '-i',
+      'aevalsrc=0.28*sin(2*PI*261.63*t)+0.20*sin(2*PI*329.63*t)+0.20*sin(2*PI*392*t)+0.10*sin(2*PI*523.25*t):s=44100'];
   const font = fontPath();
   const textFilters = () => {
     if (!font) return '';
     const per = seconds / lines.length;
-    return lines.map((line, i) => {
+    const hookText = opts.hook || lines[0] || '';
+    const hookFilter = hookText
+      ? `,drawtext=fontfile=${font}:text='${escText(hookText)}':fontcolor=yellow:fontsize=${Math.round(W / 11)}` +
+        `:borderw=4:bordercolor=black@0.85:box=1:boxcolor=black@0.45:boxborderw=14` +
+        `:x=(w-text_w)/2:y=h*0.10:enable='between(t,0,2.5)'`
+      : '';
+    return hookFilter + lines.map((line, i) => {
       const start = (i * per).toFixed(2); const end = ((i + 1) * per).toFixed(2);
       return `,drawtext=fontfile=${font}:text='${escText(line)}':fontcolor=white:fontsize=${Math.round(W / 16)}` +
-        `:borderw=3:bordercolor=black@0.7:x=(w-text_w)/2:y=h*0.72:enable='between(t,${start},${end})'`;
+        `:borderw=3:bordercolor=black@0.7:box=1:boxcolor=black@0.40:boxborderw=10:x=(w-text_w)/2:y=h*0.72:enable='between(t,${start},${end})'`;
     }).join('');
   };
   const encode = async (inputArgs, vf) => {
     const fc = `[0:v]${vf}[v];[1:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=1[a1];` +
-      '[2:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=0.06[a2];' +
+      '[2:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=0.08,afade=t=in:st=0:d=1[a2];' +
       '[a1][a2]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[a]';
     await run('ffmpeg', ['-y', ...inputArgs, ...audioArgs, ...musicArgs,
       '-t', String(seconds), '-filter_complex', fc,
@@ -333,7 +394,7 @@ async function renderVideo(opts = {}) {
       '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23',
       '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out]);
   };
-  const finish = (stock, fallbackReason) => {
+  const finish = async (stock, fallbackReason) => {
     const bytes = fs.statSync(out).size;
     if (!bytes) throw new Error('render_produced_empty_file');
     return { filePath: out, fileName: `${id}.mp4`, seconds,
@@ -345,6 +406,9 @@ async function renderVideo(opts = {}) {
         : { source: 'code_animation', isImage: false, query: queries[0] || null,
             fallbackReason: fallbackReason || 'no_stock_candidate' },
       voiceSource: voice ? voice.source : 'none',
+      music: { source: music.source, credit: music.credit || null,
+        license: music.license || null, sourcePage: music.sourcePage || null },
+      thumbnail: await makeThumbnail(out, dir, id, opts.thumbnailText || opts.hook || lines[0]),
       credit: stock?.credit || null, license: stock?.license || null,
       sourcePage: stock?.sourcePage || null, bytes };
   };
@@ -389,5 +453,5 @@ function publicMediaUrl(fileName) {
   return `${config.publicBaseUrl}/media/${encodeURIComponent(fileName)}`;
 }
 
-module.exports = { renderVideo, findStockClip, findStockCandidates, stockQueries, wikimediaMedia, openverseImage, makeVoice,
+module.exports = { renderVideo, freeMusic, makeThumbnail, findStockClip, findStockCandidates, stockQueries, wikimediaMedia, openverseImage, makeVoice,
   ffmpegAvailable, mediaDir, publicMediaUrl, _setFetch };

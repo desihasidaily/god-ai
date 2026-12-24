@@ -26,7 +26,7 @@ async function jsonOrThrow(res, what) {
 }
 
 /* ---------------- YouTube ---------------- */
-async function youtubeUpload(account, { filePath, title, description, tags, categoryId, privacy = 'public' }) {
+async function youtubeUpload(account, { filePath, title, description, tags, categoryId, privacy = 'public', thumbnailPath }) {
   const token = await oauth.accessTokenFor(account);
   const bytes = fs.readFileSync(filePath);
   const init = await fetchImpl(
@@ -48,7 +48,20 @@ async function youtubeUpload(account, { filePath, title, description, tags, cate
     body: bytes,
   });
   const data = await jsonOrThrow(put, 'youtube_upload');
-  return { platform: 'youtube', id: data.id, url: `https://youtube.com/shorts/${data.id}` };
+  const out = { platform: 'youtube', id: data.id, url: `https://youtube.com/shorts/${data.id}` };
+  // Auto thumbnail (best effort): custom thumbnails need a phone-verified
+  // channel; failure is reported honestly, upload itself never fails.
+  if (thumbnailPath && fs.existsSync(thumbnailPath)) {
+    try {
+      const thumb = await fetchImpl(
+        `https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${encodeURIComponent(data.id)}`,
+        { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'image/jpeg' },
+          body: fs.readFileSync(thumbnailPath) });
+      if (!thumb.ok) throw new Error(`thumbnail_${thumb.status}`);
+      out.thumbnailSet = true;
+    } catch (err) { out.thumbnailSet = false; out.thumbnailError = String(err.message || err).slice(0, 160); }
+  }
+  return out;
 }
 
 async function youtubeComments(account, limit = 20) {

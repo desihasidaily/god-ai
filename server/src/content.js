@@ -24,11 +24,42 @@ function topicForDate(date = new Date(), allowed, seed) {
   return use[(day + hash) % use.length];
 }
 
-function templatePack(topic, { language = 'hi', long = false } = {}) {
-  const title = `${topic.hook} | ${topic.label} #shorts`;
+const HOOKS = {
+  relatable_comedy: ['Ruko! Ye toh har ghar ki kahani hai 😂','Mummy ne ye bola toh sab chup! 😂','Ye galti aap bhi karte ho? 👀'],
+  quick_hacks: ['Ruko! Ye trick 10 second me kaam karegi 🤯','Pehle ye kyu nahi pata tha? 🤯','Sirf ek cheez badlo, farak dekho!'],
+  heartwarming: ['Last wala pal dil chhu jayega ❤️','Ek chhoti madad, badi khushi ❤️','Ye dekh ke smile pakki hai 😊'],
+  satisfying: ['2 second dekho, ruk nahi paoge 😌','Ye process kitna satisfying hai!','End tak dekho, best part last me hai'],
+  mini_drama: ['Usne aisa kyu kiya? Part 2 kal 👀','Last me jo hua, kisi ko ummeed nahi thi','Ek faisla, aur sab badal gaya 👀'],
+  facts_tech: ['Phone ki ye setting abhi check karo 📱','90% logo ko ye nahi pata! 📱','Ye galti phone slow kar deti hai'],
+};
+/** Seasonal + weekday trend angle (original, safe). Live Google Trends
+ * RSS headlines are NOT copied: they are mostly news/celebrity, and
+ * copying them risks copyright + wrong claims. Season is the trend. */
+function trendAngle(date = new Date()) {
+  const m = date.getUTCMonth() + 1; const d = date.getUTCDate(); const dow = date.getUTCDay();
+  if (m === 12 && d >= 20) return 'Christmas aur sardi ka season';
+  if (m === 12) return 'sardi aur saal ke aakhri din';
+  if (m === 1 && d <= 10) return 'naya saal, nayi aadat';
+  if (m === 1) return 'sardi aur nayi shuruaat';
+  if (m >= 6 && m <= 9) return 'baarish ka season';
+  if (m === 10 || m === 11) return 'tyohar ka season';
+  if (m >= 3 && m <= 5) return 'garmi ka season';
+  return dow === 0 || dow === 6 ? 'weekend wala mood' : 'roz ki busy zindagi';
+}
+function hookFor(topic, seed, date) {
+  const list = HOOKS[topic.key] || [topic.hook];
+  const n = [...String(seed || '')].reduce((a, c) => a + c.charCodeAt(0), 0) +
+    Math.floor((date ? date.getTime() : Date.now()) / 86400000);
+  return list[Math.abs(n) % list.length];
+}
+function templatePack(topic, { language = 'hi', long = false, seed, date } = {}) {
+  const hook = hookFor(topic, seed, date);
+  const angle = trendAngle(date);
+  const title = `${hook} | ${topic.label} #shorts`;
   const lines = [
-    topic.hook,
-    'Roz ki zindagi me aisa sabke saath hota hai.',
+    hook,
+    `${angle} me aisa sabke saath hota hai.`,
+    'Pehle problem dekho, phir asaan wala tareeka.',
     'Video end tak dekho, sabse best part last me hai!',
     'Aapke saath bhi aisa hua hai? Comment me batao 👇',
   ];
@@ -38,16 +69,20 @@ function templatePack(topic, { language = 'hi', long = false } = {}) {
     source: 'template', topic: topic.key, language,
     title: title.slice(0, 100),
     description: `${lines.join('\n')}\n\n${hashtags}`,
-    caption: `${topic.hook}\n${hashtags}`,
+    caption: `${hook}\n${hashtags}`,
     hashtags, tags: [...topic.tags, 'shorts'], categoryId: '24', // Entertainment
     scriptLines: lines, stockQuery: topic.query, stockQueries: topic.queries || [topic.query],
     pinnedComment: 'Aapko konsa part sabse pasand aaya? 👇',
+    hook, thumbnailText: hook.replace(/[^\p{L}\p{N} !?]/gu, '').trim().slice(0, 42),
+    trendAngle: angle,
   };
 }
 
 const packPrompt = (topic, opts) =>
   `Write original short-video content in ${opts.language === 'hi' ? 'Hindi (Roman script)' : opts.language} ` +
-  `on topic category "${topic.label}". Return ONLY JSON: {"title":"<=90 chars with hook","description":"3-4 lines","caption":"2 lines","hashtags":"#a #b #c #d #e","tags":["a","b"],"scriptLines":["line1","line2","line3","line4"],"stockQuery":"english stock video search words","stockQueries":["query1","query2","query3"],"pinnedComment":"question"}. ` +
+  `on topic category "${topic.label}", seasonal angle "${trendAngle(opts.date)}" (use it naturally, never copy a news headline). ` +
+  'First script line MUST be a strong hook under 8 words that creates curiosity in 2 seconds (question or surprise, no false claim). ' +
+  'Return ONLY JSON: {"title":"<=90 chars with hook","hook":"first line","thumbnailText":"3-5 big words","description":"3-4 lines","caption":"2 lines","hashtags":"#a #b #c #d #e","tags":["a","b"],"scriptLines":["hook","line2","line3","line4"],"stockQuery":"english stock video search words","stockQueries":["query1","query2","query3"],"pinnedComment":"question"}. ' +
   'No copyrighted text, no false claims, no engagement bait.';
 let fetchImpl = (...a) => fetch(...a);
 function _setFetch(fn) { fetchImpl = fn || ((...a) => fetch(...a)); }
@@ -71,7 +106,10 @@ function parsePack(topic, opts, source, text) {
       ? raw.tags.filter((x) => typeof x === 'string').slice(0, 12) : base.tags,
     scriptLines: lines.length >= 2 ? lines : base.scriptLines,
     stockQuery: queries[0], stockQueries: [...new Set(queries)].slice(0, 4),
-    pinnedComment: str(raw.pinnedComment, base.pinnedComment, 200) };
+    pinnedComment: str(raw.pinnedComment, base.pinnedComment, 200),
+    hook: str(raw.hook, lines[0] || base.hook, 90),
+    thumbnailText: str(raw.thumbnailText, base.thumbnailText, 42),
+    trendAngle: base.trendAngle };
 }
 const timeout = (ms) => (AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined);
 
@@ -129,7 +167,7 @@ async function makePack({ topicKey, language = 'hi', long = false, allowedTopics
   seed, geminiKey, claudeKey, grokKey, openaiKey, hfToken, date } = {}) {
   const topic = TOPICS.find((t) => t.key === topicKey) ||
     topicForDate(date ? new Date(`${date}T12:00:00Z`) : new Date(), allowedTopics, seed);
-  const opts = { language, long,
+  const opts = { language, long, seed, date: date ? new Date(`${date}T12:00:00Z`) : new Date(),
     geminiKey: geminiKey || config.keys.gemini,
     claudeKey: claudeKey || config.keys.claude,
     grokKey: grokKey || config.keys.grok,
@@ -147,7 +185,7 @@ async function makePack({ topicKey, language = 'hi', long = false, allowedTopics
   for (const attempt of attempts) {
     try { return await attempt(); } catch { /* try next connected AI */ }
   }
-  return templatePack(topic, { language, long });
+  return templatePack(topic, { language, long, seed, date: opts.date });
 }
 
 const REPLIES = [
@@ -165,4 +203,4 @@ function replyFor(commentText, seed = 0) {
   return REPLIES[Math.abs(seed) % REPLIES.length];
 }
 
-module.exports = { TOPICS, topicForDate, templatePack, makePack, claudePack, grokPack, openaiPack, huggingFacePack, replyFor, _setFetch };
+module.exports = { TOPICS, topicForDate, templatePack, makePack, hookFor, trendAngle, claudePack, grokPack, openaiPack, huggingFacePack, replyFor, _setFetch };

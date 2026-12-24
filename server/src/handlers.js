@@ -33,9 +33,12 @@ async function publishToAll(email, pack, video, platforms) {
     try {
       let posted;
       if (account.provider === 'youtube') {
+        const thumbPath = video.thumbnail?.filePath ||
+          (video.thumbnail?.fileName && `${render.mediaDir()}/${video.thumbnail.fileName}`);
         posted = await providers.youtubeUpload(account, { filePath: video.filePath,
           title: pack.title, description: pack.description, tags: pack.tags,
-          categoryId: pack.categoryId });
+          categoryId: pack.categoryId,
+          thumbnailPath: thumbPath && fs.existsSync(thumbPath) ? thumbPath : null });
       } else if (account.provider === 'facebook') {
         posted = await providers.facebookUpload(account, { filePath: video.filePath,
           title: pack.title, description: pack.description });
@@ -95,6 +98,7 @@ async function renderPack(email, schedule, pack, seconds, keys) {
   const video = await render.renderVideo({ seconds, width: schedule.renderWidth,
     height: schedule.renderHeight, title: pack.title, scriptLines: pack.scriptLines,
     stockQuery: pack.stockQuery, stockQueries: pack.stockQueries,
+    hook: pack.hook, thumbnailText: pack.thumbnailText,
     language: schedule.language || 'hi', elevenLabsKey: keys.elevenlabs,
     elevenVoiceId: keys.elevenVoiceId, stockKeys: keys });
   // Honest attribution for the real stock background (CC BY needs it).
@@ -104,13 +108,21 @@ async function renderPack(email, schedule, pack, seconds, keys) {
       .filter(Boolean).join(' · ');
     pack.description = `${pack.description}\nBackground: ${credit}`.slice(0, 4500);
   }
+  if (video.music && video.music.source === 'openverse' && pack.description &&
+      !pack.description.includes('Music:')) {
+    const credit = [video.music.credit, video.music.license, video.music.sourcePage]
+      .filter(Boolean).join(' · ');
+    pack.description = `${pack.description}\nMusic: ${credit}`.slice(0, 4500);
+  }
   return video;
 }
 const videoMeta = (video) => ({ fileName: video.fileName,
   url: render.publicMediaUrl(video.fileName), source: video.source,
   background: video.background || null,
   credit: video.credit || null, license: video.license || null,
-  voiceSource: video.voiceSource || null,
+  voiceSource: video.voiceSource || null, music: video.music || null,
+  thumbnail: video.thumbnail ? { fileName: video.thumbnail.fileName,
+    url: render.publicMediaUrl(video.thumbnail.fileName) } : null,
   sourcePage: video.sourcePage || null, bytes: video.bytes || null });
 
 async function findJob(type, email, date, excludeId) {
@@ -198,7 +210,8 @@ async function runJob(job) {
       const video = await render.renderVideo({ seconds: p.seconds || 45, title: pack.title,
         scriptLines: pack.scriptLines, stockQuery: p.stockQuery || pack.stockQuery,
         stockQueries: p.stockQuery ? [p.stockQuery] : pack.stockQueries,
-        stockUrl: p.stockUrl, language: p.language || 'hi',
+        stockUrl: p.stockUrl, hook: pack.hook, thumbnailText: pack.thumbnailText,
+        language: p.language || 'hi',
         elevenLabsKey: keys.elevenlabs, elevenVoiceId: keys.elevenVoiceId, stockKeys: keys });
       return { placeholder: false, pack, video: { fileName: video.fileName,
         url: render.publicMediaUrl(video.fileName), source: video.source,
