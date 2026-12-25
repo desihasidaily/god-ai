@@ -2,24 +2,19 @@
 # In Render: New > Blueprint, point at this repo/folder, or create a
 # Web Service manually with the same settings. Free services spin down
 # when idle and take ~30-60s to wake on the first request.
+# Only essential secrets are env vars; optional settings have code
+# defaults in src/config.js (provider keys are per-user, not env).
 services:
   - type: web
     name: god-ai-server
-    runtime: node
+    runtime: docker # ffmpeg included via Dockerfile (native Node has none)
     plan: free
     rootDir: server
-    buildCommand: npm install --omit=dev
-    startCommand: npm start
+    dockerfilePath: ./Dockerfile
     healthCheckPath: /health
     envVars:
-      - key: NODE_ENV
-        value: production
-      - key: CORS_ORIGINS
-        value: https://desihasidaily.github.io
       - key: PUBLIC_BASE_URL
         sync: false # set to https://<your-service>.onrender.com after first deploy
-      - key: API_KEY
-        generateValue: true
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
@@ -31,4 +26,14 @@ services:
       - key: META_APP_ID
         sync: false
       - key: META_APP_SECRET
+        sync: false
+      - key: ADMIN_KEY
+        sync: false # owner sets this in Render; same key opens hidden admin panel
+      - key: TOKEN_ENCRYPTION_KEY
+        sync: false # 32-byte base64; encrypts OAuth tokens, never share
+      - key: CRON_SECRET
+        sync: false # external free cron sends x-cron-secret to /api/cron/tick
+      - key: LIVEKIT_API_KEY
+        sync: false # MEW LIVE token endpoint
+      - key: LIVEKIT_API_SECRET
         sync: false
