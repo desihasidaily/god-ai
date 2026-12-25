@@ -87,7 +87,7 @@ async function buildPack(email, schedule, date, topicKey) {
   const keys = await keysFor(email);
   // Seed = email, date = target date: different video per user per day.
   const pack = await content.makePack({ topicKey,
-    language: schedule.language || 'hi', long, allowedTopics: schedule.topics,
+    language: schedule.language || 'hi', long, seconds, allowedTopics: schedule.topics,
     seed: email, date, ...aiKeys(keys) });
   return { pack, long, seconds, keys };
 }
@@ -292,7 +292,7 @@ async function runJob(job) {
     case 'make_video': {
       const keys = await keysFor(String(p.email || '').toLowerCase());
       const pack = await content.makePack({ topicKey: p.topicKey, language: p.language || 'hi',
-        seed: p.email || '', ...aiKeys(keys) });
+        seconds: p.seconds || 45, seed: p.email || '', ...aiKeys(keys) });
       const video = await render.renderVideo({ seconds: p.seconds || 45, title: pack.title,
         scriptLines: pack.scriptLines, stockQuery: p.stockQuery || pack.stockQuery,
         stockQueries: p.stockQuery ? [p.stockQuery] : pack.stockQueries,
@@ -310,7 +310,7 @@ async function runJob(job) {
       if (!email) throw new Error('email_required');
       const keys = await keysFor(email);
       const pack = p.pack || await content.makePack({ topicKey: p.topicKey, language: p.language || 'hi',
-        seed: email, ...aiKeys(keys) });
+        seconds: p.seconds || 45, seed: email, ...aiKeys(keys) });
       let video;
       if (p.fileName && fs.existsSync(`${render.mediaDir()}/${p.fileName}`)) {
         video = { fileName: p.fileName, filePath: `${render.mediaDir()}/${p.fileName}` };

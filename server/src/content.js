@@ -114,6 +114,100 @@ const words = (s) => String(s || '').trim().split(/\s+/).filter(Boolean);
 const isCta = (s) => /\?/.test(s) && /(comment|batao|bataye|guess|aap)/i.test(s);
 const hasCuriosity = (s) => /(\?|!|ruko|kyu|kaise|last|aakhri|ek |sirf|phir jo|gayab|hairan)/i.test(s);
 
+/* ---- voice-duration timing (25 Dec fix) ----
+ * Hindi TTS speaks ~2.2 words/sec. A 5-line ~45-word script is only
+ * ~20s of voice, but videos were fixed at 35-45s (150s long) with
+ * captions spread evenly over the whole video — subtitles ran ahead
+ * of / behind the voice and a long silent tail remained. Now the
+ * script is expanded to the target duration's word count, and the
+ * renderer trims the video to actual voice + short outro. */
+const WORDS_PER_SEC = 2.2;
+const OUTRO_SECONDS = 2.4; // end CTA after voice finishes
+/** Words needed so voice fills target seconds (minus outro).
+ * Expansion is capped at 75s of voice: a 150s slot with a template
+ * script cannot honestly fill 150s, so the renderer trims instead
+ * of padding with filler. */
+function targetWords(seconds) {
+  const secs = Math.min(75, Math.max(10, Number(seconds) || 40));
+  return Math.round(Math.max(10, secs - OUTRO_SECONDS) * WORDS_PER_SEC);
+}
+const scriptWords = (lines) => (lines || []).reduce((a, l) => a + words(l).length, 0);
+const estVoiceSeconds = (lines) => scriptWords(lines) / WORDS_PER_SEC;
+/** Original scene-detail lines per topic, inserted before the
+ * punchline to lengthen a short script to the target duration.
+ * Rotated by seed so two users do not get identical padding. */
+const EXPANDERS = {
+  relatable_comedy: [
+    'Ghar wale ek dusre ko dekh kar hasne lage.',
+    'Chai ka cup haath me tha, baat wahi ruk gayi.',
+    'Sabko laga, ye toh roz ki kahani hai.',
+    'Ek pal ke liye pura ghar chup ho gaya.',
+    'Phir hasi rukne ka naam hi nahi le rahi thi.',
+    'Ye chhoti baat pure din yaad aati rahi.'],
+  quick_hacks: [
+    'Pehle ye kaam me dugna time lag jata tha.',
+    'Ghar par maujood cheez se hi kaam ho gaya.',
+    'Ek baar try kiya toh farak saaf dikh gaya.',
+    'Na paisa laga, na koi naya saaman aaya.',
+    'Ab ye tareeka roz kaam aata hai.',
+    'Chhoti si trick, lekin time bahut bach gaya.'],
+  heartwarming: [
+    'Aas paas ke log bhi muskura kar dekhne lage.',
+    'Us pal me koi bada shabd nahi bola gaya.',
+    'Bas ek chhoti si madad, aur dil khush ho gaya.',
+    'Jaate jaate dono ne ek dusre ko dua di.',
+    'Ye pal din bhar mann me ghumta raha.',
+    'Insaaniyat abhi bhi zinda hai, ye dikh gaya.'],
+  satisfying: [
+    'Haath ki speed dekh kar aankhein ruk gayi.',
+    'Har step pehle se zyada saaf dikh raha tha.',
+    'Rang aur roshni dono ek saath chamak uthe.',
+    'Aakhri touch se pehle ek pal ki khamoshi thi.',
+    'Dekhne wale bas dekhte hi reh gaye.',
+    'Mehnat ka result saamne tha, bina bole.'],
+  mini_drama: [
+    'Sabki saansein ek pal ke liye ruk gayi.',
+    'Kisi ko samajh nahi aaya, aage kya hoga.',
+    'Waqt jaise wahi tham sa gaya tha.',
+    'Ek chhoti si harkat ne pura mahaul badal diya.',
+    'Dil zor zor se dhadakne laga tha.',
+    'Jo socha tha, waisa bilkul nahi nikla.'],
+  facts_tech: [
+    'Pehle lagta tha, phone hi kharab ho gaya hai.',
+    'Setting me jaakar ek chhota sa badlav kiya.',
+    'Farak dusre hi din saaf dikhne laga.',
+    'Na naya phone liya, na paisa kharch hua.',
+    'Ye baat bahut kam logo ko pata hoti hai.',
+    'Ab ye dikkat dobara nahi aayi.'],
+};
+/** Expand scriptLines to ~target words for `seconds`, inserting
+ * scene-detail lines before punchline+CTA (last two lines stay).
+ * Returns {lines, added}. No-op when already long enough. */
+function expandScript(lines, topic, opts = {}) {
+  const target = targetWords(opts.seconds || (opts.long ? 75 : 40));
+  const out = [...lines];
+  let added = 0;
+  if (scriptWords(out) >= target * 0.92) return { lines: out, added };
+  const pool = [...(EXPANDERS[topic?.key] || EXPANDERS.relatable_comedy)];
+  const rot = seedNum(opts.seed, opts.date) % pool.length;
+  const ordered = [...pool.slice(rot), ...pool.slice(0, rot)];
+  const angleLine = `${trendAngle(opts.date)} me ye pal aur bhi khaas lagta hai.`;
+  const generic = [
+    'Chhoti si baat hai, lekin asar bada hota hai.',
+    'Us din ke baad sab kuch thoda badal gaya.',
+    'Ghar laut kar bhi wahi pal yaad aata raha.',
+    'Kuch pal bina bole hi sab keh jate hain.',
+    'Ye kahani yahi khatam nahi hoti, doston.',
+    'Kal ka din ek nayi umeed lekar aayega.'];
+  for (const extra of [angleLine, ...ordered, ...generic]) {
+    if (scriptWords(out) >= target * 0.92) break;
+    if (out.includes(extra)) continue;
+    out.splice(Math.max(1, out.length - 2), 0, extra);
+    added++;
+  }
+  return { lines: out, added };
+}
+
 /** Score a script pack 0-100. Honest, deterministic, no AI needed. */
 function scorePack(pack) {
   const issues = [];
@@ -122,7 +216,7 @@ function scorePack(pack) {
   const hook = pack.hook || lines[0] || '';
   if (hook && words(hook).length <= 10 && hasCuriosity(hook)) score += 20;
   else issues.push('weak_hook');
-  if (lines.length >= 5 && lines.length <= 10) score += 15;
+  if (lines.length >= 5 && lines.length <= 20) score += 15;
   else issues.push('line_count');
   const lens = lines.map((l) => words(l).length);
   if (lens.length && lens.every((n) => n >= 3 && n <= 16)) score += 15;
@@ -175,7 +269,9 @@ function improvePack(pack, topic, opts = {}) {
   let cta = lines[lines.length - 1];
   if (!isCta(cta)) { cta = story.c; repaired = true; }
   lines = lines.filter((l) => l !== punch && l !== cta);
-  lines = [...lines.slice(0, opts.long ? 8 : 4), punch, cta];
+  lines = [...lines.slice(0, opts.long ? 10 : 8), punch, cta];
+  const expanded = expandScript(lines, topic, opts);
+  if (expanded.added) { lines = expanded.lines; repaired = true; }
   if (lines.length < 5) lines = [hook, story.s, story.b, punch, cta];
   const out = { ...pack, hook, punchline: punch, scriptLines: lines,
     title: clean(pack.title).slice(0, 100) || `${hook} | ${topic.label} #shorts`,
@@ -185,13 +281,11 @@ function improvePack(pack, topic, opts = {}) {
   return out;
 }
 
-function templatePack(topic, { language = 'hi', long = false, seed, date } = {}) {
+function templatePack(topic, { language = 'hi', long = false, seed, date, seconds } = {}) {
   const story = storyFor(topic, seed, date);
   const angle = trendAngle(date);
-  const lines = [story.h, story.s, story.b, story.p, story.c];
-  if (long) lines.splice(3, 0,
-    `${angle} me ye pal aur bhi khaas lagta hai.`,
-    'Chhoti si baat hai, lekin asar bada hota hai.');
+  const lines = expandScript([story.h, story.s, story.b, story.p, story.c],
+    topic, { seed, date, long, seconds }).lines;
   const hashtags = [...topic.tags, 'shorts', 'viral', 'trending'].map((t) => `#${t}`).join(' ');
   const pack = {
     source: 'template', topic: topic.key, language,
@@ -304,11 +398,11 @@ const huggingFacePack = (topic, opts) => chatPack(topic, opts, { source: 'huggin
   model: opts.hfModel || config.keys.hfModel });
 
 const QUALITY_PASS = 75;
-async function makePack({ topicKey, language = 'hi', long = false, allowedTopics,
+async function makePack({ topicKey, language = 'hi', long = false, seconds, allowedTopics,
   seed, geminiKey, claudeKey, grokKey, openaiKey, hfToken, date } = {}) {
   const topic = TOPICS.find((t) => t.key === topicKey) ||
     topicForDate(date ? new Date(`${date}T12:00:00Z`) : new Date(), allowedTopics, seed);
-  const opts = { language, long, seed, date: date ? new Date(`${date}T12:00:00Z`) : new Date(),
+  const opts = { language, long, seconds, seed, date: date ? new Date(`${date}T12:00:00Z`) : new Date(),
     geminiKey: geminiKey || config.keys.gemini,
     claudeKey: claudeKey || config.keys.claude,
     grokKey: grokKey || config.keys.grok,
@@ -334,7 +428,7 @@ async function makePack({ topicKey, language = 'hi', long = false, allowedTopics
       if (pack.quality.score >= QUALITY_PASS) return pack;
     } catch { /* try next connected AI */ }
   }
-  const template = templatePack(topic, { language, long, seed, date: opts.date });
+  const template = templatePack(topic, { language, long, seconds, seed, date: opts.date });
   return best && best.quality.score >= template.quality.score ? best : template;
 }
 
@@ -354,5 +448,6 @@ function replyFor(commentText, seed = 0) {
 }
 
 module.exports = { TOPICS, STORIES, topicForDate, templatePack, makePack, hookFor,
+  WORDS_PER_SEC, OUTRO_SECONDS, targetWords, scriptWords, estVoiceSeconds, expandScript,
   trendAngle, scorePack, improvePack, QUALITY_PASS,
   claudePack, grokPack, openaiPack, huggingFacePack, replyFor, _setFetch };

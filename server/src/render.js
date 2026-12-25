@@ -585,13 +585,27 @@ function scenePlan(seconds, count) {
   return { count: n, transition, sceneSeconds,
     starts: Array.from({ length: n }, (_, i) => i * (sceneSeconds - transition)) };
 }
-/** Caption chunks: 3-4 words at a time, timed inside each script line,
- * so captions pop like edited Shorts instead of one static line. */
+/** Caption chunks synced to the VOICE, not the video length
+ * (25 Dec fix: captions were spread evenly over fixed 35-150s while
+ * voice was ~20s, so subtitles ran ahead/behind the voice).
+ * Each line gets time proportional to its spoken weight (words +
+ * sentence pause, matching speakableText's " ... " joins); chunks
+ * inside a line split that line's exact span. Chunks are sequential,
+ * never overlap, one line at a time, and the last chunk ends exactly
+ * at voiceSeconds. `seconds` here MUST be the measured voice
+ * duration (or estimated voice seconds when no voice file). */
 function captionChunks(lines, seconds) {
-  const per = seconds / lines.length;
+  const total = Math.max(1, Number(seconds) || 1);
+  const clean = (lines || []).map((l) => String(l || '').trim()).filter(Boolean);
+  if (!clean.length) return [];
+  const weight = (l) => l.split(/\s+/).filter(Boolean).length + 0.8; // + pause
+  const totalWeight = clean.reduce((a, l) => a + weight(l), 0) || 1;
   const chunks = [];
-  lines.forEach((line, li) => {
-    const words = String(line).split(/\s+/).filter(Boolean);
+  let lineStart = 0;
+  clean.forEach((line, li) => {
+    const lineDur = li === clean.length - 1
+      ? total - lineStart : total * (weight(line) / totalWeight);
+    const words = line.split(/\s+/).filter(Boolean);
     const groups = []; let cur = [];
     for (const w of words) {
       if (cur.length && (cur.join(' ').length + w.length > 24 || cur.length >= 4)) {
@@ -599,15 +613,26 @@ function captionChunks(lines, seconds) {
       } else cur.push(w);
     }
     if (cur.length) groups.push(cur.join(' '));
-    const totalChars = groups.reduce((a, g) => a + g.length, 0) || 1;
-    let at = li * per;
-    for (const g of groups) {
-      const dur = Math.max(0.55, per * (g.length / totalChars));
-      chunks.push({ text: g, start: at, end: Math.min(seconds, at + dur) });
+    const gWeight = groups.map((g) => g.split(/\s+/).length);
+    const gTotal = gWeight.reduce((a, n) => a + n, 0) || 1;
+    let at = lineStart;
+    groups.forEach((g, gi) => {
+      const dur = gi === groups.length - 1
+        ? (lineStart + lineDur) - at : lineDur * (gWeight[gi] / gTotal);
+      chunks.push({ text: g, start: at, end: Math.min(total, at + dur), line: li });
       at += dur;
-    }
+    });
+    lineStart += lineDur;
   });
-  return chunks.slice(0, 36);
+  return chunks.slice(0, 60);
+}
+/** Effective video length from measured voice: voice + 2.4s outro
+ * (end CTA). Short voice => video trimmed, no silent tail. Long
+ * voice => video extends (up to cap) instead of squeezing voice. */
+function fitSeconds(requested, voiceDur, maxSeconds) {
+  const req = Math.max(5, Math.min(maxSeconds, Number(requested) || 45));
+  if (!voiceDur || !(voiceDur > 0)) return req;
+  return Math.max(8, Math.min(maxSeconds, voiceDur + 2.4));
 }
 
 /**
@@ -628,7 +653,8 @@ function captionChunks(lines, seconds) {
  *          sourcePage, voiceSource, music, thumbnail, bytes}
  */
 async function renderVideo(opts = {}) {
-  const seconds = Math.max(5, Math.min(config.render.maxSeconds, Number(opts.seconds) || 45));
+  let seconds = Math.max(5, Math.min(config.render.maxSeconds, Number(opts.seconds) || 45));
+  const requestedSeconds = seconds;
   let profile = renderProfile(seconds, opts.width || config.render.width,
     opts.height || config.render.height);
   let W = profile.width; let H = profile.height; let FPS = profile.fps;
@@ -645,10 +671,10 @@ async function renderVideo(opts = {}) {
   const id = randomUUID();
   const out = path.join(dir, `${id}.mp4`);
   const lines = (opts.scriptLines && opts.scriptLines.length ? opts.scriptLines : [opts.title || 'GOD AI'])
-    .slice(0, 6);
+    .slice(0, 20);
   const queries = stockQueries(opts);
   const seed = hashSeed(`${opts.title || ''}|${opts.hook || ''}|${queries[0] || ''}`);
-  const maxScenes = Math.max(1, Math.min(profile.maxScenes,
+  let maxScenes = Math.max(1, Math.min(profile.maxScenes,
     Number(opts.maxScenes) || (seconds >= 20 ? 3 : seconds >= 12 ? 2 : 1)));
 
   const voice = (opts.audioPath && fs.existsSync(opts.audioPath))
@@ -656,9 +682,18 @@ async function renderVideo(opts = {}) {
     : await makeVoice(lines, opts, dir, id);
   const hasVoice = !!(voice && voice.path);
   const voiceDur = hasVoice ? await probeDuration(voice.path) : null;
+  // Trim/pad video to the actual voice (+outro): never a long silent
+  // tail after voice ends, never squeeze a long voice into a short slot.
+  seconds = fitSeconds(requestedSeconds, voiceDur, config.render.maxSeconds);
+  profile = renderProfile(seconds, opts.width || config.render.width,
+    opts.height || config.render.height);
+  W = profile.width; H = profile.height; FPS = profile.fps;
+  maxScenes = Math.max(1, Math.min(profile.maxScenes, maxScenes));
   const music = await freeMusic(dir, id, opts);
   const font = fontPath();
-  const chunks = captionChunks(lines, seconds);
+  // Subtitles follow voice timing; without voice, estimate from words.
+  const captionSeconds = voiceDur || Math.max(5, seconds - 2.4);
+  const chunks = captionChunks(lines, captionSeconds);
 
   const textFilters = (plan) => {
     if (!font) return '';
@@ -851,7 +886,10 @@ async function renderVideo(opts = {}) {
       editing: { scenes: real.length || 1, fps: FPS, width: W, height: H,
         preset: profile.preset,
         transitions: editInfo?.transitions || [],
-        moves: 'zoom_in_out_pan', captions: 'chunked_pop',
+        moves: 'zoom_in_out_pan', captions: 'voice_synced_chunked_pop',
+        requestedSeconds, voiceSeconds: voiceDur ? Number(voiceDur.toFixed(2)) : null,
+        captionChunks: chunks.length,
+        lastCaptionEnd: chunks.length ? Number(chunks[chunks.length - 1].end.toFixed(2)) : null,
         effects: ['colour_grade', 'sharpen', 'vignette', 'fade_in_out',
           'hook_pop', 'progress_bar', 'end_cta'],
         audio: 'voice_compressed_music_ducking_whoosh_cuts',
@@ -935,5 +973,5 @@ function publicMediaUrl(fileName) {
   return `${config.publicBaseUrl}/media/${encodeURIComponent(fileName)}`;
 }
 
-module.exports = { renderVideo, renderProfile, scenePlan, captionChunks, probeDuration, freeMusic, musicQueries, allowedMusicLicense, openverseMusicCandidates, wikimediaMusicSearch, wikimediaMusicCategory, makeThumbnail, findStockClip, findStockCandidates, stockQueries, wikimediaMedia, openverseImage, makeVoice, speakableText, ttsChunks,
+module.exports = { renderVideo, renderProfile, scenePlan, captionChunks, fitSeconds, probeDuration, freeMusic, musicQueries, allowedMusicLicense, openverseMusicCandidates, wikimediaMusicSearch, wikimediaMusicCategory, makeThumbnail, findStockClip, findStockCandidates, stockQueries, wikimediaMedia, openverseImage, makeVoice, speakableText, ttsChunks,
   ffmpegAvailable, mediaDir, publicMediaUrl, _setFetch };
