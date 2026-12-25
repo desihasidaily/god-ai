@@ -3,7 +3,7 @@
 <title>GOD AI — Free AI Social Media Agent for YouTube, Instagram & Facebook</title>
 <meta name="description" content="GOD AI makes and schedules daily videos with voiceover and free music for YouTube, Instagram and Facebook. Free beta, no payment. Connect your channel and activate GOD AI.">
 <meta name="theme-color" content="#0b0a08">
-<meta name="god-ai-version" content="2026-12-25.1">
+<meta name="god-ai-version" content="2026-12-25.3">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="GOD AI">
@@ -331,7 +331,7 @@ window.closeLoginModal=function(){
 <p class="sub">GOD AI makes your videos, edits your files, analyses your uploads, writes titles and captions, posts every day at your time, and replies to comments — in your style, from your memory.</p>
 <button class="howBig" onclick="document.getElementById('howto').scrollIntoView({behavior:'smooth'})">📖 How to Use GOD AI<small>कैसे इस्तेमाल करें — step by step, simple Hindi / English</small></button>
 <button class="gold" onclick="document.getElementById('activate-god').scrollIntoView({behavior:'smooth'})">⚡ ACTIVATE GOD</button> <button class="gold" onclick="document.getElementById('connect').scrollIntoView({behavior:'smooth'})">Connect my accounts</button> <button class="pill" onclick="document.getElementById('demo-video').scrollIntoView({behavior:'smooth'})">🎬 Demo Video</button> <button class="pill" onclick="toggleHelpChat()">💬 Help / Madad</button> <button class="pill" onclick="show('live');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">🖥️ Live Virtual Screen</button>
-<button class="pill" onclick="show('make')">Make a video</button> <button class="pill" onclick="show('source');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">🌐 Source Browser — free photo / video / sound</button> <button class="pill" onclick="show('money');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">💰 Monetization &amp; Earning</button> <button class="pill" onclick="document.getElementById('ai-messages').scrollIntoView({behavior:'smooth'})">🔔 GOD AI Messages <span class="aiMsgBadge" id="aiMsgBadgeHero">0</span></button></div></section>
+<button class="pill" onclick="show('make')">Make a video</button> <button class="pill" onclick="show('source');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">🌐 Source Browser — free photo / video / sound</button> <button class="pill" onclick="show('money');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">💰 Monetization &amp; Earning</button> <button class="pill" onclick="document.getElementById('pricing').scrollIntoView({behavior:'smooth'})">⭐ Free &amp; Pro Plans</button> <button class="pill" onclick="document.getElementById('anime-series').scrollIntoView({behavior:'smooth'})">🎌 Anime Series — Free Prompt Pack</button> <button class="pill" onclick="document.getElementById('ai-messages').scrollIntoView({behavior:'smooth'})">🔔 GOD AI Messages <span class="aiMsgBadge" id="aiMsgBadgeHero">0</span></button></div></section>
 
 
 
@@ -525,7 +525,7 @@ window.closeLoginModal=function(){
 <button class="tab" data-v="comments" onclick="show('comments')">Messages &amp; Comments</button>
 <button class="tab" data-v="fbpages" onclick="show('fbpages')">Facebook Pages</button>
 <button class="tab" data-v="problem" onclick="show('problem')">Problem Solver</button>
-<button class="tab" data-v="ads" onclick="show('ads')">Ads Setup</button>
+<button class="tab" data-v="ads" onclick="show('ads')" hidden style="display:none">Ads Setup</button>
 </div>
 
 <section class="view on" id="v-make"><div class="grid">
@@ -937,8 +937,8 @@ document.addEventListener('DOMContentLoaded',function(){if(document.getElementBy
 </div>
 </section>
 
-<section class="view" id="v-ads"><div class="grid">
-<div class="card"><h3>Ads Setup (Owner)</h3>
+<section class="view" id="v-ads" hidden style="display:none"><div class="grid">
+<div class="card"><h3>Ads Setup</h3>
 <label>Ad network</label><select id="adNet"><option>Google AdSense</option><option>AdsGram</option><option>Other</option></select>
 <label>Publisher ID</label><input id="pubId" placeholder="Paste your publisher ID">
 <p><button class="gold" onclick="saveAds()">Save ad settings</button></p><div id="adOut" class="muted"></div></div>
@@ -947,6 +947,168 @@ document.addEventListener('DOMContentLoaded',function(){if(document.getElementBy
 <div class="ad"><b>REWARDED AD</b><p class="muted">Watch ad, get one extra video</p><button class="pill" onclick="toast('Rewarded ad will play here. Extra video credit added after watching.')">Watch ad</button></div>
 <p><button class="gold" onclick="removeAds()">Remove Ads</button></p></div>
 </div></section>
+
+
+
+<!-- GOD AI Anime Series -->
+<section id="anime-series" aria-label="Anime Series free prompt pack" style="border:1px solid #7c3aed;border-radius:22px;padding:22px;margin:28px 0;background:linear-gradient(160deg,rgba(76,29,149,.5),rgba(20,12,40,.95))">
+<h2 style="margin-top:0">🎌 Anime Series — Free Prompt Pack</h2>
+<p class="muted">Sirf apni kahani aur character likho. GOD AI pura prompt pack bana dega — <b>character sheet, style lock, shot-by-shot prompts, dialogue aur voice lines</b> — copy karke Kling / Runway / Hailuo me paste karne ke liye ready. <b>Ye hissa bilkul free hai, koi key nahi chahiye.</b></p>
+<div class="grid">
+<div class="card"><h3>1) Apni kahani likho</h3>
+<label>Character (naam, umar, look, kapde)</label><input id="animeChar" placeholder="Example: Chotu, 12 saal, neeli topi, peeli shirt, bada sa jhola">
+<label>Kahani / scene</label><textarea id="animeStory" rows="4" placeholder="Example: Chotu apni cycle se doodh pahuchata hai, raste me barish aa jati hai, phir wo ek budhi amma ki madad karta hai"></textarea>
+<label>Style</label><select id="animeStyle"><option>Indian street anime, warm colours, clean line art</option><option>90s retro anime, soft grain</option><option>Modern shonen anime, bold colours</option><option>Watercolour storybook anime</option><option>Chibi cute anime</option></select>
+<label>Video length</label><select id="animeLen"><option value="30">30 seconds (6 shots)</option><option value="15">15 seconds (3 shots)</option><option value="60">60 seconds (10 shots)</option></select>
+<label>Dialogue language</label><select id="animeLang"><option>Hindi</option><option>Hinglish</option><option>English</option><option>Assamese</option><option>Bengali</option></select>
+<p><button class="gold" onclick="makeAnimePack()">🎌 Free Prompt Pack Banao</button></p></div>
+<div class="card"><h3>2) Tumhara prompt pack</h3>
+<textarea id="animePack" rows="16" readonly placeholder="Yahan pura prompt pack aayega — character sheet, style lock, har shot ka prompt, dialogue, voice lines."></textarea>
+<p><button class="gold" onclick="copyAnimePack()">📋 Copy Pack</button> <button class="pill" onclick="downloadAnimePack()">⬇ Download .txt</button></p>
+<p class="small" id="animeStatus"></p></div>
+</div>
+<div class="grid">
+<div class="card"><h3>3) Video banane ke free raste</h3>
+<p class="muted"><b>Rasta A — apne free credits:</b> Kling / Runway / Hailuo par free account banao, wahan free credits milte hain. Prompt pack copy karke wahan paste karo, 480p, multi-shot select karo. Ya apni API key neeche connect karo.</p>
+<p class="muted"><b>Rasta B — GOD AI animated style:</b> key nahi hai toh GOD AI apne code-animated anime style scene + voice + music se video bana dega (Make Video tab). Sach ye hai: quality Kling jaisi nahi hogi, simple animated scene hoga.</p>
+<p class="small"><b>Sach baat:</b> Kling/Runway bilkul free unlimited nahi hai — free credits limited hote hain, khatm hone par ruk jayega ya paisa lagega. Isliye GOD AI prompt pack free deta hai, aur video ya toh tumhare free credits se banega ya hamare animated style se.</p></div>
+<div class="card"><h3>Connect your video AI key (optional)</h3>
+<label>Kling API key</label><input id="klingKey" type="password" autocomplete="off" placeholder="Kling key paste karo">
+<label>Runway API key</label><input id="runwayKey" type="password" autocomplete="off" placeholder="Runway key paste karo">
+<label>Hailuo (MiniMax) API key</label><input id="hailuoKey" type="password" autocomplete="off" placeholder="Hailuo key paste karo">
+<p><button class="gold" onclick="saveAnimeKeys()">Connect Keys</button> <button class="pill" onclick="removeAnimeKeys()">Remove Keys</button></p>
+<p class="small" id="animeKeyStatus">Key sirf is device par save hoti hai, website code me nahi. Kisi ko mat batao.</p></div>
+</div>
+</section>
+<script>
+function animeShots(story,n){
+  var beats=["Opening wide shot: jagah aur mahaul dikhao, character frame me aata hai",
+  "Close-up: character ka chehra, emotion saaf dikhe",
+  "Action shot: kahani ka main kaam shuru hota hai, camera side se follow kare",
+  "Problem shot: mushkil aati hai, character ruk kar sochta hai",
+  "Turning point: character naya idea lagata hai, speed badhti hai",
+  "Emotional shot: dusra character khush hota hai, halki muskurahat",
+  "Chase/movement shot: tez movement, background blur, energy high",
+  "Calm shot: sab theek hota hai, shaam ki roshni",
+  "Funny beat: chhota sa mazedaar pal, character hasta hai",
+  "Final shot: character camera ki taraf dekhe, jeet wali smile, end card"];
+  var parts=story.split(/[.!?\n]+/).map(function(x){return x.trim()}).filter(Boolean);
+  var out=[];
+  for(var i=0;i<n;i++){out.push({beat:beats[i%beats.length],scene:parts.length?parts[Math.min(i,parts.length-1)]:story});}
+  return out;
+}
+function makeAnimePack(){
+  var ch=(document.getElementById("animeChar").value||"").trim()||"Ek pyara sa Indian ladka, rang-birange kapde";
+  var story=(document.getElementById("animeStory").value||"").trim();
+  var st=document.getElementById("animeStyle").value;
+  var len=parseInt(document.getElementById("animeLen").value,10)||30;
+  var lang=document.getElementById("animeLang").value;
+  var n=len<=15?3:(len<=30?6:10);
+  if(!story){document.getElementById("animeStatus").textContent="Pehle kahani likho, phir pack banao.";return;}
+  var shots=animeShots(story,n);
+  var per=Math.round(len/n);
+  var lines=[];
+  lines.push("=== GOD AI ANIME SERIES PROMPT PACK (FREE) ===");
+  lines.push("");
+  lines.push("CHARACTER SHEET (har shot me same rakho):");
+  lines.push(ch);
+  lines.push("Same face, same hairstyle, same clothes in every shot. Character reference image pehle banao, phir har shot me wahi reference use karo.");
+  lines.push("");
+  lines.push("STYLE LOCK (har prompt ke aakhir me ye line jodo):");
+  lines.push(st+", consistent character design, expressive eyes, smooth animation, cinematic lighting, vertical 9:16");
+  lines.push("");
+  lines.push("NEGATIVE PROMPT:");
+  lines.push("different face, changed clothes, extra fingers, deformed hands, blurry, watermark, text, logo, low quality");
+  lines.push("");
+  lines.push("SETTINGS: "+len+" seconds total, "+n+" shots, har shot lagbhag "+per+" second, 480p (free credits bachane ke liye), multi-shot mode ON, aspect ratio 9:16");
+  lines.push("");
+  shots.forEach(function(sh,i){
+    lines.push("--- SHOT "+(i+1)+" ("+per+"s) ---");
+    lines.push("PROMPT: "+sh.beat+". Scene: "+sh.scene+". Character: "+ch+". "+st+", consistent character design, expressive eyes, smooth animation, cinematic lighting, vertical 9:16");
+    lines.push("CAMERA: "+(i===0?"slow zoom in":(i===n-1?"slow zoom out, end frame hold":"smooth follow, halka pan")));
+    lines.push("DIALOGUE ("+lang+"): "+(i===0?"Character apna naam aur kaam bole, khushi se.":(i===n-1?"Character aakhri line bole — seekh ya jeet wali baat.":"Scene ke hisab se chhoti si line, natural boli me.")));
+    lines.push("VOICE LINE: Upar wali dialogue ko "+lang+" me natural awaaz me bolo, background music halka rakho.");
+    lines.push("");
+  });
+  lines.push("VOICE + MUSIC: Dialogue "+lang+" me, voice saaf aur aage, music peeche halka. GOD AI voiceover se bhi bana sakte ho.");
+  lines.push("NOTE: Ye pack GOD AI ne free banaya hai. Kling/Runway free credits limited hote hain — 480p par pehle test karo.");
+  document.getElementById("animePack").value=lines.join("\n");
+  document.getElementById("animeStatus").textContent="Pack ready hai. Copy karke Kling / Runway / Hailuo me paste karo, ya GOD AI animated style se video banao.";
+}
+function copyAnimePack(){
+  var t=document.getElementById("animePack");
+  if(!t.value){document.getElementById("animeStatus").textContent="Pehle pack banao.";return;}
+  t.select();
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t.value);}
+  else{document.execCommand("copy");}
+  document.getElementById("animeStatus").textContent="Copy ho gaya. Ab Kling / Runway / Hailuo me paste karo.";
+}
+function downloadAnimePack(){
+  var t=document.getElementById("animePack");
+  if(!t.value){document.getElementById("animeStatus").textContent="Pehle pack banao.";return;}
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([t.value],{type:"text/plain"}));
+  a.download="god-ai-anime-prompt-pack.txt";a.click();
+}
+function saveAnimeKeys(){
+  var names=[["kling","klingKey"],["runway","runwayKey"],["hailuo","hailuoKey"]],saved=[];
+  names.forEach(function(pair){
+    var v=document.getElementById(pair[1]).value.trim();
+    if(v){try{localStorage.setItem("godai_video_"+pair[0],v)}catch(e){}saved.push(pair[0]);}
+  });
+  document.getElementById("animeKeyStatus").textContent=saved.length?
+    ("Connect ho gaya: "+saved.join(", ")+". Key sirf is device par hai. Ab prompt pack copy karke usi account me generation chalao; server se auto-generate jald aa raha hai."):
+    "Koi key nahi mili. Bina key ke bhi prompt pack free hai, aur GOD AI animated style se video ban sakta hai.";
+}
+function removeAnimeKeys(){
+  ["kling","runway","hailuo"].forEach(function(k){try{localStorage.removeItem("godai_video_"+k)}catch(e){}});
+  ["klingKey","runwayKey","hailuoKey"].forEach(function(id){document.getElementById(id).value="";});
+  document.getElementById("animeKeyStatus").textContent="Keys hata di. Prompt pack ab bhi free hai.";
+}
+window.makeAnimePack=makeAnimePack;window.copyAnimePack=copyAnimePack;
+window.downloadAnimePack=downloadAnimePack;window.saveAnimeKeys=saveAnimeKeys;window.removeAnimeKeys=removeAnimeKeys;
+</script>
+
+<!-- GOD AI pricing / payment ready -->
+<section id="pricing" aria-label="Free and Pro plans" style="border:1px solid #8a6d1f;border-radius:22px;padding:22px;margin:28px 0;background:linear-gradient(160deg,rgba(59,7,100,.55),rgba(20,12,40,.95))">
+<h2 style="margin-top:0">⭐ Free &amp; Pro Plans</h2>
+<p class="muted"><b>Free plan hamesha free rahega</b> — ads se chalta hai. Pro sirf extra speed aur zyada videos ke liye hai. Free users ka kuch band nahi hoga.</p>
+<div class="grid">
+<div class="card"><h3>Free</h3><p style="font-size:32px;font-weight:800">₹0</p><p class="muted">Daily video with voice + free music<br>YouTube connect + schedule<br>Comment replies<br>Ads dikhenge</p><p><button class="gold" onclick="document.getElementById('activate-god').scrollIntoView({behavior:'smooth'})">Start Free</button></p></div>
+<div class="card"><h3>Pro</h3><p style="font-size:32px;font-weight:800">₹299<span class="small">/month</span></p><p class="muted">Free ki sab cheez<br>Zyada videos per day<br>Fast queue — video pehle bane<br>Priority support reply</p><p><button class="gold" onclick="buyGodPlan('pro')">Buy Pro</button></p></div>
+<div class="card"><h3>Team</h3><p style="font-size:32px;font-weight:800">₹999<span class="small">/month</span></p><p class="muted">Pro ki sab cheez<br>Multiple channels<br>Team ke liye fast queue<br>Priority support reply</p><p><button class="gold" onclick="buyGodPlan('team')">Buy Team</button></p></div>
+</div>
+<p class="small" id="payStatus">Payment kal se start hoga, abhi sab free hai. Koi paisa abhi nahi katega.</p>
+</section>
+<script>
+/* Razorpay ready: kal sirf Key ID yahan dalni hai. Secret key kabhi website me nahi. */
+var RAZORPAY_KEY_ID="";
+var GOD_PLANS={pro:{name:"GOD AI Pro",amount:29900},team:{name:"GOD AI Team",amount:99900}};
+function buyGodPlan(plan){
+  var p=GOD_PLANS[plan]; if(!p)return;
+  if(!RAZORPAY_KEY_ID){
+    var msg="Payment kal se start hoga, abhi sab free hai. Koi paisa nahi katega.";
+    var el=document.getElementById("payStatus"); if(el)el.textContent=msg;
+    if(typeof toast==="function")toast(msg); else alert(msg);
+    return;
+  }
+  var open=function(){
+    var rz=new Razorpay({key:RAZORPAY_KEY_ID,amount:p.amount,currency:"INR",name:"GOD AI",description:p.name,
+      handler:function(r){
+        /* Server signature verify ke bina plan active mat karo */
+        var el=document.getElementById("payStatus");
+        if(el)el.textContent="Payment mila, verify ho raha hai. Payment ID: "+(r&&r.razorpay_payment_id||"");
+      },
+      modal:{ondismiss:function(){var el=document.getElementById("payStatus");if(el)el.textContent="Payment band kar diya. Koi paisa nahi kata.";}}});
+    rz.open();
+  };
+  if(window.Razorpay){open();return;}
+  var sc=document.createElement("script");sc.src="https://checkout.razorpay.com/v1/checkout.js";
+  sc.onload=open;sc.onerror=function(){alert("Payment page load nahi hua. Internet check karo, paisa nahi kata.");};
+  document.head.appendChild(sc);
+}
+window.buyGodPlan=buyGodPlan;
+</script>
 
 <h2>Install on Android</h2><div class="card"><h3>Install GOD AI like an app</h3>
 <p class="muted">Tap Install App. If the button does not open, open Chrome menu ⋮ → “Add to Home screen” → Install.</p>
@@ -2508,7 +2670,7 @@ window.addEventListener('focus',checkForUpdate);
 
 <script>
 /* GROWTH-SEO-v1 share + analytics (GA4/Search Console IDs are added by owner; empty = off, nothing fake) */
-window.GROWTH_CONFIG={ga4MeasurementId:"",searchConsoleVerified:false,bingVerified:false};
+window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7",searchConsoleVerified:false,bingVerified:false};
 (function(){
  var cfg=window.GROWTH_CONFIG;
  if(cfg.ga4MeasurementId){var g=document.createElement('script');g.async=true;g.src='https://www.googletagmanager.com/gtag/js?id='+cfg.ga4MeasurementId;document.head.appendChild(g);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config',cfg.ga4MeasurementId);}
