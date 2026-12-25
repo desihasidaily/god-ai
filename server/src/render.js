@@ -561,6 +561,20 @@ function probeDuration(file) {
 }
 
 const EDIT_FPS = 25; // 25fps: smooth Shorts, ~17% less CPU than 30 on free tier
+/** Free-tier-safe encode profile. Long videos (>60s, e.g. the 150s
+ * every-4-days premake) timed out at 720x1280/25fps/veryfast on
+ * 25 Dec 2026 (ffmpeg_timeout, all attempts). Long = 540 wide,
+ * 20fps, ultrafast; Shorts keep full quality. `light` forces the
+ * lightest profile for the timeout fallback. */
+function renderProfile(seconds, width, height, light = false) {
+  const long = light || seconds > 60;
+  if (!long) return { width, height, fps: EDIT_FPS, preset: 'veryfast', crf: 23, maxScenes: 3, timeoutMs: 10*60*1000 };
+  const scale = Math.min(1, 540 / Math.max(1, width));
+  const even = (n) => Math.max(2, Math.round(n / 2) * 2);
+  return { width: even(width * scale), height: even(height * scale),
+    fps: 20, preset: 'ultrafast', crf: light ? 28 : 26,
+    maxScenes: light ? 1 : 2, timeoutMs: 12*60*1000 };
+}
 const hashSeed = (t) => Math.abs([...String(t || '')]
   .reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7));
 /** Scene timing: N scenes joined by short xfade transitions, total = seconds. */
@@ -615,8 +629,9 @@ function captionChunks(lines, seconds) {
  */
 async function renderVideo(opts = {}) {
   const seconds = Math.max(5, Math.min(config.render.maxSeconds, Number(opts.seconds) || 45));
-  const W = opts.width || config.render.width;
-  const H = opts.height || config.render.height;
+  let profile = renderProfile(seconds, opts.width || config.render.width,
+    opts.height || config.render.height);
+  let W = profile.width; let H = profile.height; let FPS = profile.fps;
   const dir = mediaDir();
   // Ephemeral disk is small: prune renders older than 36h so the disk
   // never fills and silently breaks voice/render (seen locally 24 Dec).
@@ -633,7 +648,7 @@ async function renderVideo(opts = {}) {
     .slice(0, 6);
   const queries = stockQueries(opts);
   const seed = hashSeed(`${opts.title || ''}|${opts.hook || ''}|${queries[0] || ''}`);
-  const maxScenes = Math.max(1, Math.min(3,
+  const maxScenes = Math.max(1, Math.min(profile.maxScenes,
     Number(opts.maxScenes) || (seconds >= 20 ? 3 : seconds >= 12 ? 2 : 1)));
 
   const voice = (opts.audioPath && fs.existsSync(opts.audioPath))
@@ -710,7 +725,7 @@ async function renderVideo(opts = {}) {
   /** One scene's filter: move (zoom/pan) + trim to scene length. */
   const sceneFilter = (scene, i, plan) => {
     const D = plan.sceneSeconds;
-    const frames = Math.max(2, Math.round(D * EDIT_FPS));
+    const frames = Math.max(2, Math.round(D * FPS));
     const variant = (seed + i) % 4;
     let move;
     if (scene.gradient) {
@@ -725,7 +740,7 @@ async function renderVideo(opts = {}) {
         ? (variant === 2 ? `(ih-ih/zoom)*on/${frames}` : `(ih-ih/zoom)*(1-on/${frames})`)
         : 'ih/2-(ih/zoom/2)';
       move = `scale=${iw}:${ih}:force_original_aspect_ratio=increase,crop=${iw}:${ih},` +
-        `zoompan=z='${z}':x='${x}':y='${y}':d=${frames}:s=${W}x${H}:fps=${EDIT_FPS}`;
+        `zoompan=z='${z}':x='${x}':y='${y}':d=${frames}:s=${W}x${H}:fps=${FPS}`;
     } else {
       const sw = Math.round(W * 1.16 / 2) * 2; const sh = Math.round(H * 1.16 / 2) * 2;
       const p = `min(t/${D.toFixed(2)},1)`;
@@ -738,7 +753,7 @@ async function renderVideo(opts = {}) {
         `crop=${W}:${H}:x='${x}':y='${y}'`;
     }
     return `[${i}:v]${move},trim=duration=${D.toFixed(3)},setpts=PTS-STARTPTS,` +
-      `fps=${EDIT_FPS},format=yuv420p[s${i}]`;
+      `fps=${FPS},format=yuv420p[s${i}]`;
   };
 
   const TRANSITION_SETS = [['fade', 'slideleft'], ['smoothright', 'wipeup'],
@@ -752,7 +767,7 @@ async function renderVideo(opts = {}) {
       if (scene.gradient) {
         inputArgs.push('-f', 'lavfi', '-i',
           `gradients=s=${W}x${H}:c0=0x2a0a4a:c1=0xff2e88:c2=0xffb347:c3=0x12002b` +
-          `:speed=0.03:d=${plan.sceneSeconds.toFixed(2)}:r=${EDIT_FPS}`);
+          `:speed=0.03:d=${plan.sceneSeconds.toFixed(2)}:r=${FPS}`);
       } else if (scene.stock.isImage) inputArgs.push('-i', scene.path);
       else inputArgs.push('-stream_loop', '-1', '-t', plan.sceneSeconds.toFixed(2), '-i', scene.path);
     });
@@ -809,10 +824,10 @@ async function renderVideo(opts = {}) {
       `dropout_transition=0:normalize=0,alimiter=limit=0.95[a]`);
     await run('ffmpeg', ['-y', ...inputArgs,
       '-filter_complex', parts.join(';'),
-      '-map', '[v]', '-map', '[a]', '-t', String(seconds), '-r', String(EDIT_FPS),
-      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23',
-      '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-g', String(EDIT_FPS * 2),
-      '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out]);
+      '-map', '[v]', '-map', '[a]', '-t', String(seconds), '-r', String(FPS),
+      '-c:v', 'libx264', '-preset', profile.preset, '-crf', String(profile.crf),
+      '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-g', String(FPS * 2),
+      '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out], profile.timeoutMs);
     return { plan, transitions };
   };
 
@@ -833,7 +848,8 @@ async function renderVideo(opts = {}) {
               sourcePage: s.stock.sourcePage || null })) }
         : { source: 'code_animation', isImage: false, query: queries[0] || null,
             scenes: [], fallbackReason: fallbackReason || 'no_stock_candidate' },
-      editing: { scenes: real.length || 1, fps: EDIT_FPS,
+      editing: { scenes: real.length || 1, fps: FPS, width: W, height: H,
+        preset: profile.preset,
         transitions: editInfo?.transitions || [],
         moves: 'zoom_in_out_pan', captions: 'chunked_pop',
         effects: ['colour_grade', 'sharpen', 'vignette', 'fade_in_out',
@@ -891,21 +907,25 @@ async function renderVideo(opts = {}) {
       return result;
     } catch (err) {
       lastError = String(err.message || err).slice(0, 200);
-      // Effect failure must never stop a post: retry each scene alone.
-      for (const scene of scenes) {
-        try {
-          const info = await encodeScenes([scene]);
-          const result = await finish([scene], null,
-            { ...info, fallbackReason: `multi_scene_failed:${lastError}` });
-          cleanup();
-          return result;
-        } catch (e2) { lastError = String(e2.message || e2).slice(0, 200); }
-      }
+      // Never repeat the same heavy encode scene-by-scene after a
+      // timeout (that burned 10 min x scenes x job attempts on
+      // 25 Dec). One LIGHT single-scene retry, then gradient light.
+      profile = renderProfile(seconds, W, H, true);
+      W = profile.width; H = profile.height; FPS = profile.fps;
+      try {
+        const info = await encodeScenes([scenes[0]]);
+        const result = await finish([scenes[0]], null,
+          { ...info, fallbackReason: `multi_scene_failed_light_retry:${lastError}` });
+        cleanup();
+        return result;
+      } catch (e2) { lastError = String(e2.message || e2).slice(0, 200); }
       cleanup();
     }
   }
   // Honest last resort only: every free stock route really failed.
   const gradient = [{ gradient: true, stock: null, path: null }];
+  if (seconds > 60) { profile = renderProfile(seconds, W, H, true);
+    W = profile.width; H = profile.height; FPS = profile.fps; }
   const info = await encodeScenes(gradient);
   return finish(gradient, lastError, info);
 }
@@ -915,5 +935,5 @@ function publicMediaUrl(fileName) {
   return `${config.publicBaseUrl}/media/${encodeURIComponent(fileName)}`;
 }
 
-module.exports = { renderVideo, scenePlan, captionChunks, probeDuration, freeMusic, musicQueries, allowedMusicLicense, openverseMusicCandidates, wikimediaMusicSearch, wikimediaMusicCategory, makeThumbnail, findStockClip, findStockCandidates, stockQueries, wikimediaMedia, openverseImage, makeVoice, speakableText, ttsChunks,
+module.exports = { renderVideo, renderProfile, scenePlan, captionChunks, probeDuration, freeMusic, musicQueries, allowedMusicLicense, openverseMusicCandidates, wikimediaMusicSearch, wikimediaMusicCategory, makeThumbnail, findStockClip, findStockCandidates, stockQueries, wikimediaMedia, openverseImage, makeVoice, speakableText, ttsChunks,
   ffmpegAvailable, mediaDir, publicMediaUrl, _setFetch };

@@ -373,6 +373,19 @@ async function handler(req, res) {
       if (!JOB_TYPES.includes(body.type)) {
         return send(res, 400, { error: 'invalid_job_type', jobTypes: JOB_TYPES });
       }
+      // Duplicate guard: manual + scheduler premake for same user/date
+      // both rendered on 24 Dec and clogged the free queue. Return the
+      // existing queued/running/done job instead of creating another.
+      if (['premake_video', 'daily_autopilot'].includes(body.type) &&
+          body.payload && body.payload.email && body.payload.date) {
+        const email = String(body.payload.email).toLowerCase();
+        const existing = (await store.listJobs({ limit: 200 }).catch(() => []))
+          .find((j) => j.type === body.type &&
+            ['queued', 'running', 'done'].includes(j.status) &&
+            String((j.payload || {}).email || '').toLowerCase() === email &&
+            (j.payload || {}).date === body.payload.date);
+        if (existing) return send(res, 200, { job: existing, duplicatePrevented: true });
+      }
       const job = await store.createJob({
         type: body.type,
         payload: body.payload && typeof body.payload === 'object' ? body.payload : {},
