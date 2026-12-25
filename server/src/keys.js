@@ -13,7 +13,7 @@ async function userKey(email, provider) {
   } catch { /* unreadable key -> honest fallback, never crash the post */ }
   return { key: '', meta: {} };
 }
-/** All keys a render/content job for this user may use (env = owner fallback). */
+/** All keys a render/content job for this user may use (per-user connected keys). */
 async function keysFor(email) {
   const [eleven, gemini, claude, openai, grok, hf, pexels, pixabay] = await Promise.all([
     userKey(email, 'elevenlabs'), userKey(email, 'gemini'), userKey(email, 'claude'),

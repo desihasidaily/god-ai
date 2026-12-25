@@ -128,8 +128,8 @@ async function handler(req, res) {
     // MEW LIVE: LiveKit access token (real streaming)
     if (req.method === 'GET' && path === '/api/mew/token') {
       res.setHeader('Access-Control-Allow-Origin', '*');
-      const key = process.env.LIVEKIT_API_KEY, secret = process.env.LIVEKIT_API_SECRET;
-      const ws = process.env.LIVEKIT_URL || 'wss://mew-live-ju9x1hc6.livekit.cloud';
+      const key = config.livekit.apiKey, secret = config.livekit.apiSecret;
+      const ws = config.livekit.url;
       if (!key || !secret) return send(res, 503, { error: 'livekit_not_configured' });
       const room = (url.searchParams.get('room') || 'mew-main').slice(0, 60);
       const name = (url.searchParams.get('name') || 'Guest').slice(0, 40);

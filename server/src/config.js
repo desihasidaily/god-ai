@@ -1,19 +1,30 @@
 'use strict';
-// Central config. Reads environment only — no secrets in code.
+// Central config.
+//
+// Only essential secrets (plus PORT and PUBLIC_BASE_URL, which the host
+// sets) are read from the environment. Everything optional has a code
+// default below, so deploy platforms that scan for env names (e.g.
+// SnapDeploy) only ask for the values that truly must be supplied.
+//
+// Provider API keys (Gemini/Claude/OpenAI/Grok/ElevenLabs/Pexels/Pixabay/
+// HuggingFace) are NOT server env vars: each user connects their own key
+// in GOD AI and it is stored encrypted (see keys.js). The empty strings
+// below keep the config shape for those per-user fallbacks.
 const bool = (v) => Boolean(v && String(v).trim());
 
 const config = {
   port: Number(process.env.PORT || 3000),
-  nodeEnv: process.env.NODE_ENV || 'development',
-  publicBaseUrl: (process.env.PUBLIC_BASE_URL || `http://localhost:${process.env.PORT || 3000}`).replace(/\/$/, ''),
-  corsOrigins: (process.env.CORS_ORIGINS || 'https://desihasidaily.github.io')
-    .split(',').map((s) => s.trim()).filter(Boolean),
-  apiKey: process.env.API_KEY || '',
-  adminKey: process.env.ADMIN_KEY || '', // owner-only admin panel key (Render env, never in browser code)
+  nodeEnv: 'production',
+  // Host-specific public URL (OAuth redirects + /media links). The only
+  // non-secret value a new host must set; defaults to the main server.
+  publicBaseUrl: (process.env.PUBLIC_BASE_URL || 'https://god-ai-server.onrender.com').replace(/\/$/, ''),
+  corsOrigins: ['https://desihasidaily.github.io'],
+  apiKey: '', // not used: public API is open, admin/cron have own keys
+  adminKey: process.env.ADMIN_KEY || '', // owner-only admin panel key (host env, never in browser code)
   supabase: {
     url: (process.env.SUPABASE_URL || '').replace(/\/$/, ''),
     serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
-    anonKey: process.env.SUPABASE_ANON_KEY || '',
+    anonKey: '', // unused by the server (service role only)
   },
   oauth: {
     googleClientId: process.env.GOOGLE_CLIENT_ID || '',
@@ -21,44 +32,51 @@ const config = {
     metaAppId: process.env.META_APP_ID || '',
     metaAppSecret: process.env.META_APP_SECRET || '',
   },
+  // Server-level provider keys are intentionally empty (per-user keys only).
   providers: {
-    gemini: bool(process.env.GEMINI_API_KEY),
-    claude: bool(process.env.CLAUDE_API_KEY),
-    openai: bool(process.env.OPENAI_API_KEY),
-    grok: bool(process.env.GROK_API_KEY),
-    elevenlabs: bool(process.env.ELEVENLABS_API_KEY),
-    pexels: bool(process.env.PEXELS_API_KEY),
-    pixabay: bool(process.env.PIXABAY_API_KEY),
-    huggingface: bool(process.env.HF_TOKEN || process.env.HUGGINGFACE_API_KEY),
+    gemini: false,
+    claude: false,
+    openai: false,
+    grok: false,
+    elevenlabs: false,
+    pexels: false,
+    pixabay: false,
+    huggingface: false,
   },
   // Real posting backend
   tokenEncryptionKey: process.env.TOKEN_ENCRYPTION_KEY || '',
   cronSecret: process.env.CRON_SECRET || '',
-  mediaDir: process.env.MEDIA_DIR || '',
-  siteUrl: (process.env.SITE_URL || 'https://desihasidaily.github.io').replace(/\/$/, ''),
+  mediaDir: '', // render.js falls back to os.tmpdir()/god-ai-media
+  siteUrl: 'https://desihasidaily.github.io',
+  // MEW LIVE LiveKit token endpoint (/api/mew/token)
+  livekit: {
+    apiKey: process.env.LIVEKIT_API_KEY || '',
+    apiSecret: process.env.LIVEKIT_API_SECRET || '',
+    url: 'wss://mew-live-ju9x1hc6.livekit.cloud',
+  },
   keys: {
-    gemini: process.env.GEMINI_API_KEY || '',
-    claude: process.env.CLAUDE_API_KEY || '',
-    openai: process.env.OPENAI_API_KEY || '',
-    grok: process.env.GROK_API_KEY || '',
-    claudeModel: process.env.CLAUDE_MODEL || 'claude-3-5-haiku-latest',
-    openaiModel: process.env.OPENAI_MODEL || 'gpt-4o-mini',
-    grokModel: process.env.GROK_MODEL || 'grok-3-mini',
-    pexels: process.env.PEXELS_API_KEY || '',
-    pixabay: process.env.PIXABAY_API_KEY || '',
-    elevenlabs: process.env.ELEVENLABS_API_KEY || '',
-    huggingface: process.env.HF_TOKEN || process.env.HUGGINGFACE_API_KEY || '',
-    hfModel: process.env.HF_MODEL || 'meta-llama/Llama-3.1-8B-Instruct',
-    elevenVoiceId: process.env.ELEVENLABS_VOICE_ID || '21m00Tcm4TlvDq8ikWAM',
+    gemini: '',
+    claude: '',
+    openai: '',
+    grok: '',
+    claudeModel: 'claude-3-5-haiku-latest',
+    openaiModel: 'gpt-4o-mini',
+    grokModel: 'grok-3-mini',
+    pexels: '',
+    pixabay: '',
+    elevenlabs: '',
+    huggingface: '',
+    hfModel: 'meta-llama/Llama-3.1-8B-Instruct',
+    elevenVoiceId: '21m00Tcm4TlvDq8ikWAM',
   },
   render: {
-    width: Number(process.env.RENDER_WIDTH || 720),
-    height: Number(process.env.RENDER_HEIGHT || 1280),
-    maxSeconds: Math.min(180, Number(process.env.RENDER_MAX_SECONDS || 180)),
+    width: 720,
+    height: 1280,
+    maxSeconds: 180,
   },
   queue: {
-    concurrency: Math.max(1, Number(process.env.QUEUE_CONCURRENCY || 1)),
-    maxAttempts: Math.max(1, Number(process.env.QUEUE_MAX_ATTEMPTS || 3)),
+    concurrency: 1,
+    maxAttempts: 3,
   },
 };
 
