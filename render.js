@@ -27,6 +27,8 @@ const cartoon = require('./cartoon');
 const emotional = require('./emotional');
 const style3d = require('./style3d'); // GOD AI apna 3D style engine
 const editor = require('./editor'); // khud ka in-built pro video editor + QC gate
+const voiceEngine = require('./voice'); // human-like neural voice, GOD khud choose karta hai
+const storage = require('./storage'); // copy-first Telegram transfer, fir server delete
 
 let fetchImpl = (...a) => fetch(...a);
 function _setFetch(fn) { fetchImpl = fn || ((...a) => fetch(...a)); }
@@ -345,24 +347,49 @@ async function fliteVoice(text, dir, id) {
   if (!fs.existsSync(dest) || fs.statSync(dest).size < 1000) throw new Error('flite_empty');
   return dest;
 }
-/** Voiceover, guaranteed chain: user's ElevenLabs key -> free Google TTS
- * (proper Hindi voice, no binary) -> espeak-ng binary if present ->
- * ffmpeg flite. Returns {path, source} or {path:null, source:'none',
- * error} with every failure reason, never a silent unexplained null. */
+/** Voiceover, human-first chain (owner rule 26 Dec 2026 — robotic
+ * Google awaaz ab sirf fallback hai):
+ * Premium + ElevenLabs key -> ElevenLabs human voice;
+ * warna GOD khud mood/channel se neural voice choose karke
+ * Microsoft Edge human-like voice (Swara/Madhur Hindi, 20+ language);
+ * phir ElevenLabs key ho toh; phir Google TTS; espeak; flite.
+ * Returns {path, source, profile} or {path:null, source:'none', error}. */
 async function makeVoice(lines, opts, dir, id) {
-  const text = speakableText(lines);
+  const text = voiceEngine.humanSpeechText(lines) || speakableText(lines);
   const lang = /^[a-z]{2}$/.test(opts.language || '') ? opts.language : 'hi';
   const errors = [];
-  if (opts.elevenLabsKey) {
+  const profile = voiceEngine.chooseVoice({ language: lang,
+    niche: opts.niche, topic: opts.topic, title: opts.title, lines,
+    voiceSeed: opts.voiceSeed || opts.email || opts.channelName,
+    voiceGender: opts.voiceGender, voiceMood: opts.voiceMood });
+  const tryEleven = async () => {
+    const dest = path.join(dir, `${id}-voice.mp3`);
+    await elevenLabsVoice(text, opts.elevenLabsKey, opts.elevenVoiceId,
+      dest, opts.qualityTier === 'premium');
+    return { path: dest, source: 'elevenlabs',
+      profile: { ...profile, engine: 'elevenlabs',
+        voice: opts.elevenVoiceId || 'elevenlabs_default' } };
+  };
+  if (opts.elevenLabsKey && opts.qualityTier === 'premium') {
+    try { return await tryEleven(); }
+    catch (e) { errors.push(`elevenlabs:${e.message}`); }
+  }
+  // Human neural voice: pehle chosen awaaz, fail ho toh dusri awaaz.
+  for (const v of [profile.voice, profile.alternate]) {
     try {
-      const dest = path.join(dir, `${id}-voice.mp3`);
-      await elevenLabsVoice(text, opts.elevenLabsKey, opts.elevenVoiceId, dest, opts.qualityTier === 'premium');
-      return { path: dest, source: 'elevenlabs' };
-    } catch (e) { errors.push(`elevenlabs:${e.message}`); }
+      const dest = path.join(dir, `${id}-voice-neural.mp3`);
+      await voiceEngine.edgeVoice(text, { ...profile, voice: v }, dest);
+      return { path: dest, source: 'edge_neural',
+        profile: { ...profile, voice: v } };
+    } catch (e) { errors.push(`edge_neural_${v}:${e.message}`); }
+  }
+  if (opts.elevenLabsKey) {
+    try { return await tryEleven(); }
+    catch (e) { errors.push(`elevenlabs:${e.message}`); }
   }
   try {
     const dest = await googleTtsVoice(text, lang, dir, id);
-    return { path: dest, source: 'google_tts' };
+    return { path: dest, source: 'google_tts', profile };
   } catch (e) { errors.push(`google_tts:${e.message}`); }
   for (const v of [...new Set([lang, 'en'])]) {
     try {
@@ -687,15 +714,17 @@ async function renderVideo(opts = {}) {
     opts.height || plan.height, false, qualityTier);
   let W = profile.width; let H = profile.height; let FPS = profile.fps;
   const dir = mediaDir();
-  // Ephemeral disk is small: prune renders older than 36h so the disk
-  // never fills and silently breaks voice/render (seen locally 24 Dec).
+  // COPY-FIRST (owner rule 26 Dec): purani renders pehle private
+  // Telegram channel me copy + verify hoti hain, tabhi server se
+  // delete hoti hain — bina copy ke kuch delete nahi, kisi ka data
+  // nahi udta, aur disk khali hone se website nonstop chalta hai.
+  // Transfer fail ho toh file server par hi rehti hai, agle sweep me
+  // dobara try hoga. Sweep render ko kabhi block/fail nahi karta.
   try {
-    const cutoff = Date.now() - 36 * 3600 * 1000;
-    for (const f of fs.readdirSync(dir)) {
-      const p = path.join(dir, f);
-      if (fs.statSync(p).mtimeMs < cutoff) fs.rmSync(p, { force: true });
-    }
-  } catch { /* prune is best-effort */ }
+    await storage.transferDirectory(dir,
+      { olderThanMs: 36 * 3600 * 1000, maxFiles: 10,
+        caption: 'GOD AI old render transfer (copy-first)' });
+  } catch { /* sweep best-effort; source files kept on any failure */ }
   const id = randomUUID();
   const out = path.join(dir, `${id}.mp4`);
   const lines = (opts.scriptLines && opts.scriptLines.length ? opts.scriptLines : [opts.title || 'GOD AI'])
@@ -1025,6 +1054,7 @@ async function renderVideo(opts = {}) {
           : 'voice_compressed_music_ducking_whoosh_cuts',
         fallbackReason: editInfo?.fallbackReason || null },
       voiceSource: hasVoice ? voice.source : 'none',
+      voiceProfile: voice?.profile || null,
       voiceError: hasVoice ? null : (voice?.error || 'voice_failed'),
       music: { source: music.source, title: music.title || null,
         credit: music.credit || null, license: music.license || null,
