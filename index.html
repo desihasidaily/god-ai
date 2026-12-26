@@ -1113,7 +1113,7 @@ window.downloadAnimePack=downloadAnimePack;window.saveAnimeKeys=saveAnimeKeys;wi
 <div class="card"><h3>👑 Full Manager</h3><p style="font-size:32px;font-weight:800">₹2,499<span class="small">/month</span></p><p class="muted"><b>Before payment, write only your channel name</b> — nothing else<br>Then just log in with a new Gmail; GOD AI does everything else<br>Channel setup — photo, banner, bio ready<br>1 premium video daily + full SEO<br>Trend watch + checking other AI channels<br>AI influencer character (with an AI label)<br>Comment/message reply, like/share<br>6 Manager assistant + 6 Pro assistant</p><p><label class="small" for="managerChannelName">Write your channel name</label><br><input id="managerChannelName" type="text" maxlength="50" autocomplete="off" placeholder="Example: Desi Hasi Daily" style="padding:12px;border-radius:12px;width:100%;box-sizing:border-box;margin-top:6px"></p><p><button class="gold" onclick="buyGodPlan('manager')">Buy Full Manager</button></p></div>
 </div>
 <p class="small">Full Manager, honestly: you log in to Gmail/YouTube yourself on the official page — GOD AI never takes your password. The AI influencer always carries an AI label. Other channels are studied only for trends, never copied. Views/income are not guaranteed. Agencies charge ₹5,000–15,000/month, which is why this is ₹2,499.</p>
-<p class="small" id="payStatus">Secure Razorpay payment — UPI, card, netbanking. After payment, verification happens, then Pro becomes active.</p>
+<p class="small" id="payStatus">Secure Razorpay payment — UPI, card, netbanking. The server verifies every payment, then your plan becomes active on your Login email.</p>
 </section>
 <script>
 /* Razorpay LIVE public Key ID only. The secret key never goes in the website — only in the server env. */
@@ -1135,32 +1135,75 @@ function managerChannelName(){
   try{localStorage.setItem("god_manager_channel_name",name);}catch(e){}
   return name;
 }
+function godPayEmail(){
+  var el=document.getElementById("uEmail");
+  var e=el?String(el.value||"").trim():"";
+  if(!e){try{e=JSON.parse(localStorage.getItem("godai_godEmail")||'""')||"";}catch(err){}}
+  if(!e){try{e=(JSON.parse(localStorage.getItem("godai_user")||"{}")||{}).email||"";}catch(err){}}
+  return String(e||"").trim().toLowerCase();
+}
+function godPayStatus(msg){
+  var el=document.getElementById("payStatus"); if(el)el.textContent=msg;
+  if(typeof toast==="function")toast(msg);
+}
 function buyGodPlan(plan){
   var p=GOD_PLANS[plan]; if(!p)return;
   var channelName=null;
   if(plan==="manager"){channelName=managerChannelName(); if(!channelName)return;}
-  if(!RAZORPAY_KEY_ID){
-    var msg="Payment starts later; everything is free right now. No money will be charged.";
-    var el=document.getElementById("payStatus"); if(el)el.textContent=msg;
-    if(typeof toast==="function")toast(msg); else alert(msg);
+  var email=godPayEmail();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+    godPayStatus("Write your email in Login first, then pay — the plan becomes active on that email. No money was charged.");
+    var em=document.getElementById("uEmail"); if(em){em.scrollIntoView({behavior:"smooth"});em.focus();}
     return;
   }
-  var open=function(){
-    var rz=new Razorpay({key:RAZORPAY_KEY_ID,amount:p.amount,currency:"INR",name:"GOD AI",
-      description:channelName?p.name+" — "+channelName:p.name,
-      notes:channelName?{plan:plan,channel_name:channelName}:{plan:plan},
-      handler:function(r){
-        /* Never activate a plan without server signature verification */
-        var el=document.getElementById("payStatus");
-        if(el)el.textContent="Payment received"+(channelName?" ("+channelName+")":"")+", verification is in progress. Payment ID: "+(r&&r.razorpay_payment_id||"");
-      },
-      modal:{ondismiss:function(){var el=document.getElementById("payStatus");if(el)el.textContent="Payment closed. No money was charged.";}}});
-    rz.open();
-  };
-  if(window.Razorpay){open();return;}
-  var sc=document.createElement("script");sc.src="https://checkout.razorpay.com/v1/checkout.js";
-  sc.onload=open;sc.onerror=function(){alert("The payment page did not load. Check your internet; no money was charged.");};
-  document.head.appendChild(sc);
+  var base=(typeof GOD_SERVER_URL!=="undefined"&&GOD_SERVER_URL)?GOD_SERVER_URL:"https://god-ai-server.onrender.com";
+  godPayStatus("Making your secure payment order…");
+  /* Server makes the order (fixed amount) — the browser amount is never trusted. */
+  fetch(base+"/api/payments/create-order",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({plan:plan,email:email,channelName:channelName||undefined})})
+  .then(function(r){return r.json().then(function(d){return{status:r.status,data:d};});})
+  .then(function(res){
+    if(res.status!==200||!res.data||!res.data.orderId){
+      godPayStatus((res.data&&res.data.message)||"Payment order did not start. No money was charged. Try again in a little while.");
+      return;
+    }
+    var order=res.data;
+    var open=function(){
+      var rz=new Razorpay({key:order.keyId||RAZORPAY_KEY_ID,order_id:order.orderId,
+        amount:order.amount,currency:order.currency||"INR",name:"GOD AI",
+        description:channelName?p.name+" — "+channelName:p.name,
+        prefill:{email:email},
+        notes:channelName?{plan:plan,channel_name:channelName}:{plan:plan},
+        handler:function(r){
+          /* Plan becomes active only after server signature verification. */
+          godPayStatus("Payment received, verifying on the server…");
+          fetch(base+"/api/payments/verify",{method:"POST",headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({razorpay_order_id:r.razorpay_order_id||order.orderId,
+              razorpay_payment_id:r.razorpay_payment_id,razorpay_signature:r.razorpay_signature})})
+          .then(function(vr){return vr.json().then(function(d){return{status:vr.status,data:d};});})
+          .then(function(v){
+            if(v.status===200&&v.data&&v.data.verified){
+              var until=v.data.premiumUntil?(" Active until "+new Date(v.data.premiumUntil).toLocaleDateString()+"."):"";
+              godPayStatus("✅ "+(v.data.message||"Plan active.")+until+" Payment ID: "+(r.razorpay_payment_id||""));
+            }else{
+              godPayStatus("Payment received but verification did not complete. Keep this Payment ID and report it: "+(r.razorpay_payment_id||""));
+            }
+          })
+          .catch(function(){
+            godPayStatus("Payment received but the server could not be reached for verification. Keep this Payment ID and report it: "+(r.razorpay_payment_id||""));
+          });
+        },
+        modal:{ondismiss:function(){godPayStatus("Payment closed. No money was charged.");}}});
+      rz.open();
+    };
+    if(window.Razorpay){open();return;}
+    var sc=document.createElement("script");sc.src="https://checkout.razorpay.com/v1/checkout.js";
+    sc.onload=open;sc.onerror=function(){godPayStatus("The payment page did not load. Check your internet; no money was charged.");};
+    document.head.appendChild(sc);
+  })
+  .catch(function(){
+    godPayStatus("The payment server is waking up. Wait a minute and press Buy again — no money was charged.");
+  });
 }
 window.buyGodPlan=buyGodPlan;
 try{var savedChannel=localStorage.getItem("god_manager_channel_name");
