@@ -3,7 +3,7 @@
  * Razorpay server verification (26 Dec 2026).
  *
  * Flow (official Razorpay checkout flow, server-first):
- *   1. POST /api/payments/create-order {plan|product, email, channelName}
+ *   1. POST /api/payments/create-order {plan|product, email, channelName, channelNiche}
  *      Server fixed amount se Razorpay Order banata hai (browser amount
  *      kabhi trust nahi). Sirf donation products (JyotirAI / APK Test Lab / MEW LIVE) me donor apna amount
  *      choose karta hai; server use ₹10–₹100,000 ke andar validate karke
@@ -177,10 +177,12 @@ async function createOrder(input = {}, deps) {
   }
   const donorMessage = product.kind === 'donation' ? cleanText(input.message, 200) : '';
   let channelName = null;
+  let channelNiche = null;
   if (product.needsChannelName) {
-    const step = channelNameStep(input.channelName || '');
-    if (!step.ok) throw fail(400, 'channel_name_required', step.error);
+    const step = channelNameStep(input.channelName || '', input.channelNiche || '');
+    if (!step.ok) throw fail(400, 'channel_name_niche_required', step.error);
     channelName = step.channelName;
+    channelNiche = step.channelNiche;
   }
   const receiptPrefix = product.kind === 'donation' ? (product.receiptPrefix || 'donate') : 'god';
   const receipt = `${receiptPrefix}_${product.id}_${randomUUID().replace(/-/g, '').slice(0, 16)}`.slice(0, 40);
@@ -188,6 +190,7 @@ async function createOrder(input = {}, deps) {
   if (product.kind === 'donation') notes.source = product.source || 'donation';
   if (email && product.kind !== 'donation') notes.email = email;
   if (channelName) notes.channel_name = channelName;
+  if (channelNiche) notes.channel_niche = channelNiche;
   const order = await razorpayApi(deps, 'POST', '/orders', {
     amount: product.amountPaise, currency: 'INR', receipt, notes,
   });
@@ -197,7 +200,7 @@ async function createOrder(input = {}, deps) {
   const record = await storeOf(deps).createPaymentRecord({
     orderId: order.id, product: product.id, productKind: product.kind,
     amountPaise: product.amountPaise, currency: 'INR', email: email || null,
-    channelName, status: 'created', receipt,
+    channelName, channelNiche, status: 'created', receipt,
     ...(mewUserId ? { mewUserId } : {}),
     ...(product.kind === 'donation' ? {
       source: product.source || 'donation', donorName: donorName || null,
@@ -207,7 +210,7 @@ async function createOrder(input = {}, deps) {
   return { ok: true, keyId: cfgOf(deps).keyId, orderId: order.id,
     amount: product.amountPaise, amountRupees: product.amountPaise / 100,
     currency: 'INR', product: product.id,
-    label: product.label, channelName, recordId: record.id };
+    label: product.label, channelName, channelNiche, recordId: record.id };
 }
 
 /** Razorpay signature: HMAC-SHA256("order_id|payment_id", secret). */
@@ -301,6 +304,7 @@ async function verifyPayment(input = {}, deps) {
           plan: activePlan,
           premiumUntil,
           ...(record.channelName ? { managerChannelName: record.channelName } : {}),
+          ...(record.channelNiche ? { managerChannelNiche: record.channelNiche } : {}),
           payment: { product: product.id, orderId, paymentId,
             amountPaise: product.amountPaise, verifiedAt: now.toISOString() },
         },
@@ -343,6 +347,7 @@ function verifiedResponse(record, product, alreadyVerified) {
   return { ...base, plan: record.activePlan || product.plan,
     premiumUntil: record.premiumUntil || null,
     channelName: record.channelName || null,
+    channelNiche: record.channelNiche || null,
     message: alreadyVerified
       ? 'Ye payment pehle hi verify ho chuka hai — plan pehle se active hai.'
       : `${product.label} active ho gaya.` };

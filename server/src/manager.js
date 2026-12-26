@@ -50,36 +50,50 @@ const MANAGER_AGENTS = [
 ];
 
 /**
- * Payment se pehle user ko SIRF channel ka naam likhna hai (owner rule
- * 26 Dec 2026) — aur koi field nahi. Naam payment ke sath Razorpay
- * notes me jata hai, taaki payment verify hote hi Setup Assistant usi
- * naam se channel ready kare. Naam khali/galat ho toh payment page
- * khulega hi nahi.
+ * Payment se pehle user ko channel ka naam + channel niche (topic) dono
+ * likhne hain (owner rule 26 Dec 2026) — dono compulsory, aur koi field
+ * nahi. Dono payment ke sath Razorpay notes me jate hain, taaki payment
+ * verify hote hi Setup Assistant usi naam aur niche par channel ready
+ * kare. Naam ya niche khali/galat ho toh payment page khulega hi nahi —
+ * Full Manager niche ke bina kaam nahi karega.
  */
-function channelNameStep(rawName = '') {
+function channelNameStep(rawName = '', rawNiche = '') {
   const channelName = String(rawName).trim().replace(/\s+/g, ' ');
-  const base = { onlyField: true, fieldsBeforePayment: ['channel_name'],
-    label: 'Apne channel ka naam likho',
-    hint: 'Payment se pehle sirf channel ka naam likho — aur kuch nahi' };
+  const channelNiche = String(rawNiche).trim().replace(/\s+/g, ' ');
+  const base = { onlyField: false,
+    fieldsBeforePayment: ['channel_name', 'channel_niche'],
+    label: 'Apne channel ka naam + niche likho',
+    hint: 'Payment se pehle channel naam aur niche (topic) dono likho — dono zaroori hain' };
   if (channelName.length < 2)
-    return { ...base, ok: false, channelName,
+    return { ...base, ok: false, channelName, channelNiche,
       error: 'Pehle apne channel ka naam likho, phir payment karo' };
   if (channelName.length > 50)
-    return { ...base, ok: false, channelName,
+    return { ...base, ok: false, channelName, channelNiche,
       error: 'Channel ka naam 50 character se chhota rakho' };
   if (!/^[\p{L}\p{N}][\p{L}\p{N} ._\-&']*$/u.test(channelName))
-    return { ...base, ok: false, channelName,
+    return { ...base, ok: false, channelName, channelNiche,
       error: 'Channel naam me sirf akshar, number, space, . _ - & chalega' };
-  return { ...base, ok: true, channelName, error: null,
-    razorpayNotes: { plan: 'manager', channel_name: channelName } };
+  if (channelNiche.length < 2)
+    return { ...base, ok: false, channelName, channelNiche,
+      error: 'Channel niche (topic) bhi likho — Full Manager niche ke bina kaam nahi karega. Example: Hindi comedy' };
+  if (channelNiche.length > 60)
+    return { ...base, ok: false, channelName, channelNiche,
+      error: 'Channel niche 60 character se chhota rakho' };
+  if (!/^[\p{L}\p{N}][\p{L}\p{N} ._\-&'/]*$/u.test(channelNiche))
+    return { ...base, ok: false, channelName, channelNiche,
+      error: "Channel niche me sirf akshar, number, space, . _ - & / ' chalega" };
+  return { ...base, ok: true, channelName, channelNiche, error: null,
+    razorpayNotes: { plan: 'manager', channel_name: channelName,
+      channel_niche: channelNiche } };
 }
 
 /** Setup checklist: kya ho gaya, kya baki, agla step kiska hai. */
 function setupChecklist(state = {}) {
   const steps = [
-    { id: 'channel_name', label: 'Channel ka naam likho (payment se pehle sirf ye)',
-      owner: 'user', done: channelNameStep(state.channelName || '').ok,
-      hint: 'Payment se pehle sirf channel ka naam likho — aur kuch nahi' },
+    { id: 'channel_name', label: 'Channel ka naam + niche likho (payment se pehle dono)',
+      owner: 'user',
+      done: channelNameStep(state.channelName || '', state.channelNiche || '').ok,
+      hint: 'Payment se pehle channel naam aur niche (topic) dono likho — dono zaroori hain' },
     { id: 'gmail_login', label: 'Naya Gmail login', owner: 'user',
       done: !!state.gmailConnected,
       hint: 'Official Google page par login karo — password GOD AI ko kabhi mat do' },
@@ -110,7 +124,7 @@ function channelSetupPack({ niche = 'daily videos', language = 'Hindi', channelN
   const words = clean.split(/\s+/).filter(Boolean).slice(0, 3);
   const base = words.map((w) => w[0].toUpperCase() + w.slice(1)).join(' ') || 'Daily Star';
   // Payment se pehle user ne jo naam likha, wahi pehla/pakka naam hai.
-  const chosen = channelNameStep(channelName);
+  const chosen = channelNameStep(channelName, niche);
   return {
     channelName: chosen.ok ? chosen.channelName : null,
     nameOptions: chosen.ok
