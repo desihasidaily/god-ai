@@ -103,6 +103,57 @@ const storeOf = (deps) => (deps && deps.storeImpl) || store;
 const fetchOf = (deps) => (deps && deps.fetchImpl) || fetch;
 const nowOf = (deps) => (deps && deps.now ? new Date(deps.now) : new Date());
 
+/* Payment record persistence — self-healing adapter (26 Dec 2026 fix).
+   Live server par ek baar purana store.js reh gaya tha jisme
+   createPaymentRecord tha hi nahi, isliye Razorpay order banne ke baad
+   bhi checkout khulne se pehle "createPaymentRecord is not a function"
+   error aa raha tha. Ab: native payment functions hon toh wohi use hote
+   hain; na hon toh generic records (createRecord/listRecords/
+   updateRecord, kind='payment') se wahi record save/read/update hota
+   hai — store.js ka koi bhi purana version payment nahi rokega.
+   Record save fail ho toh user ko saaf message milta hai, andar ka
+   function-naam kabhi screen par nahi jata. */
+async function savePaymentRecord(deps, input) {
+  const st = storeOf(deps);
+  try {
+    if (typeof st.createPaymentRecord === 'function') {
+      return await st.createPaymentRecord(input);
+    }
+    if (typeof st.createRecord === 'function') {
+      return await st.createRecord('payment', {
+        status: 'created', paymentId: null, verifiedAt: null,
+        premiumUntil: null, activePlan: null, ...input });
+    }
+    throw new Error('payment_store_unavailable');
+  } catch (e) {
+    console.error('[payments] payment record save failed',
+      String((e && e.message) || e).slice(0, 200));
+    throw fail(503, 'payment_record_failed',
+      'Payment abhi start nahi ho paya. Paisa nahi kata hai — thodi der baad phir try karo.');
+  }
+}
+async function findPaymentRecord(deps, orderId) {
+  const st = storeOf(deps);
+  if (typeof st.getPaymentRecordByOrder === 'function') {
+    return st.getPaymentRecordByOrder(orderId);
+  }
+  if (typeof st.listRecords === 'function') {
+    const all = await st.listRecords('payment', 1000);
+    return (all || []).find((r) => r && r.orderId === orderId) || null;
+  }
+  return null;
+}
+async function patchPaymentRecord(deps, id, patch) {
+  const st = storeOf(deps);
+  if (typeof st.updatePaymentRecord === 'function') {
+    return st.updatePaymentRecord(id, patch);
+  }
+  if (typeof st.updateRecord === 'function') {
+    return st.updateRecord(id, patch);
+  }
+  return null;
+}
+
 function configured(deps) {
   const c = cfgOf(deps);
   return Boolean(c && c.keyId && c.keySecret);
@@ -197,7 +248,7 @@ async function createOrder(input = {}, deps) {
   if (!order.id || order.amount !== product.amountPaise || order.currency !== 'INR') {
     throw fail(502, 'razorpay_order_mismatch', 'Payment order sahi nahi bana. Paisa nahi kata hai.');
   }
-  const record = await storeOf(deps).createPaymentRecord({
+  const record = await savePaymentRecord(deps, {
     orderId: order.id, product: product.id, productKind: product.kind,
     amountPaise: product.amountPaise, currency: 'INR', email: email || null,
     channelName, channelNiche, status: 'created', receipt,
@@ -246,7 +297,7 @@ async function verifyPayment(input = {}, deps) {
   }
   return withLock(orderId, async () => {
     const st = storeOf(deps);
-    const record = await st.getPaymentRecordByOrder(orderId);
+    const record = await findPaymentRecord(deps, orderId);
     if (!record) {
       throw fail(404, 'order_not_found',
         'Ye order server par nahi mila. Payment ID sambhal kar rakho aur report karo.');
@@ -316,7 +367,7 @@ async function verifyPayment(input = {}, deps) {
         mewUserId: record.mewUserId, coins: product.coins,
         paymentId, orderId }, deps).catch(() => null);
     }
-    const saved = await st.updatePaymentRecord(record.id, {
+    const saved = await patchPaymentRecord(deps, record.id, {
       status: 'verified', paymentId, verifiedAt: now.toISOString(),
       premiumUntil, activePlan, paymentFetch,
     });

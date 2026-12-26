@@ -14,6 +14,9 @@ const memory = new Map();
 
 async function supabase(path, options = {}) {
   const res = await fetch(`${config.supabase.url}/rest/v1/${path}`, {
+    // Hang fix: bina timeout ke atka Supabase call scheduler/guardian/
+    // queue lane ko hamesha ke liye rok deta tha. 10s me fail, retry hoga.
+    signal: options.signal || AbortSignal.timeout(10000),
     ...options,
     headers: {
       apikey: config.supabase.serviceRoleKey,
@@ -340,7 +343,117 @@ async function updateProblemReport(id, reportStatus, reply) {
   return next;
 }
 
+/* ---- Razorpay payment records (payments.js) ----
+   Jobs table me done rows payload.kind='payment' (problem_report jaisa
+   pattern, nayi migration nahi). Order create par 'created', signature
+   verify par 'verified' + paymentId — yahi idempotency ka saboot hai,
+   same payment dobara plan extend / coins dobara nahi deta. */
+const memoryPayments = new Map();
+async function createPaymentRecord(input) {
+  const now = new Date().toISOString();
+  const rec = { id: randomUUID(), status: 'created',
+    paymentId: null, verifiedAt: null, premiumUntil: null, activePlan: null,
+    ...input, kind: 'payment', createdAt: now, updatedAt: now };
+  if (!config.supabase.configured) { memoryPayments.set(rec.id, rec); return rec; }
+  await supabase('jobs', { method: 'POST', body: JSON.stringify({
+    id: rec.id, user_id: null, type: 'problem_solver', status: 'done',
+    payload: rec, result: { stored: 'payment' },
+    attempts: 0, max_attempts: 1, run_at: now }) });
+  return rec;
+}
+async function listPaymentRecords(limit = 500) {
+  if (!config.supabase.configured) return [...memoryPayments.values()];
+  try {
+    const rows = await supabase('jobs?select=id,payload,created_at' +
+      '&payload->>kind=eq.payment&order=created_at.desc&limit=' + limit);
+    return (rows || []).map((r) => ({ ...r.payload, id: r.id }));
+  } catch {
+    const rows = await supabase('jobs?select=id,payload,created_at&order=created_at.desc&limit=500');
+    return (rows || []).filter((r) => r.payload && r.payload.kind === 'payment')
+      .map((r) => ({ ...r.payload, id: r.id }));
+  }
+}
+async function getPaymentRecordByOrder(orderId) {
+  if (!config.supabase.configured) {
+    return [...memoryPayments.values()].find((r) => r.orderId === orderId) || null;
+  }
+  try {
+    const rows = await supabase('jobs?select=id,payload' +
+      '&payload->>kind=eq.payment&payload->>orderId=eq.' +
+      encodeURIComponent(orderId) + '&limit=1');
+    if (rows && rows[0]) return { ...rows[0].payload, id: rows[0].id };
+  } catch { /* scan fallback neeche */ }
+  const all = await listPaymentRecords(500);
+  return all.find((r) => r.orderId === orderId) || null;
+}
+async function updatePaymentRecord(id, patch) {
+  const now = new Date().toISOString();
+  if (!config.supabase.configured) {
+    const cur = memoryPayments.get(id);
+    if (!cur) return null;
+    const next = { ...cur, ...patch, updatedAt: now };
+    memoryPayments.set(id, next);
+    return next;
+  }
+  const all = await listPaymentRecords(500);
+  const cur = all.find((r) => r.id === id);
+  if (!cur) return null;
+  const next = { ...cur, ...patch, updatedAt: now };
+  await supabase(`jobs?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH',
+    body: JSON.stringify({ payload: next }) });
+  return next;
+}
+
+/* ---- Generic records (MEW accounts/ledger/payouts) ----
+   Same jobs-table payload pattern: payload.kind=<kind>, no migration.
+   Memory fallback for local dev/tests. */
+const memoryRecords = new Map();
+async function createRecord(kind, input) {
+  const now = new Date().toISOString();
+  const rec = { id: randomUUID(), ...input, kind, createdAt: now, updatedAt: now };
+  if (!config.supabase.configured) { memoryRecords.set(rec.id, rec); return rec; }
+  await supabase('jobs', { method: 'POST', body: JSON.stringify({
+    id: rec.id, user_id: null, type: 'problem_solver', status: 'done',
+    payload: rec, result: { stored: kind },
+    attempts: 0, max_attempts: 1, run_at: now }) });
+  return rec;
+}
+async function listRecords(kind, limit = 1000) {
+  if (!config.supabase.configured) {
+    return [...memoryRecords.values()].filter((r) => r.kind === kind)
+      .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, limit);
+  }
+  try {
+    const rows = await supabase('jobs?select=id,payload,created_at' +
+      '&payload->>kind=eq.' + encodeURIComponent(kind) +
+      '&order=created_at.desc&limit=' + limit);
+    return (rows || []).map((r) => ({ ...r.payload, id: r.id }));
+  } catch {
+    const rows = await supabase('jobs?select=id,payload,created_at&order=created_at.desc&limit=1000');
+    return (rows || []).filter((r) => r.payload && r.payload.kind === kind)
+      .map((r) => ({ ...r.payload, id: r.id })).slice(0, limit);
+  }
+}
+async function updateRecord(id, patch) {
+  const now = new Date().toISOString();
+  if (!config.supabase.configured) {
+    const cur = memoryRecords.get(id);
+    if (!cur) return null;
+    const next = { ...cur, ...patch, updatedAt: now };
+    memoryRecords.set(id, next);
+    return next;
+  }
+  const rows = await supabase('jobs?select=id,payload&id=eq.' + encodeURIComponent(id) + '&limit=1');
+  if (!rows || !rows[0]) return null;
+  const next = { ...rows[0].payload, ...patch, id, updatedAt: now };
+  await supabase('jobs?id=eq.' + encodeURIComponent(id), { method: 'PATCH',
+    body: JSON.stringify({ payload: next }) });
+  return next;
+}
+
 module.exports = { createJob, getJob, listJobs, updateJob, upsertUser, listUsers, getUser,
+  createPaymentRecord, getPaymentRecordByOrder, updatePaymentRecord, listPaymentRecords,
+  createRecord, listRecords, updateRecord,
   createProblemReport, listProblemReports, getProblemReport, updateProblemReport,
   saveAccount, listAccounts, deleteAccount, saveSchedule, getSchedule, DEFAULT_SCHEDULE,
   KEY_PROVIDERS, saveProviderKey, getProviderKeyRecord, listProviderKeys };
