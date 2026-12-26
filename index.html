@@ -3,7 +3,7 @@
 <title>GOD AI — Free AI Social Media Agent for YouTube, Instagram & Facebook</title>
 <meta name="description" content="GOD AI makes and schedules daily videos with voiceover and free music for YouTube, Instagram and Facebook. Free beta, no payment. Connect your channel and activate GOD AI.">
 <meta name="theme-color" content="#0b0a08">
-<meta name="god-ai-version" content="2026-12-26.2">
+<meta name="god-ai-version" content="2026-12-26.3">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="GOD AI">
@@ -337,14 +337,16 @@ window.closeLoginModal=function(){
 
 
 <section id="assistants" aria-label="GOD AI 3 assistant agents" style="border:1px solid #f2c14e;border-radius:22px;padding:22px;margin:28px 0;background:linear-gradient(160deg,rgba(80,60,10,.45),rgba(20,12,40,.95))">
-<h2 style="margin-top:0">🤖 GOD AI ke 3 Assistant — video jaldi banega</h2>
-<p class="muted">Ab GOD AI akela ek-ek karke kaam nahi karta. Uske andar <b>3 assistant</b> saath-saath kaam karte hain, isliye video pehle se jaldi ready hota hai:</p>
+<h2 style="margin-top:0">🤖 GOD AI ke Assistant — Normal par 3, Premium par 5</h2>
+<p class="muted">Ab GOD AI akela ek-ek karke kaam nahi karta. Uske andar <b>3 assistant</b> saath-saath kaam karte hain. <b>Premium par 2 assistant aur</b> jud jate hain — top quality ke liye:</p>
 <div class="checkGrid">
 <div class="browserCard"><b>🗓️ 1. Planner Assistant</b><p class="small">Yaad rakhta hai <b>kiska video kab</b> banana hai. Saare users ko ek saath check karke GOD AI ko reminder deta hai — aaj ka post pehle, kal ka video ready rakhna baad me.</p></div>
 <div class="browserCard"><b>🎬 2. Maker Assistant</b><p class="small">Script, <b>voiceover + free music</b> ke saath video banata hai. Har user ka video alag hota hai.</p></div>
 <div class="browserCard"><b>🚀 3. Distributor Assistant</b><p class="small">YouTube / Facebook / Instagram par <b>ek saath upload</b> karta hai aur comments ka reply bhi deta hai — Maker ke agla video banate time bhi ye rukta nahi.</p></div>
+<div class="browserCard"><b>🎧 4. Sound Assistant (Premium)</b><p class="small">Voice saaf karta hai, music ko <b>stereo + bass</b> deta hai aur awaaz barabar (loudnorm) rakhta hai — top sound.</p></div>
+<div class="browserCard"><b>✅ 5. Quality Assistant (Premium)</b><p class="small">Bana video check karta hai — <b>1080×1920, voice, HD background, music, script</b>. Kamzor ho toh dobara banwata hai.</p></div>
 </div>
-<p class="small">Matlab: ek user ka upload chal raha ho, tab tak dusre user ka video banna shuru ho jata hai. Kuch karna nahi hai — ACTIVATE GOD ke baad 3 assistant khud kaam karte hain.</p>
+<p class="small">Matlab: ek user ka upload chal raha ho, tab tak dusre user ka video banna shuru ho jata hai. Kuch karna nahi hai — ACTIVATE GOD ke baad assistant khud kaam karte hain. Dono plan roz 1 video — Premium me quality top.</p>
 </section>
 
 <section class="activateGod" id="activate-god" aria-label="Activate GOD AI">
@@ -651,7 +653,7 @@ window.closeLoginModal=function(){
 <div class="bigToggle"><label class="switch"><input type="checkbox" id="autopilotToggle" onchange="toggleAutopilot()"><span class="slider"></span></label>
 <div><b id="autopilotState">Autopilot OFF</b><div class="small" id="autopilotNext">Turn it ON and GOD AI will make your daily plan.</div></div></div>
 <label>Your channel topic / niche</label><input id="autoNiche" placeholder="Example: Hindi comedy, moral story, devotional, cooking">
-<label>Videos per day</label><select id="autoPerDay"><option value="1">1 video daily</option><option value="2">2 videos daily</option><option value="3">3 videos daily</option></select>
+<label>Videos per day</label><select id="autoPerDay"><option value="1">1 video daily (best quality par focus)</option></select>
 <label>Post to</label><select id="autoDest"><option>YouTube + Instagram + Facebook</option><option>YouTube only</option><option>Instagram only</option><option>Facebook only</option></select>
 <p><button class="gold" onclick="saveAutopilot(true)">Save &amp; make my 7-day plan</button> <button class="pill" onclick="queueAutopilotToday()">Add today to video queue</button></p>
 <div id="autoOut" class="muted"></div>
@@ -831,7 +833,7 @@ document.addEventListener('DOMContentLoaded',function(){if(document.getElementBy
 <label>Page name</label><input id="fbNewName" placeholder="Example: Suno Kahani">
 <label>Page username or link (optional)</label><input id="fbNewHandle" placeholder="Example: @sunokahani or facebook.com/...">
 <label>Page topic / niche</label><input id="fbNewNiche" placeholder="Example: Hindi moral story, comedy, devotional">
-<label>Videos per day on this Page</label><select id="fbNewPerDay"><option value="1">1 daily</option><option value="2">2 daily</option><option value="3">3 daily</option></select>
+<label>Videos per day on this Page</label><select id="fbNewPerDay"><option value="1">1 daily</option></select>
 <label>Daily post time</label><input type="time" id="fbNewTime" value="19:00">
 <p><button class="gold" onclick="addFbPage()">Add this Page</button>
 <button class="pill" onclick="selectAllFbPages(true)">Select all Pages</button>
@@ -1084,11 +1086,11 @@ window.downloadAnimePack=downloadAnimePack;window.saveAnimeKeys=saveAnimeKeys;wi
 <!-- GOD AI pricing / payment ready -->
 <section id="pricing" aria-label="Free and Pro plans" style="border:1px solid #8a6d1f;border-radius:22px;padding:22px;margin:28px 0;background:linear-gradient(160deg,rgba(59,7,100,.55),rgba(20,12,40,.95))">
 <h2 style="margin-top:0">⭐ Free &amp; Pro Plans</h2>
-<p class="muted"><b>Free plan hamesha free rahega</b> — ads se chalta hai. Pro sirf extra speed aur zyada videos ke liye hai. Free users ka kuch band nahi hoga.</p>
+<p class="muted"><b>Free plan hamesha free rahega</b> — ads se chalta hai. Normal aur Pro dono ko <b>roz 1 hi video</b> milega — Pro me video ki <b>quality better</b> hogi. Free users ka kuch band nahi hoga.</p>
 <div class="grid">
-<div class="card"><h3>Free</h3><p style="font-size:32px;font-weight:800">₹0</p><p class="muted">Daily video with voice + free music<br>YouTube connect + schedule<br>Comment replies<br>Ads dikhenge</p><p><button class="gold" onclick="document.getElementById('activate-god').scrollIntoView({behavior:'smooth'})">Start Free</button></p></div>
-<div class="card"><h3>Pro</h3><p style="font-size:32px;font-weight:800">₹299<span class="small">/month</span></p><p class="muted">Free ki sab cheez<br>Zyada videos per day<br>Fast queue — video pehle bane<br>Priority support reply</p><p><button class="gold" onclick="buyGodPlan('pro')">Buy Pro</button></p></div>
-<div class="card"><h3>Team</h3><p style="font-size:32px;font-weight:800">₹999<span class="small">/month</span></p><p class="muted">Pro ki sab cheez<br>Multiple channels<br>Team ke liye fast queue<br>Priority support reply</p><p><button class="gold" onclick="buyGodPlan('team')">Buy Team</button></p></div>
+<div class="card"><h3>Free</h3><p style="font-size:32px;font-weight:800">₹0</p><p class="muted">Roz 1 video with voice + free music<br>720×1280 quality<br>YouTube connect + schedule<br>Comment replies<br>Ads dikhenge</p><p><button class="gold" onclick="document.getElementById('activate-god').scrollIntoView({behavior:'smooth'})">Start Free</button></p></div>
+<div class="card"><h3>Pro</h3><p style="font-size:32px;font-weight:800">₹299<span class="small">/month</span></p><p class="muted">Roz 1 video — quantity same, quality better<br>1080×1920 Full HD, 4 scenes, smooth editing<br>Sound + Quality assistant, top awaaz<br>Best script + HD background<br>Priority support reply</p><p><button class="gold" onclick="buyGodPlan('pro')">Buy Pro</button></p></div>
+<div class="card"><h3>Team</h3><p style="font-size:32px;font-weight:800">₹999<span class="small">/month</span></p><p class="muted">Pro wali best quality<br>Multiple channels<br>Har channel roz 1 best-quality video<br>Priority support reply</p><p><button class="gold" onclick="buyGodPlan('team')">Buy Team</button></p></div>
 </div>
 <p class="small" id="payStatus">Payment kal se start hoga, abhi sab free hai. Koi paisa abhi nahi katega.</p>
 </section>
@@ -1746,7 +1748,7 @@ return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')
 function autopilotSettings(){return store.get('autopilot',{on:false,niche:'',perDay:1,dest:'YouTube + Instagram + Facebook'})}
 function buildAutopilotPlan(){const a=autopilotSettings(),L=selectedLanguage(),t=autoTimes();
 const niche=(a.niche||'').trim()||(store.get('schedule',{})||{}).topic||$('topic').value.trim()||'daily interesting video';
-const perDay=Math.min(3,Math.max(1,Number(a.perDay)||1)),plan=[];
+const perDay=1,plan=[];
 for(let d=0;d<7;d++){const date=new Date();date.setDate(date.getDate()+d);
 const videos=[];
 for(let v=0;v<perDay;v++){const angle=AUTO_ANGLES[(d*perDay+v)%AUTO_ANGLES.length];
