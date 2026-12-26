@@ -3,7 +3,7 @@
 <title>GOD AI — Free AI Social Media Agent for YouTube, Instagram & Facebook</title>
 <meta name="description" content="GOD AI makes and schedules daily videos with voiceover and free music for YouTube, Instagram and Facebook. Free beta, no payment. Connect your channel and activate GOD AI.">
 <meta name="theme-color" content="#0b0a08">
-<meta name="god-ai-version" content="2026-12-26.10">
+<meta name="god-ai-version" content="2026-12-26.11">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="GOD AI">
@@ -2442,7 +2442,7 @@ function sendHelp(txt){var inp=document.getElementById('hcInput');var q=(txt||in
 var hcInit=false;
 function toggleHelpChat(){var c=document.getElementById('helpChat');c.classList.toggle('open');if(c.classList.contains('open')&&!hcInit){hcInit=true;hcAdd("Hello! I am GOD AI Help. 🙏\nWhere to get an API key, how to connect an account, how to ACTIVATE — I explain everything in simple English.\nPress a button below or write your question.",false);var chips=["Where do I get a free Gemini key?","How do I activate?","How do I connect an account?","ElevenLabs voice key","Auto Free Clips — is a key needed?","Where do I get free photos, videos and sound?","Where is the demo video?"];document.getElementById('hcChips').innerHTML=chips.map(function(s){return '<button class="pill" onclick="sendHelp(this.textContent)">'+s+'</button>';}).join('');}}
 showDemo();renderDemoUrl();
-</script><p style="text-align:center;padding:18px"><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a> · <a href="data-deletion.html">Data Deletion</a></p><p style="text-align:center;padding:10px;font-size:13px;opacity:.8">We can manage about 100 people in a minute. If the site is slow, please try again after some time.</p><script>
+</script><p style="text-align:center;padding:18px"><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a> · <a href="data-deletion.html">Data Deletion</a></p><p style="text-align:center;padding:10px;font-size:13px;opacity:.8">We can manage about 100 people in a minute. If the site is slow, please try again after some time.</p><p style="text-align:center;padding:2px 10px 14px;font-size:11px;opacity:.45;letter-spacing:.4px">GOD AI · Generative Operational Droid</p><script>
 function godLiveEmail(){var el=document.getElementById('uEmail');return ((el?el.value.trim():'')||(function(){try{return JSON.parse(localStorage.getItem('godai_godEmail'))||''}catch(e){return ''}})()).toLowerCase()}
 async function godLiveReal(){var el=document.getElementById('godLiveReal');if(!el)return;var em=godLiveEmail();
 if(!em){el.innerHTML='Write your email in <b>Login</b> above first — then your real work will appear here.';return}
