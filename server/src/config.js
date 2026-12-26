@@ -47,8 +47,10 @@ const config = {
   // secret sirf host env RAZORPAY_KEY_SECRET me — owner khud dalta hai,
   // kabhi code/website/app/chat me nahi.
   razorpay: {
-    keyId: process.env.RAZORPAY_KEY_ID || 'rzp_live_UGaDXgxZibrqh6',
-    keySecret: process.env.RAZORPAY_KEY_SECRET || '',
+    // Trim: host env me paste karte waqt aage-peeche space/newline aa jaye
+    // toh Razorpay 401 deta hai; sahi secret bhi fail ho jata hai.
+    keyId: String(process.env.RAZORPAY_KEY_ID || 'rzp_live_UGaDXgxZibrqh6').trim(),
+    keySecret: String(process.env.RAZORPAY_KEY_SECRET || '').trim(),
   },
   // Server-level provider keys are intentionally empty (per-user keys only).
   providers: {
@@ -127,6 +129,10 @@ function publicStatus() {
     scheduler: { timezone: 'Asia/Kolkata', defaultPostTime: '18:30' },
     // Boolean only — secret kabhi bahar nahi.
     payments: { razorpayConfigured: bool(config.razorpay.keyId && config.razorpay.keySecret),
+      // Mode only (live/test) — key id/secret value kabhi bahar nahi.
+      keyMode: config.razorpay.keyId.startsWith('rzp_live_') ? 'live'
+        : (config.razorpay.keyId.startsWith('rzp_test_') ? 'test' : 'unknown'),
+      secretPresent: bool(config.razorpay.keySecret),
       plans: { pro: 299, team: 999, manager: 2499 } },
     // Dono plan roz 1 video; premium = better quality (src/plans.js).
     videoPlans: { normal: { videosPerDay: 1, quality: '720x1280' },

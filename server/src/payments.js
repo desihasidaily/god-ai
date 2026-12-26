@@ -127,7 +127,22 @@ async function razorpayApi(deps, method, path, body) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw fail(res.status === 401 ? 503 : 502, 'razorpay_api_error',
+    // Safe diagnosis log: status + Razorpay error code/description only.
+    // Secret/auth header kabhi log nahi hota.
+    const rzErr = (data && data.error) || {};
+    console.error('[payments] razorpay api error', {
+      status: res.status, code: rzErr.code || null,
+      description: String(rzErr.description || '').slice(0, 200) || null,
+      keyMode: String(c.keyId || '').startsWith('rzp_live_') ? 'live'
+        : (String(c.keyId || '').startsWith('rzp_test_') ? 'test' : 'unknown'),
+    });
+    if (res.status === 401) {
+      // 401 = Key ID + secret pair match nahi. Owner ko host env me
+      // usi live Key ID ka secret dobara dalna hoga (chat me kabhi nahi).
+      throw fail(503, 'payment_auth_failed',
+        'Payment setup abhi sahi nahi hai. Paisa nahi kata hai — thodi der baad phir try karo.');
+    }
+    throw fail(502, 'razorpay_api_error',
       'Payment server se order nahi bana. Thodi der baad phir try karo — paisa nahi kata hai.');
   }
   return data;
