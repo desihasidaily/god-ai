@@ -12,9 +12,18 @@ const cryptoBox = require('./crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { JOB_TYPES } = require('./handlers');
+const agents = require('./agents');
+const trends = require('./trends');
+const content = require('./content');
+const guardian = require('./guardian');
+const clones = require('./clones');
+const payments = require('./payments');
+const mew = require('./mew');
+const editor = require('./editor');
 
 const hits = new Map(); // simple per-IP rate limit
 const reportHits = new Map(); // problem reports: max 5/hour/IP
+const paymentHits = new Map(); // payment order create: max 20/hour/IP
 function rateLimited(ip) {
   const now = Date.now();
   const windowMs = 60 * 1000;
@@ -100,9 +109,45 @@ async function handler(req, res) {
   try {
     // Public
     if (req.method === 'GET' && (path === '/' || path === '/health' || path === '/api/health')) {
-      return send(res, 200, { ...publicStatus(), jobTypes: JOB_TYPES, time: new Date().toISOString() });
+      return send(res, 200, { ...publicStatus(), jobTypes: JOB_TYPES,
+        assistants: agents.agentsStatus(queue.laneStats()),
+        guardian: guardian.guardianStatus(),
+        editor: editor.editorStatus(),
+        clones: clones.clonesStatus(queue.laneStats()),
+        time: new Date().toISOString() });
     }
     if (req.method === 'GET' && path === '/api/status') return send(res, 200, publicStatus());
+    // Guardian ka roz ka page update: website ye padh kar khud update
+    // ho jata hai (trend topic, tip, feature note, system status).
+    if (req.method === 'GET' && path === '/api/page-updates') {
+      const live = await trends.fetchLiveTrendSignals({}).catch(() => null);
+      const pick = trends.pickTopic({ topics: content.TOPICS, seed: 'god-ai',
+        liveSignals: live });
+      const g = guardian.guardianStatus();
+      return send(res, 200, { ok: true,
+        update: guardian.pageUpdate({ trendPick: pick, systemOk: true,
+          openIssues: g.lastIssues || 0 }),
+        guardian: g });
+    }
+    // Aaj ka trend topic: GOD AI khud topic kyu chunta hai, reasons ke saath.
+    // In-built pro video editor: presets + kisi topic par recipe.
+    if (req.method === 'GET' && path === '/api/editor/presets') {
+      return send(res, 200, { ok: true, ...editor.editorStatus(),
+        plan: editor.editPlan({ topic: url.searchParams.get('topic') || '',
+          title: url.searchParams.get('title') || '',
+          seconds: Number(url.searchParams.get('seconds')) || 45,
+          qualityTier: url.searchParams.get('tier') === 'premium'
+            ? 'premium' : 'normal' }) });
+    }
+    if (req.method === 'GET' && path === '/api/trends/today') {
+      const live = await trends.fetchLiveTrendSignals({}).catch(() => null);
+      const pick = trends.pickTopic({ topics: content.TOPICS,
+        seed: url.searchParams.get('seed') || 'god-ai',
+        niche: url.searchParams.get('niche') || undefined,
+        liveSignals: live });
+      return send(res, 200, { ok: true, date: new Date().toISOString().slice(0, 10),
+        pick, note: 'Topic season/tyohar, weekday, niche, purane views aur live trend category signal se chuna jata hai. Headline kabhi copy nahi hoti.' });
+    }
 
     // Legal pages (Meta publish/App Review + Google verification need these URLs)
     if (req.method === 'GET' && ['/privacy', '/terms', '/data-deletion'].includes(path)) {
@@ -118,10 +163,19 @@ async function handler(req, res) {
       // premadeFor guards), so 20:00 premake + 18:30 post queue even
       // when this ping is what woke the sleeping free instance.
       let queued = [];
-      try { queued = await scheduler.tick(); queued.forEach((q) => queue.enqueue(q.jobId)); }
+      try { queued = await scheduler.tick(); queued.forEach((q) => queue.enqueue(q.jobId, q.type)); }
       catch { /* store hiccup; in-process tick retries */ }
+      // Wake par Guardian bhi ek round lagata hai (10-min throttle ke
+      // saath) — soye server ke peeche atki problem khud solve ho.
+      let guardianRun = null;
+      try {
+        const r = await guardian.runGuardian({
+          enqueue: (id, type) => queue.enqueue(id, type), scheduler });
+        guardianRun = r.skipped ? { skipped: r.skipped }
+          : { issues: r.issues, fixed: r.fixed };
+      } catch { /* agla wake phir try karega */ }
       return send(res, 200, { ok: true, awake: true, time: new Date().toISOString(),
-        cronConfigured: Boolean(config.cronSecret), queued });
+        cronConfigured: Boolean(config.cronSecret), queued, guardian: guardianRun });
     }
 
 
@@ -176,7 +230,7 @@ async function handler(req, res) {
         return send(res, 401, { error: 'cron_unauthorized' });
       }
       const queued = await scheduler.tick();
-      queued.forEach((q) => queue.enqueue(q.jobId));
+      queued.forEach((q) => queue.enqueue(q.jobId, q.type));
       return send(res, 200, { ok: true, queued, time: new Date().toISOString() });
     }
 
@@ -268,7 +322,54 @@ async function handler(req, res) {
         page: String(body.page || '').slice(0, 200),
         userAgent: String(req.headers['user-agent'] || '').slice(0, 200) });
       const pub = publicReport(report);
+      // Guardian turant report par action leta hai (background me,
+      // response rukta nahi): saboot ho toh resolved, warna working.
+      setImmediate(() => guardian.handleReport(report).catch(() => {}));
       return send(res, 201, { ok: true, ...pub, message: pub.reply });
+    }
+
+    // Razorpay: server order banao (amount server catalogue se), checkout
+    // ke baad signature verify — tabhi Pro/Team/Full Manager active ya
+    // MEW coins confirm. Secret sirf server env me (payments.js).
+    if (req.method === 'POST' && path === '/api/payments/create-order') {
+      const ip = req.socket.remoteAddress || 'unknown';
+      const now = Date.now();
+      const recent = (paymentHits.get(ip) || []).filter((t) => now - t < 3600 * 1000);
+      if (recent.length >= 20) return send(res, 429, { error: 'payment_rate_limited',
+        message: 'Bahut payment try ho gaye. 1 ghante baad phir try karo.' });
+      const body = await readJson(req);
+      try {
+        const order = await payments.createOrder(body);
+        recent.push(now); paymentHits.set(ip, recent);
+        return send(res, 200, order);
+      } catch (e) {
+        return send(res, e.status || 500, { error: e.message, message: e.message2 || e.message });
+      }
+    }
+    if (req.method === 'POST' && path === '/api/payments/verify') {
+      const body = await readJson(req);
+      try {
+        return send(res, 200, await payments.verifyPayment(body));
+      } catch (e) {
+        return send(res, e.status || 500, { error: e.message, message: e.message2 || e.message });
+      }
+    }
+
+
+    // MEW LIVE creator payout: register, creators, wallet, gift, payout.
+    if (req.method === 'POST' && path.startsWith('/api/mew/') && path !== '/api/mew/token') {
+      const body = await readJson(req);
+      try {
+        if (path === '/api/mew/register') return send(res, 200, await mew.registerAccount(body));
+        if (path === '/api/mew/wallet') return send(res, 200, await mew.wallet(body));
+        if (path === '/api/mew/gift') return send(res, 200, await mew.sendGift(body));
+        if (path === '/api/mew/payout') return send(res, 200, await mew.requestPayout(body));
+      } catch (e) {
+        return send(res, e.status || 500, { error: e.message, message: e.message2 || e.message });
+      }
+    }
+    if (req.method === 'GET' && path === '/api/mew/creators') {
+      return send(res, 200, await mew.listCreators());
     }
 
     const reportStatusMatch = path.match(/^\/api\/report\/([\w-]+)$/);
@@ -290,7 +391,7 @@ async function handler(req, res) {
       if (req.method === 'GET' && path === '/api/admin/overview') {
         const [users, jobs, reports] = await Promise.all([store.listUsers(200),
           store.listJobs({ limit: 100 }), store.listProblemReports(100)]);
-        const realJobs = jobs.filter((j) => !(j.payload && ['god_user','problem_report'].includes(j.payload.kind)));
+        const realJobs = jobs.filter((j) => !(j.payload && ['god_user','problem_report','payment','mew_account','mew_ledger','mew_payout'].includes(j.payload.kind)));
         return send(res, 200, { ok: true,
           counts: { users: users.length, activated: users.filter((u) => u.activated).length,
             jobs: realJobs.length, reports: reports.length,
@@ -321,6 +422,16 @@ async function handler(req, res) {
         const user = await store.upsertUser({ email, activated: body.activated !== false,
           connections: body.connections || {} });
         return send(res, 200, { ok: true, user });
+      }
+
+      if (req.method === 'GET' && path === '/api/admin/mew/payouts') {
+        return send(res, 200, await mew.adminListPayouts());
+      }
+      const payoutMatch = path.match(/^\/api\/admin\/mew\/payouts\/([\w-]+)$/);
+      if (req.method === 'POST' && payoutMatch) {
+        const body = await readJson(req);
+        try { return send(res, 200, await mew.adminUpdatePayout(payoutMatch[1], body)); }
+        catch (e) { return send(res, e.status || 500, { error: e.message, message: e.message2 || e.message }); }
       }
       return send(res, 404, { error: 'admin_route_not_found' });
     }
@@ -392,7 +503,7 @@ async function handler(req, res) {
         userId: body.userId || null,
         runAt: body.runAt || null,
       });
-      queue.enqueue(job.id);
+      queue.enqueue(job.id, job.type);
       return send(res, 202, { job });
     }
 
@@ -401,7 +512,7 @@ async function handler(req, res) {
         status: url.searchParams.get('status') || undefined,
         limit: url.searchParams.get('limit') || 50,
       });
-      return send(res, 200, { jobs: jobs.filter((j) => !(j.payload && ['god_user','problem_report'].includes(j.payload.kind))) });
+      return send(res, 200, { jobs: jobs.filter((j) => !(j.payload && ['god_user','problem_report','payment','mew_account','mew_ledger','mew_payout'].includes(j.payload.kind))) });
     }
 
     const jobMatch = path.match(/^\/api\/jobs\/([\w-]+)(\/cancel|\/retry)?$/);
@@ -430,6 +541,7 @@ async function handler(req, res) {
         'GET /api/oauth/:provider/start', 'GET /api/oauth/:provider/callback',
         'POST /api/activate', 'GET /api/activate/status', 'POST /api/report', 'GET /api/report/:id', 'GET /api/admin/reports (x-admin-key)', 'POST /api/connect-key', 'GET /api/connect-key/status', 'GET /api/admin/overview (x-admin-key)',
         'GET /api/accounts?email=', 'GET|POST /api/schedule', 'POST /api/cron/tick (x-cron-secret)',
+        'POST /api/payments/create-order', 'POST /api/payments/verify',
         'GET /media/:file.mp4', 'GET /privacy', 'GET /terms', 'GET /data-deletion', 'GET /api/cron/wake'],
     });
   } catch (err) {

@@ -26,6 +26,7 @@ const { createHmac, timingSafeEqual, randomUUID } = require('node:crypto');
 const { config } = require('./config');
 const store = require('./store');
 const { channelNameStep } = require('./manager');
+const mew = require('./mew');
 
 /* Server-side fixed catalogue — amount browser se kabhi nahi aata. */
 const PRODUCTS = {
@@ -153,6 +154,12 @@ async function createOrder(input = {}, deps) {
       'Please enter a valid email, or leave the email box empty. No money was charged.');
   }
   const donorName = product.kind === 'donation' ? cleanText(input.donorName || input.name, 60) : '';
+  const mewUserId = product.kind === 'mew_coins'
+    ? String(input.mewUserId || '').trim().slice(0, 64) : null;
+  if (product.kind === 'mew_coins' && !/^[A-Za-z0-9-]{8,64}$/.test(mewUserId || '')) {
+    throw fail(400, 'mew_user_id_required',
+      'Pehle MEW app me Profile se Join karo, phir coin pack kharido — coins usi account me jayenge.');
+  }
   const donorMessage = product.kind === 'donation' ? cleanText(input.message, 200) : '';
   let channelName = null;
   if (product.needsChannelName) {
@@ -176,6 +183,7 @@ async function createOrder(input = {}, deps) {
     orderId: order.id, product: product.id, productKind: product.kind,
     amountPaise: product.amountPaise, currency: 'INR', email: email || null,
     channelName, status: 'created', receipt,
+    ...(mewUserId ? { mewUserId } : {}),
     ...(product.kind === 'donation' ? {
       source: product.source || 'donation', donorName: donorName || null,
       donorMessage: donorMessage || null,
@@ -283,12 +291,20 @@ async function verifyPayment(input = {}, deps) {
         },
       });
     }
+    let mewBalance = null;
+    if (product.kind === 'mew_coins' && record.mewUserId) {
+      mewBalance = await mew.creditPaidCoins({
+        mewUserId: record.mewUserId, coins: product.coins,
+        paymentId, orderId }, deps).catch(() => null);
+    }
     const saved = await st.updatePaymentRecord(record.id, {
       status: 'verified', paymentId, verifiedAt: now.toISOString(),
       premiumUntil, activePlan, paymentFetch,
     });
-    return verifiedResponse(saved || { ...record, paymentId, premiumUntil, activePlan },
+    const resp = verifiedResponse(saved || { ...record, paymentId, premiumUntil, activePlan },
       product, false);
+    if (mewBalance) resp.paidCoinBalance = mewBalance.paidCoins;
+    return resp;
   });
 }
 

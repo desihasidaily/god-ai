@@ -25,12 +25,30 @@ const config = {
     url: (process.env.SUPABASE_URL || '').replace(/\/$/, ''),
     serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
     anonKey: '', // unused by the server (service role only)
+    // File-storage fallback bucket (must exist in Supabase Storage).
+    storageBucket: process.env.SUPABASE_STORAGE_BUCKET || 'god-ai-media',
+  },
+  // Private Telegram channel storage (storage.js): rendered videos/files
+  // are backed up to an owner-only private channel; the bot must be a
+  // channel admin with Post Messages. Token + channel id come only from
+  // host env — never code, browser, or chat. Supabase is the fallback.
+  telegramStorage: {
+    botToken: process.env.TELEGRAM_BOT_TOKEN ||
+      process.env.TELEGRAM_STORAGE_BOT_TOKEN || '',
+    channelId: process.env.TELEGRAM_STORAGE_CHANNEL_ID || '',
   },
   oauth: {
     googleClientId: process.env.GOOGLE_CLIENT_ID || '',
     googleClientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
     metaAppId: process.env.META_APP_ID || '',
     metaAppSecret: process.env.META_APP_SECRET || '',
+  },
+  // Razorpay (payments.js): Key ID public hai (website/app me bhi hai),
+  // secret sirf host env RAZORPAY_KEY_SECRET me — owner khud dalta hai,
+  // kabhi code/website/app/chat me nahi.
+  razorpay: {
+    keyId: process.env.RAZORPAY_KEY_ID || 'rzp_live_UGaDXgxZibrqh6',
+    keySecret: process.env.RAZORPAY_KEY_SECRET || '',
   },
   // Server-level provider keys are intentionally empty (per-user keys only).
   providers: {
@@ -81,6 +99,8 @@ const config = {
 };
 
 config.supabase.configured = bool(config.supabase.url && config.supabase.serviceRoleKey);
+config.telegramStorage.configured = bool(
+  config.telegramStorage.botToken && config.telegramStorage.channelId);
 
 // Safe status view: booleans only, never values.
 function publicStatus() {
@@ -91,6 +111,10 @@ function publicStatus() {
     env: config.nodeEnv,
     supabaseConfigured: config.supabase.configured,
     store: config.supabase.configured ? 'supabase' : 'memory (dev only, resets on restart)',
+    // Booleans only — channel id and token are never exposed.
+    telegramStorageConfigured: config.telegramStorage.configured,
+    fileStorage: config.telegramStorage.configured ? 'telegram-private-channel'
+      : (config.supabase.configured ? 'supabase-bucket-fallback' : 'none'),
     oauth: {
       google: bool(config.oauth.googleClientId && config.oauth.googleClientSecret),
       meta: bool(config.oauth.metaAppId && config.oauth.metaAppSecret),
@@ -101,6 +125,12 @@ function publicStatus() {
     tokenEncryptionConfigured: bool(config.tokenEncryptionKey),
     cronConfigured: bool(config.cronSecret),
     scheduler: { timezone: 'Asia/Kolkata', defaultPostTime: '18:30' },
+    // Boolean only — secret kabhi bahar nahi.
+    payments: { razorpayConfigured: bool(config.razorpay.keyId && config.razorpay.keySecret),
+      plans: { pro: 299, team: 999, manager: 2499 } },
+    // Dono plan roz 1 video; premium = better quality (src/plans.js).
+    videoPlans: { normal: { videosPerDay: 1, quality: '720x1280' },
+      premium: { videosPerDay: 1, quality: '1080x1920' } },
   };
 }
 
