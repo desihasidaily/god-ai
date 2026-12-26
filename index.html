@@ -3,7 +3,7 @@
 <title>GOD AI — Free AI Social Media Agent for YouTube, Instagram & Facebook</title>
 <meta name="description" content="GOD AI makes and schedules daily videos with voiceover and free music for YouTube, Instagram and Facebook. Free beta, no payment. Connect your channel and activate GOD AI.">
 <meta name="theme-color" content="#0b0a08">
-<meta name="god-ai-version" content="2026-12-26.4">
+<meta name="god-ai-version" content="2026-12-26.5">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="GOD AI">
@@ -324,67 +324,85 @@ window.closeLoginModal=function(){
 </head><body>
 <header><div><div class="logo">GOD <span>AI</span></div><div class="tag">YOUR SOCIAL MEDIA AGENT</div></div><div class="sp"></div>
 <button class="pill" onclick="installApp()">Install App</button><button class="gold" id="topLoginBtn" type="button" onclick="return openLoginModal()">Login</button></header>
+<!-- GOD AI website language: full English source + major global languages -->
+<style>
+.siteLangBar{max-width:1120px;margin:14px auto 0;padding:14px 16px;border:1px solid #6b571f;border-radius:18px;background:linear-gradient(135deg,#1d170b,#12100c)}
+.siteLangTop{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.siteLangTop b{font-size:17px;color:#ffd76a}
+.siteLangTop span{color:#b8ab8d;font-size:13px;flex:1;min-width:180px}
+#siteLangSelect{background:#0f0d09;color:#f5efe4;border:1px solid #6b571f;border-radius:99px;padding:10px 14px;font-weight:800;max-width:100%}
+#siteLangChips{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 4px;scrollbar-width:thin}
+.siteLangChip{flex:0 0 auto;border:1px solid #4a3d1e;background:#17130b;color:#e8ddc6;border-radius:99px;padding:8px 14px;font-weight:800}
+.siteLangChip.on{background:#f2c14e;color:#171106;border-color:#f2c14e}
+#siteLangStatus{color:#978a6d;font-size:12px;margin-top:8px}
+@media(max-width:640px){.siteLangBar{margin:10px 12px 0}.siteLangTop span{min-width:100%}}
+</style>
+<div class="siteLangBar" id="siteLangBar" aria-label="Website language">
+<div class="siteLangTop"><b>🌐 Website language</b><span>Press a language — the full website will change to that language.</span><select id="siteLangSelect" data-no-translate aria-label="Choose website language"></select></div>
+<div id="siteLangChips" data-no-translate role="group" aria-label="Choose website language"></div>
+<div id="siteLangStatus" role="status" aria-live="polite">Website language: English. The full website is in English.</div>
+</div>
 <div id="devUpdateBanner" hidden role="alert" aria-live="polite"><b>🛠️ Developers are working — GOD AI updated</b><p id="devUpdateText">New changes are ready. Please refresh once to use the latest GOD AI.</p><div class="devUpdateBtns"><button class="gold" type="button" id="devUpdateRefresh">Refresh now</button><button class="pill" type="button" id="devUpdateDismiss">OK</button></div></div>
 <main>
 <section class="hero"><div class="heroIn"><span class="badge">FREE TO USE · ADS SUPPORT THE SERVICE</span>
 <h1>One agent for <span>YouTube, Instagram &amp; Facebook</span></h1>
 <p class="sub">GOD AI makes your videos, edits your files, analyses your uploads, writes titles and captions, posts every day at your time, and replies to comments — in your style, from your memory.</p>
-<button class="howBig" onclick="document.getElementById('howto').scrollIntoView({behavior:'smooth'})">📖 How to Use GOD AI<small>कैसे इस्तेमाल करें — step by step, simple Hindi / English</small></button>
-<button class="gold" onclick="document.getElementById('activate-god').scrollIntoView({behavior:'smooth'})">⚡ ACTIVATE GOD</button> <button class="gold" onclick="document.getElementById('connect').scrollIntoView({behavior:'smooth'})">Connect my accounts</button> <button class="pill" onclick="document.getElementById('demo-video').scrollIntoView({behavior:'smooth'})">🎬 Demo Video</button> <button class="pill" onclick="toggleHelpChat()">💬 Help / Madad</button> <button class="pill" onclick="show('live');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">🖥️ Live Virtual Screen</button>
+<button class="howBig" onclick="document.getElementById('howto').scrollIntoView({behavior:'smooth'})">📖 How to Use GOD AI<small>Step by step, in simple English</small></button>
+<button class="gold" onclick="document.getElementById('activate-god').scrollIntoView({behavior:'smooth'})">⚡ ACTIVATE GOD</button> <button class="gold" onclick="document.getElementById('connect').scrollIntoView({behavior:'smooth'})">Connect my accounts</button> <button class="pill" onclick="document.getElementById('demo-video').scrollIntoView({behavior:'smooth'})">🎬 Demo Video</button> <button class="pill" onclick="toggleHelpChat()">💬 Help</button> <button class="pill" onclick="show('live');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">🖥️ Live Virtual Screen</button>
 <button class="pill" onclick="show('make')">Make a video</button> <button class="pill" onclick="show('source');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">🌐 Source Browser — free photo / video / sound</button> <button class="pill" onclick="show('money');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">💰 Monetization &amp; Earning</button> <button class="pill" onclick="document.getElementById('pricing').scrollIntoView({behavior:'smooth'})">⭐ Free, Pro &amp; Full Manager Plans</button> <button class="pill" onclick="document.getElementById('anime-series').scrollIntoView({behavior:'smooth'})">🎌 Anime Series — Free Prompt Pack</button> <button class="pill" onclick="document.getElementById('ai-messages').scrollIntoView({behavior:'smooth'})">🔔 GOD AI Messages <span class="aiMsgBadge" id="aiMsgBadgeHero">0</span></button></div></section>
 
 
 
 
 <section id="assistants" aria-label="GOD AI assistant agents" style="border:1px solid #f2c14e;border-radius:22px;padding:22px;margin:28px 0;background:linear-gradient(160deg,rgba(80,60,10,.45),rgba(20,12,40,.95))">
-<h2 style="margin-top:0">🤖 GOD AI ke Assistant — Normal par 4, Premium par 6</h2>
-<p class="muted">Ab GOD AI akela ek-ek karke kaam nahi karta. Uske andar <b>4 assistant</b> saath-saath kaam karte hain. <b>Premium par 2 assistant aur</b> jud jate hain — top quality ke liye:</p>
+<h2 style="margin-top:0">🤖 GOD AI Assistants — 4 on Normal, 6 on Premium</h2>
+<p class="muted">GOD AI no longer works alone, one task at a time. Inside it, <b>4 assistants</b> work together. <b>Premium adds 2 more assistants</b> for top quality:</p>
 <div class="checkGrid">
-<div class="browserCard"><b>🗓️ 1. Planner Assistant</b><p class="small">Yaad rakhta hai <b>kiska video kab</b> banana hai. Saare users ko ek saath check karke GOD AI ko reminder deta hai — aaj ka post pehle, kal ka video ready rakhna baad me.</p></div>
-<div class="browserCard"><b>🎬 2. Maker Assistant</b><p class="small">Script, <b>voiceover + free music</b> ke saath video banata hai. Har user ka video alag hota hai.</p></div>
-<div class="browserCard"><b>🚀 3. Distributor Assistant</b><p class="small">YouTube / Facebook / Instagram par <b>ek saath upload</b> karta hai aur comments ka reply bhi deta hai — Maker ke agla video banate time bhi ye rukta nahi.</p></div>
-<div class="browserCard"><b>🛡️ 4. Guardian Assistant</b><p class="small">Har 15 minute <b>problem khud check karke solve</b> karta hai — atka/failed video khud dobara try, report par khud action, miss hua video khud queue me. Aur <b>ye page roz khud update</b> karta hai — neeche aaj ka live update dekho.</p></div>
-<div class="browserCard"><b>🎧 5. Sound Assistant (Premium)</b><p class="small">Voice saaf karta hai, music ko <b>stereo + bass</b> deta hai aur awaaz barabar (loudnorm) rakhta hai — top sound.</p></div>
-<div class="browserCard"><b>✅ 6. Quality Assistant (Premium)</b><p class="small">Bana video check karta hai — <b>1080×1920, voice, HD background, music, script</b>. Kamzor ho toh dobara banwata hai.</p></div>
+<div class="browserCard"><b>🗓️ 1. Planner Assistant</b><p class="small">Remembers <b>whose video is due and when</b>. It checks all users together and reminds GOD AI — today's post first, then tomorrow's video ready in advance.</p></div>
+<div class="browserCard"><b>🎬 2. Maker Assistant</b><p class="small">Makes the video with a script, <b>voiceover + free music</b>. Every user gets a different video.</p></div>
+<div class="browserCard"><b>🚀 3. Distributor Assistant</b><p class="small">Uploads to YouTube / Facebook / Instagram <b>at the same time</b> and replies to comments — it does not stop while Maker creates the next video.</p></div>
+<div class="browserCard"><b>🛡️ 4. Guardian Assistant</b><p class="small">Every 15 minutes it <b>checks for problems and fixes them itself</b> — retries stuck/failed videos, acts on reports, and queues any missed video. It also <b>updates this page every day</b> — see today's live update below.</p></div>
+<div class="browserCard"><b>🎧 5. Sound Assistant (Premium)</b><p class="small">Cleans the voice, gives the music <b>stereo + bass</b>, and keeps the volume even (loudnorm) — top sound.</p></div>
+<div class="browserCard"><b>✅ 6. Quality Assistant (Premium)</b><p class="small">Checks the finished video — <b>1080×1920, voice, HD background, music, script</b>. If it is weak, it gets it made again.</p></div>
 </div>
-<p class="small">Matlab: ek user ka upload chal raha ho, tab tak dusre user ka video banna shuru ho jata hai. Kuch karna nahi hai — ACTIVATE GOD ke baad assistant khud kaam karte hain. Dono plan roz 1 video — Premium me quality top.</p>
-<p class="small">👥 <b>Clone system:</b> workload zyada ho toh assistant khud apne <b>clone</b> bana kar kaam baant leta hai — Distributor 3 se 6 worker tak, Guardian 1 se 2 tak, limit ke sath. Kaam kam ho toh clone khud band. Video render (Maker) ek hi chalta hai, taaki free server crash na ho.</p>
-<div class="note" id="guardianLiveUpdate"><b>🛡️ Aaj ka live update (Guardian Assistant):</b> <span id="guardianUpdateText">Server se aaj ka update aa raha hai…</span></div>
+<p class="small">This means while one user's upload is running, another user's video starts being made. You do nothing — after ACTIVATE GOD, the assistants work on their own. Both plans get 1 video a day — Premium gets top quality.</p>
+<p class="small">👥 <b>Clone system:</b> when the workload grows, an assistant makes its own <b>clones</b> and shares the work — Distributor from 3 to 6 workers, Guardian from 1 to 2, always within limits. When work drops, clones switch off. Only one video render (Maker) runs at a time, so the free server does not crash.</p>
+<div class="note" id="guardianLiveUpdate"><b>🛡️ Today's live update (Guardian Assistant):</b> <span id="guardianUpdateText">Loading today's update from the server…</span></div>
 </section>
 
 <section class="activateGod" id="activate-god" aria-label="Activate GOD AI">
 <h2>⚡ ACTIVATE GOD</h2>
-<p class="muted">Sab kuch connect ho jaye, fir ek button dabao — <b>ACTIVATE GOD</b>. Uske baad GOD AI khud kaam karega: video banana, upload, title/hashtags, comments aur messages ka reply.</p>
-<div class="godStatus" id="godStatus"><span class="pulseDot" id="godPulse" hidden></span><div><b id="godStatusTitle">GOD AI is not active yet</b><div class="small" id="godStatusText">Neeche checklist dekho — jo baki hai pehle wo connect karo.</div></div></div>
+<p class="muted">Connect everything, then press one button — <b>ACTIVATE GOD</b>. After that, GOD AI works on its own: making videos, uploading, titles/hashtags, and replying to comments and messages.</p>
+<div class="godStatus" id="godStatus"><span class="pulseDot" id="godPulse" hidden></span><div><b id="godStatusTitle">GOD AI is not active yet</b><div class="small" id="godStatusText">Check the list below — connect whatever is still missing first.</div></div></div>
 <div class="godStatus" id="serverStatus"><span class="pulseDot" id="serverPulse" hidden></span><div><b id="serverStatusTitle">Server: checking…</b><div class="small" id="serverStatusText">Connecting to the GOD AI server. First wake-up can take 30–60 seconds.</div></div></div>
-<p class="small"><b>Sirf 2 cheez chahiye:</b> upar Login wala email + YouTube / Instagram / Facebook me se <b>koi EK</b> account connect. Gmail aur AI key baad me bhi connect kar sakte ho — wo activation nahi rokenge.</p>
+<p class="small"><b>You need only 2 things:</b> your Login email above + <b>any ONE</b> connected account from YouTube / Instagram / Facebook. Gmail and AI keys can be connected later — they will not block activation.</p>
 <div class="checkGrid" id="godChecklist"></div>
 <div id="godMissing"></div>
 <button class="gold bigActivate" id="activateGodBtn" onclick="activateGod()">⚡ ACTIVATE GOD</button>
 
-<p class="small">Gmail, AI brain aur ElevenLabs voice recommended hai, lekin optional. Free clips automatic hai — koi key nahi chahiye — bina inke bhi GOD activate ho jayega. Real posting/replies connected accounts aur server/OAuth permission se hote hai; paisa, deal aur video delete hamesha tumhari approval se.</p>
+<p class="small">Gmail, an AI brain and ElevenLabs voice are recommended but optional. Free clips are automatic — no key needed — and GOD activates even without them. Real posting/replies use your connected accounts and server/OAuth permission; money, deals and deleting videos always need your approval.</p>
 </section>
 
 <section class="aiMsgDisplay" id="ai-messages" aria-label="Messages from GOD AI">
 <div class="aiMsgHead"><div><h2>🔔 GOD AI Message Display <span class="aiMsgBadge" id="aiMsgBadge">0 new</span></h2>
-<p class="muted" style="margin:6px 0 0">Jab GOD AI ko tumse kuch kehna ho — <b>alert, brand offer, problem, ya daily report</b> — wo yahan bade display par dikhega. / Important messages from GOD AI appear here first.</p></div>
+<p class="muted" style="margin:6px 0 0">When GOD AI needs to tell you something — an <b>alert, brand offer, problem, or daily report</b> — it appears here on this big display first.</p></div>
 <div class="sp"></div><button class="gold" onclick="makeDailyReport()">📋 Today's report</button> <button class="pill" onclick="markAllAiRead()">Mark all read</button></div>
 <div class="notifBox" id="notifSettings" aria-label="Notification settings">
 <h3>📲 Phone / Browser Notifications</h3>
-<p class="muted" style="margin:0">GOD AI ka alert, brand offer, problem ya daily report aaye toh browser notification bhi milega, jab GOD AI page/app khula ho aur browser support kare. / Get a browser notification for important GOD AI messages.</p>
+<p class="muted" style="margin:0">Get a browser notification when a GOD AI alert, brand offer, problem or daily report arrives, while the GOD AI page/app is open and your browser supports it.</p>
 <div class="browserSupport" aria-label="Browsers that support GOD AI notifications">
-<div class="browserCard"><b>✅ Google Chrome</b><span>Android phone aur computer — supported.</span></div>
-<div class="browserCard"><b>✅ Microsoft Edge</b><span>Computer aur Android — supported.</span></div>
-<div class="browserCard"><b>✅ Mozilla Firefox</b><span>Computer aur Android — supported.</span></div>
-<div class="browserCard"><b>🍎 Safari — iPhone / iPad</b><span>Normal Safari tab me notification nahi aayega. Pehle Safari me <b>Share → Add to Home Screen</b> karo, fir Home Screen wale <b>GOD AI</b> app ko kholo aur <b>Enable notifications</b> dabao.</span></div>
+<div class="browserCard"><b>✅ Google Chrome</b><span>Android phone and computer — supported.</span></div>
+<div class="browserCard"><b>✅ Microsoft Edge</b><span>Computer and Android — supported.</span></div>
+<div class="browserCard"><b>✅ Mozilla Firefox</b><span>Computer and Android — supported.</span></div>
+<div class="browserCard"><b>🍎 Safari — iPhone / iPad</b><span>Notifications do not arrive in a normal Safari tab. First use <b>Share → Add to Home Screen</b> in Safari, then open the <b>GOD AI</b> app from your Home Screen and press <b>Enable notifications</b>.</span></div>
 </div>
 <div class="notifBtns"><button class="gold" id="notifPermBtn" onclick="requestNotifPermission()">🔔 Enable notifications</button><button class="pill" onclick="testNotification()">Send test notification</button><span id="notifStatus" role="status">Checking…</span></div>
 <div class="notifGrid">
-<div class="switchRow"><label class="switch"><input type="checkbox" id="notifEnabled" checked onchange="saveNotifSettings()"><span class="slider"></span></label><div><b>Notifications ON</b><div class="small">Master switch — band karne par koi notification nahi jayegi.</div></div></div>
-<div class="switchRow"><label class="switch"><input type="checkbox" id="notifOnMessage" checked onchange="saveNotifSettings()"><span class="slider"></span></label><div><b>Alert / offer / problem</b><div class="small">Har naye AI message par notification.</div></div></div>
-<div class="switchRow"><label class="switch"><input type="checkbox" id="notifOnReport" checked onchange="saveNotifSettings()"><span class="slider"></span></label><div><b>Daily report</b><div class="small">Roz ki report ready hone par notification.</div></div></div>
+<div class="switchRow"><label class="switch"><input type="checkbox" id="notifEnabled" checked onchange="saveNotifSettings()"><span class="slider"></span></label><div><b>Notifications ON</b><div class="small">Master switch — when it is off, no notification is sent.</div></div></div>
+<div class="switchRow"><label class="switch"><input type="checkbox" id="notifOnMessage" checked onchange="saveNotifSettings()"><span class="slider"></span></label><div><b>Alert / offer / problem</b><div class="small">A notification for every new AI message.</div></div></div>
+<div class="switchRow"><label class="switch"><input type="checkbox" id="notifOnReport" checked onchange="saveNotifSettings()"><span class="slider"></span></label><div><b>Daily report</b><div class="small">A notification when the daily report is ready.</div></div></div>
 </div>
-<p class="small" style="margin:10px 0 0">Permission browser mangega — <b>Allow</b> dabana. Agar pehle Block kar diya hai, toh browser ki site settings se Notifications Allow karo. iPhone/iPad par Safari me <b>Share → Add to Home Screen</b> karke installed GOD AI app se notification ON karo.</p>
+<p class="small" style="margin:10px 0 0">Your browser will ask for permission — press <b>Allow</b>. If you blocked it earlier, allow Notifications in your browser site settings. On iPhone/iPad, use <b>Share → Add to Home Screen</b> in Safari, then turn notifications ON inside the installed GOD AI app.</p>
 </div>
 <div class="aiMsgLatest" id="aiMsgLatest"></div>
 <div class="aiMsgFilters" id="aiMsgFilters">
@@ -396,15 +414,15 @@ window.closeLoginModal=function(){
 <button data-f="report" onclick="setAiMsgFilter('report')">📋 Daily Reports</button>
 </div>
 <div class="aiMsgList" id="aiMsgList"></div>
-<p class="small" style="margin-top:12px">Brand offer / paisa / deal aaye toh GOD AI yahan dikhayega — <b>accept karne se pehle tumhari approval lagegi</b>. Password, PIN ya OTP kabhi yahan mat likho. <button class="pill" onclick="clearReadAiMsgs()">Clear read messages</button></p>
+<p class="small" style="margin-top:12px">If a brand offer / money / deal arrives, GOD AI shows it here — <b>your approval is needed before accepting</b>. Never write a password, PIN or OTP here. <button class="pill" onclick="clearReadAiMsgs()">Clear read messages</button></p>
 </section>
 
 
 <section id="demo-video" aria-label="Demonstration video">
-<h2>🎬 Demonstration Video — Dekh kar samjho</h2>
-<p class="muted">Watch first, then connect. Pehle ye demo dekho, fir account connect karo. No password is typed on GOD AI.</p>
+<h2>🎬 Demonstration Video — Watch and understand</h2>
+<p class="muted">Watch first, then connect. Watch this demo, then connect your account. No password is typed on GOD AI.</p>
 <div><button onclick="document.getElementById('demoVideo').src='demo.mp4'">English</button><button onclick="document.getElementById('demoVideo').src='god-ai-demo-hi-horizontal.mp4'">Hindi</button></div><div class="demoStage"><video id="demoVideo" controls playsinline preload="auto" style="width:100%;height:100%;display:block;background:#000" src="demo.mp4"></video></div>
-<p><button class="gold" id="demoPlay" onclick="var v=document.getElementById('demoVideo');if(v.paused){v.play();this.textContent='⏸ Pause demo'}else{v.pause();this.textContent='▶ Play demo'}">▶ Play demo</button> <span class="muted">30 second demo — sound on karke dekho</span></p>
+<p><button class="gold" id="demoPlay" onclick="var v=document.getElementById('demoVideo');if(v.paused){v.play();this.textContent='⏸ Pause demo'}else{v.pause();this.textContent='▶ Play demo'}">▶ Play demo</button> <span class="muted">30-second demo — watch with sound on</span></p>
 <div style="display:none"><img id="demoImg" alt=""><div id="demoCap"></div><div class="demoBar"><i id="demoProg"></i></div><span id="demoCount"></span></div>
 <div id="demoEmbed"></div>
 
@@ -412,13 +430,11 @@ window.closeLoginModal=function(){
 <section id="howto" aria-label="How to use GOD AI">
 <div class="howHead"><div><h2 style="margin-bottom:2px">📖 How to Use GOD AI</h2>
 <p class="muted" data-how-en>New here? Do these 7 steps once. After that, Autopilot does the daily work.</p>
-<p class="muted" data-how-hi hidden>Naye ho? Ye 7 step ek baar kar lo. Uske baad roz ka kaam Autopilot karega.</p></div>
-<div class="howToggle" role="group" aria-label="Guide language"><button id="howBtnEn" class="on" onclick="setHowLang('en')">English</button><button id="howBtnHi" onclick="setHowLang('hi')">हिंदी</button></div></div>
+</div>
+</div>
 <div data-how-en><div class="howGrid"><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?w=700&q=80&auto=format&fit=crop" alt="Connect social accounts + Gmail"><span class="howNum">1</span><span class="howIcon">🔗</span></div><div class="howBody"><h3>Connect social accounts + Gmail</h3><ol><li>Tap Connect YouTube, Instagram, Facebook and Gmail. For Facebook, connect your <b>profile</b>, then select <b>all Pages you manage</b> in the Facebook Pages tab.</li><li>Sign in only on the official page. Never type your password on GOD AI.</li><li>Allow posting, comment and support-mail permission.</li></ol><button class="gold howGo" onclick="document.getElementById('connect').scrollIntoView({behavior:'smooth'})">Go to Connect →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=700&q=80&auto=format&fit=crop" alt="Connect AI + ElevenLabs voice"><span class="howNum">2</span><span class="howIcon">🤖</span></div><div class="howBody"><h3>Connect AI + ElevenLabs voice</h3><ol><li>Tap Connect Gemini, Claude, OpenAI or Grok.</li><li>Create an API key on the official page and paste it here. Keep it secret.</li><li>For natural human voice, connect ElevenLabs in the Voiceover tab.</li></ol><button class="gold howGo" onclick="document.getElementById('connect-ai').scrollIntoView({behavior:'smooth'})">Go to Connect AI →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=700&q=80&auto=format&fit=crop" alt="Choose your language"><span class="howNum">3</span><span class="howIcon">🌐</span></div><div class="howBody"><h3>Choose your language</h3><ol><li>Select Hindi, Assamese, Bengali, English or any language.</li><li>Script, voiceover, title and captions will use that language automatically.</li></ol><button class="gold howGo" onclick="document.getElementById('language').scrollIntoView({behavior:'smooth'})">Choose language →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=700&q=80&auto=format&fit=crop" alt="Turn ON Autopilot + write your wish"><span class="howNum">4</span><span class="howIcon">🚀</span></div><div class="howBody"><h3>Turn ON Autopilot + write your wish</h3><ol><li>Open Autopilot and turn it ON.</li><li>Write your topic/niche and videos per day.</li><li>In the Prompt Box, write any special request — GOD AI saves it in Memory.</li></ol><button class="gold howGo" onclick="show('autopilot');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">Open Autopilot →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?w=700&q=80&auto=format&fit=crop" alt="Make video, SEO and voice"><span class="howNum">5</span><span class="howIcon">🎬</span></div><div class="howBody"><h3>Make video, SEO and voice</h3><ol><li>Write a topic, or let Autopilot decide.</li><li>GOD AI writes the script, voiceover, title, description, hashtags, tags and thumbnail text.</li><li>Auto Free Clips from Wikimedia Commons and Openverse are used automatically — no key needed, or upload your own raw video/photos in the Upload My Footage tab (optional). If AI video fails, a code-animated video is made automatically.</li></ol><button class="gold howGo" onclick="show('make');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">Make a video →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1611926653458-09294b3142bf?w=700&q=80&auto=format&fit=crop" alt="Upload schedule"><span class="howNum">6</span><span class="howIcon">🕐</span></div><div class="howBody"><h3>Upload schedule</h3><ol><li>Set your daily time in Daily Schedule, or let Autopilot pick the best time.</li><li>GOD AI posts to your connected YouTube, Instagram and Facebook and replies to comments.</li></ol><button class="gold howGo" onclick="show('schedule');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">Open Schedule →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1626785774573-4b799315345d?w=700&q=80&auto=format&fit=crop" alt="Problem Solver"><span class="howNum">7</span><span class="howIcon">🛠️</span></div><div class="howBody"><h3>Problem Solver</h3><ol><li>Copyright, low views, strike or monetization problem? Open Problem Solver.</li><li>Choose the problem. GOD AI makes a fix plan and a support email draft.</li><li>Money, deals and deleting videos always need your approval first.</li></ol><button class="gold howGo" onclick="show('problem');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">Open Problem Solver →</button></div></article></div>
-<h3 style="margin-top:24px">Common questions (FAQ)</h3><div class="faqWrap"><details><summary>Is GOD AI free?</summary><p>Yes, free to use with ads. Some AI/voice services have their own free limits; paid use is billed by that service to your own account.</p></details><details><summary>Do I type my password on GOD AI?</summary><p>No. Never. You always sign in on the official YouTube, Instagram, Facebook or Google page.</p></details><details><summary>What if I do nothing every day?</summary><p>Turn Autopilot ON once. GOD AI decides topic, making time and upload time, then posts daily to connected accounts.</p></details><details><summary>Video nahi bana toh? / What if the video fails?</summary><p>Video Fallback makes a code-animated video automatically, so the daily post does not stop.</p></details><details><summary>Will views and money come surely?</summary><p>No one can guarantee views or income. GOD AI does the daily work properly; results depend on content and audience.</p></details></div></div>
-<div data-how-hi hidden><div class="howGrid"><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?w=700&q=80&auto=format&fit=crop" alt="Social account + Gmail connect karo"><span class="howNum">1</span><span class="howIcon">🔗</span></div><div class="howBody"><h3>Social account + Gmail connect karo</h3><ol><li>Connect YouTube, Instagram, Facebook aur Gmail dabao. Facebook me <b>profile</b> connect karke Facebook Pages tab me <b>apne saare Pages select</b> karo.</li><li>Login sirf official page par karo. GOD AI par password kabhi mat likho.</li><li>Post, comment aur support-mail ki permission Allow karo.</li></ol><button class="gold howGo" onclick="document.getElementById('connect').scrollIntoView({behavior:'smooth'})">Connect par jao →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=700&q=80&auto=format&fit=crop" alt="AI + ElevenLabs voice connect karo"><span class="howNum">2</span><span class="howIcon">🤖</span></div><div class="howBody"><h3>AI + ElevenLabs voice connect karo</h3><ol><li>Connect Gemini, Claude, OpenAI ya Grok dabao.</li><li>Official page se API key banao aur yahan paste karo. Key kisi ko mat batao.</li><li>Asli insaan jaisi voice ke liye Voiceover tab me ElevenLabs connect karo.</li></ol><button class="gold howGo" onclick="document.getElementById('connect-ai').scrollIntoView({behavior:'smooth'})">Connect AI par jao →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=700&q=80&auto=format&fit=crop" alt="Apni language chuno"><span class="howNum">3</span><span class="howIcon">🌐</span></div><div class="howBody"><h3>Apni language chuno</h3><ol><li>Hindi, Assamese, Bengali, English ya koi bhi language chuno.</li><li>Script, voiceover, title aur captions automatic usi language me honge.</li></ol><button class="gold howGo" onclick="document.getElementById('language').scrollIntoView({behavior:'smooth'})">Language chuno →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=700&q=80&auto=format&fit=crop" alt="Autopilot ON karo + apni wish likho"><span class="howNum">4</span><span class="howIcon">🚀</span></div><div class="howBody"><h3>Autopilot ON karo + apni wish likho</h3><ol><li>Autopilot kholo aur ON karo.</li><li>Apna topic/niche aur roz kitne video, ye likho.</li><li>Prompt Box me koi special request likho — GOD AI Memory me save kar lega.</li></ol><button class="gold howGo" onclick="show('autopilot');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">Autopilot kholo →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?w=700&q=80&auto=format&fit=crop" alt="Video, SEO aur voice banao"><span class="howNum">5</span><span class="howIcon">🎬</span></div><div class="howBody"><h3>Video, SEO aur voice banao</h3><ol><li>Topic likho, ya Autopilot ko khud decide karne do.</li><li>GOD AI script, voiceover, title, description, hashtags, tags aur thumbnail text likhega.</li><li>Wikimedia Commons aur Openverse ke Auto Free Clips automatic use honge — koi key nahi chahiye, ya Upload My Footage tab me apna raw video/photo bhi daal sakte ho (optional hai). AI video na bane toh code-animated video automatic ban jayega.</li></ol><button class="gold howGo" onclick="show('make');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">Video banao →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1611926653458-09294b3142bf?w=700&q=80&auto=format&fit=crop" alt="Upload schedule set karo"><span class="howNum">6</span><span class="howIcon">🕐</span></div><div class="howBody"><h3>Upload schedule set karo</h3><ol><li>Daily Schedule me apna time set karo, ya Autopilot best time khud chune.</li><li>GOD AI connected YouTube, Instagram, Facebook par post karega aur comments ka reply dega.</li></ol><button class="gold howGo" onclick="show('schedule');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">Schedule kholo →</button></div></article><article class="howStep"><div class="howImg"><img src="https://images.unsplash.com/photo-1626785774573-4b799315345d?w=700&q=80&auto=format&fit=crop" alt="Problem Solver"><span class="howNum">7</span><span class="howIcon">🛠️</span></div><div class="howBody"><h3>Problem Solver</h3><ol><li>Copyright, low views, strike ya monetization problem? Problem Solver kholo.</li><li>Problem chuno. GOD AI fix plan aur support email draft banayega.</li><li>Paisa, deal aur video delete — inme pehle tumhari approval lagegi.</li></ol><button class="gold howGo" onclick="show('problem');document.getElementById('step2').scrollIntoView({behavior:'smooth'})">Problem Solver kholo →</button></div></article></div>
-<h3 style="margin-top:24px">Aam sawal (FAQ)</h3><div class="faqWrap"><details><summary>Kya GOD AI free hai?</summary><p>Ha, ads ke saath free hai. Kuch AI/voice service ki apni free limit hoti hai; paid use ka paisa wahi service tumhare account se legi.</p></details><details><summary>Kya password GOD AI par likhna hai?</summary><p>Nahi, kabhi nahi. Login hamesha official YouTube, Instagram, Facebook ya Google page par hota hai.</p></details><details><summary>Roz kuch na karu toh?</summary><p>Ek baar Autopilot ON kar do. Topic, video banane ka time aur upload time GOD AI khud decide karke roz post karega.</p></details><details><summary>Video nahi bana toh kya hoga?</summary><p>Video Fallback automatic code-animated video bana dega, daily post rukega nahi.</p></details><details><summary>Views aur paisa pakka milega?</summary><p>Views ya income ki guarantee koi nahi de sakta. GOD AI roz ka kaam sahi se karega; result content aur audience par hai.</p></details></div></div>
-<div class="note"><b>Safe rule:</b> <span data-how-en>Never share your password or API key with anyone. Money, brand deals, contracts and deleting videos always need the owner's approval first.</span><span data-how-hi hidden>Apna password ya API key kisi ko mat do. Paisa, brand deal, contract aur video delete karne me pehle owner ki approval lagegi.</span></div>
+<h3 style="margin-top:24px">Common questions (FAQ)</h3><div class="faqWrap"><details><summary>Is GOD AI free?</summary><p>Yes, free to use with ads. Some AI/voice services have their own free limits; paid use is billed by that service to your own account.</p></details><details><summary>Do I type my password on GOD AI?</summary><p>No. Never. You always sign in on the official YouTube, Instagram, Facebook or Google page.</p></details><details><summary>What if I do nothing every day?</summary><p>Turn Autopilot ON once. GOD AI decides topic, making time and upload time, then posts daily to connected accounts.</p></details><details><summary>What if the video fails?</summary><p>Video Fallback makes a code-animated video automatically, so the daily post does not stop.</p></details><details><summary>Will views and money come surely?</summary><p>No one can guarantee views or income. GOD AI does the daily work properly; results depend on content and audience.</p></details></div></div>
+<div class="note"><b>Safe rule:</b> <span data-how-en>Never share your password or API key with anyone. Money, brand deals, contracts and deleting videos always need the owner's approval first.</span></div>
 </section>
 
 <h2 id="connect">Step 1 — Connect your accounts</h2>
@@ -508,7 +524,7 @@ window.closeLoginModal=function(){
 
 <div class="ad" style="margin-top:20px"><b>ADVERTISEMENT</b><p class="muted">Banner ad space — this keeps GOD AI free.</p><button class="pill" onclick="removeAds()">Remove Ads</button></div>
 
-<h2 id="language">Choose your language</h2>
+<h2 id="language">Choose your video language</h2>
 <p class="muted">Select once. GOD AI automatically uses this language for the script, voiceover, title and captions.</p>
 <div class="card langCard" style="margin-top:14px">
 <label for="appLang">Video language</label>
@@ -569,8 +585,8 @@ window.closeLoginModal=function(){
 
 <section class="view" id="v-source"><div class="grid">
 <div class="card" style="grid-column:1/-1">
-<h3>🌐 Source Browser — GOD AI ka inbuilt browser</h3>
-<p class="muted">Yahan GOD AI khud <b>free picture, video aur sound/music</b> dhundhta hai video banane ke liye. Photo/video/sound <b>Wikimedia Commons + Openverse</b> se automatic ayega — <b>koi account ya API key nahi chahiye</b>. Jo pasand aaye <b>Select</b> karo — wo tumhare next video job ke saath source/licence link ke saath save ho jayega.</p>
+<h3>🌐 Source Browser — GOD AI's built-in browser</h3>
+<p class="muted">Here GOD AI finds <b>free pictures, videos and sound/music</b> for your video. Photos/videos/sound come automatically from <b>Wikimedia Commons + Openverse</b> — <b>no account or API key needed</b>. <b>Select</b> what you like — it is saved with your next video job together with its source/licence link.</p>
 <div class="srcBar"><span class="dot" style="background:#e05252"></span><span class="dot" style="background:#f5c451"></span><span class="dot" style="background:#4caf50"></span><span class="srcAddr" id="srcAddr">god-ai://source-browser</span><span class="small" id="srcKeyState"></span></div>
 <div class="srcTypes">
 <button class="pill srcType on" data-src-type="video" onclick="setSrcType('video')">🎬 Video</button>
@@ -581,41 +597,41 @@ window.closeLoginModal=function(){
 <input id="srcQuery" placeholder="Example: happy family home, rain city, cute cat, cooking, devotional flute" onkeydown="if(event.key==='Enter')searchSources()">
 <label>Source</label>
 <select id="srcProvider"><option value="auto">Auto Free Clips — Wikimedia + Openverse (no key needed)</option><option value="wikimedia">Wikimedia Commons only</option><option value="openverse">Openverse only (photo/sound)</option></select>
-<p><button class="gold" onclick="searchSources()">🔎 Search free source</button> <button class="pill" onclick="autoSearchSources()">🤖 GOD AI khud dhundhe (mere topic se)</button> <button class="pill" onclick="document.getElementById('connect-stock').scrollIntoView({behavior:'smooth'})">Auto Free Clips — no key needed</button></p>
+<p><button class="gold" onclick="searchSources()">🔎 Search free source</button> <button class="pill" onclick="autoSearchSources()">🤖 Let GOD AI search (from my topic)</button> <button class="pill" onclick="document.getElementById('connect-stock').scrollIntoView({behavior:'smooth'})">Auto Free Clips — no key needed</button></p>
 <div id="srcOut" class="muted"></div>
 <div id="srcResults" class="srcGrid"></div>
 <div class="srcTray"><h3 style="margin-top:0">✅ Selected source (<span id="srcSelCount">0</span>)</h3>
-<div id="srcSelectedList" class="muted">Abhi kuch select nahi hai. Upar search karke photo/video/sound Select karo.</div>
-<p><button class="gold" onclick="saveSourcesToLatestJob()">Save selected to my latest job</button> <button class="pill" onclick="show('make')">Make Video par jao — next job me auto save hoga</button> <button class="pill" onclick="clearSelectedSources()">Clear selected</button></p>
-<p class="small">Next video job banate hi selected source us job me save ho jata hai (source link = licence proof). Latest job pehle se bana hai toh upar wala Save button use karo.</p></div>
-<div class="note"><b>Sach / honest limits:</b> Ye browser sirf <b>public free-license source</b> search karta hai. Ye kisi ka login bypass nahi karta, password/OTP nahi mangta, aur paid/copyright song, movie clip ya dusre creator ka video nahi uthata. Photo, video aur sound ke liye koi account ya API key nahi chahiye. Kuch free licences me creator credit dena padta hai, isliye source/licence page check karo. Final video server rendering se banta hai; yahan select kiya source job me save hota hai taaki wahi use ho.</div>
+<div id="srcSelectedList" class="muted">Nothing is selected yet. Search above and select a photo, video or sound.</div>
+<p><button class="gold" onclick="saveSourcesToLatestJob()">Save selected to my latest job</button> <button class="pill" onclick="show('make')">Go to Make Video — it auto-saves with the next job</button> <button class="pill" onclick="clearSelectedSources()">Clear selected</button></p>
+<p class="small">As soon as you create the next video job, the selected source is saved with that job (source link = licence proof). If your latest job already exists, use the Save button above.</p></div>
+<div class="note"><b>Honest limits:</b> This browser searches only <b>public free-licence sources</b>. It does not bypass anyone's login, never asks for a password/OTP, and does not take paid/copyrighted songs, movie clips or other creators' videos. No account or API key is needed for photos, videos and sound. Some free licences require creator credit, so check the source/licence page. The final video is made by server rendering; the source you select here is saved with the job so it can be used.</div>
 </div>
 </div></section>
 
 <section class="view" id="v-upload"><div class="grid">
-<div class="card"><span class="optBadge">OPTIONAL — SIRF AGAR KHUD KA VIDEO/PHOTO DALNA HO</span>
+<div class="card"><span class="optBadge">OPTIONAL — ONLY IF YOU WANT TO ADD YOUR OWN VIDEO/PHOTO</span>
 <h3 style="margin-top:10px">📤 Upload my raw footage / images</h3>
-<p class="muted">Apna khud ka <b>raw video</b> ya <b>photo/image</b> dalna hai toh yahan daalo — ek saath kai files bhi chalegi. GOD AI usi footage se video banayega / edit karega, voiceover, captions, title, hashtags sab khud likhega.</p>
-<p class="small"><b>Optional hai:</b> agar kuch nahi dala, toh koi problem nahi — GOD AI khud Auto Free Clips (Wikimedia Commons/Openverse, no key needed) aur animation se video bana lega.</p>
+<p class="muted">If you want to add your own <b>raw video</b> or <b>photo/image</b>, add it here — multiple files at once also work. GOD AI makes/edits the video from that footage and writes the voiceover, captions, title and hashtags itself.</p>
+<p class="small"><b>This is optional:</b> if you add nothing, there is no problem — GOD AI makes the video itself with Auto Free Clips (Wikimedia Commons/Openverse, no key needed) and animation.</p>
 <label>Choose your video / image files (multiple allowed)</label>
 <input type="file" id="rawInput" accept="video/*,image/*" multiple onchange="previewRaw()">
 <div class="small" id="rawCount">No file selected yet.</div>
 <div id="rawPreview" class="rawGrid"></div>
-<label>Video title / topic (optional)</label><input id="rawTopic" placeholder="Example: Meri dukaan ka video, gaon ki subah, product photo">
-<label>GOD AI is footage se kya kare?</label><select id="rawUse"><option>Make a full video from my footage</option><option>Edit only — captions, hook text, clean cuts</option><option>Make Short / Reel from my footage</option><option>Use image as thumbnail / photo post</option></select>
+<label>Video title / topic (optional)</label><input id="rawTopic" placeholder="Example: My shop video, a village morning, product photo">
+<label>What should GOD AI do with this footage?</label><select id="rawUse"><option>Make a full video from my footage</option><option>Edit only — captions, hook text, clean cuts</option><option>Make Short / Reel from my footage</option><option>Use image as thumbnail / photo post</option></select>
 <label>Post to</label><select id="rawDest"><option>YouTube + Instagram + Facebook</option><option>YouTube only</option><option>Instagram only</option><option>Facebook only</option></select>
-<label>Any instruction? (optional)</label><textarea id="rawNote" placeholder="Example: Pehle 3 second me hook text lagao, Hindi captions, end me sawal puchho"></textarea>
+<label>Any instruction? (optional)</label><textarea id="rawNote" placeholder="Example: Add hook text in the first 3 seconds, captions in my language, ask a question at the end"></textarea>
 <p><button class="gold" onclick="submitRaw()">Submit my footage</button> <button class="pill" onclick="clearRaw()">Clear selection</button></p>
 <div id="rawOut" class="muted"></div>
-<p class="small">Submit karne par job queue me save ho jayega. Jab tak server upload connect nahi hota, original files apne phone/computer me rakho — delete mat karo.</p>
+<p class="small">When you submit, the job is saved in the queue. Until server upload is connected, keep the original files on your phone/computer — do not delete them.</p>
 </div>
-<div class="card"><h3>Kaise kaam karega?</h3>
+<div class="card"><h3>How does it work?</h3>
 <ol class="muted" style="line-height:1.9;padding-left:20px;margin:0">
-<li>Apna raw video ya photo chuno — preview turant dikhega.</li>
-<li>Submit dabao — <b>“Video submitted successfully”</b> likha aayega.</li>
-<li>GOD AI footage ko edit karke voiceover, captions aur music lagayega.</li>
-<li>Title, description, hashtags, tags khud likhkar connected accounts par post karega.</li></ol>
-<div class="note"><b>Note:</b> Sirf apna khud ka ya permission wala footage dalo. Dusre ka copyright video dalne se copyright problem aa sakti hai.</div></div>
+<li>Choose your raw video or photo — the preview appears instantly.</li>
+<li>Press Submit — you will see <b>“Video submitted successfully”</b>.</li>
+<li>GOD AI edits the footage and adds voiceover, captions and music.</li>
+<li>It writes the title, description, hashtags and tags itself, then posts to your connected accounts.</li></ol>
+<div class="note"><b>Note:</b> Add only your own footage or footage you have permission to use. Adding someone else's copyrighted video can cause a copyright problem.</div></div>
 </div></section>
 
 <section class="view" id="v-live"><div class="grid">
@@ -627,7 +643,7 @@ window.closeLoginModal=function(){
 <div class="liveNow" id="liveNow">Your real work status <span>will show here</span>.</div>
 <div class="progress"><i id="liveProgress"></i></div>
 <div class="small" id="liveMeta">Nothing is running yet. Your accounts stay safe — GOD AI never asks for your PIN or password here.</div>
-<div class="liveSteps" id="liveSteps"></div><div id="godLiveReal" class="small" style="margin-top:12px;text-align:left">Login email se aapka real kaam yahan dikhega.</div>
+<div class="liveSteps" id="liveSteps"></div><div id="godLiveReal" class="small" style="margin-top:12px;text-align:left">Your real work will appear here using your Login email.</div>
 <div class="controlOverlay" id="controlOverlay" hidden><b>✋ You have control.</b><br>GOD AI is paused. Open the official page below and enter your PIN / password / OTP <b>yourself, only on that official page</b>. Never type it in GOD AI or send it in chat. When finished, tap <b>Continue</b>.
 <p><button class="pill" onclick="openOfficial('yt')">Official Google / YouTube</button> <button class="pill" onclick="openOfficial('ig')">Official Instagram</button> <button class="pill" onclick="openOfficial('fb')">Official Facebook</button></p></div>
 </div></div>
@@ -656,7 +672,7 @@ window.closeLoginModal=function(){
 <div class="bigToggle"><label class="switch"><input type="checkbox" id="autopilotToggle" onchange="toggleAutopilot()"><span class="slider"></span></label>
 <div><b id="autopilotState">Autopilot OFF</b><div class="small" id="autopilotNext">Turn it ON and GOD AI will make your daily plan.</div></div></div>
 <label>Your channel topic / niche</label><input id="autoNiche" placeholder="Example: Hindi comedy, moral story, devotional, cooking">
-<label>Videos per day</label><select id="autoPerDay"><option value="1">1 video daily (best quality par focus)</option></select>
+<label>Videos per day</label><select id="autoPerDay"><option value="1">1 video daily (focus on best quality)</option></select>
 <label>Post to</label><select id="autoDest"><option>YouTube + Instagram + Facebook</option><option>YouTube only</option><option>Instagram only</option><option>Facebook only</option></select>
 <p><button class="gold" onclick="saveAutopilot(true)">Save &amp; make my 7-day plan</button> <button class="pill" onclick="queueAutopilotToday()">Add today to video queue</button></p>
 <div id="autoOut" class="muted"></div>
@@ -664,8 +680,8 @@ window.closeLoginModal=function(){
 </div>
 
 <div class="card"><h3>Prompt Box — your special request</h3>
-<p class="muted">Any special wish? Write it here in simple words, Hindi, Hinglish or English. GOD AI saves it in Memory and applies it to every video job and every Autopilot plan.</p>
-<label>Write your special request</label><textarea id="specialPrompt" style="min-height:120px" placeholder="Example: Sirf funny family comedy banao, mummy-papa character rakho, video 40 second se zyada na ho, end me sawal puchho"></textarea>
+<p class="muted">Any special wish? Write it here in simple words, in any language. GOD AI saves it in Memory and applies it to every video job and every Autopilot plan.</p>
+<label>Write your special request</label><textarea id="specialPrompt" style="min-height:120px" placeholder="Example: Make only funny family comedy, keep mummy-papa characters, keep the video under 40 seconds, ask a question at the end"></textarea>
 <div class="promptChips">
 <button onclick="fillPrompt('Keep every video under 40 seconds with a strong hook in the first 2 seconds')">Short + strong hook</button>
 <button onclick="fillPrompt('Family friendly only. No politics, no religion fight, no bad words')">Family friendly</button>
@@ -970,45 +986,45 @@ document.addEventListener('DOMContentLoaded',function(){if(document.getElementBy
 <!-- GOD AI Anime Series -->
 <section id="anime-series" aria-label="Anime Series free prompt pack" style="border:1px solid #7c3aed;border-radius:22px;padding:22px;margin:28px 0;background:linear-gradient(160deg,rgba(76,29,149,.5),rgba(20,12,40,.95))">
 <h2 style="margin-top:0">🎌 Anime Series — Free Prompt Pack</h2>
-<p class="muted">Sirf apni kahani aur character likho. GOD AI pura prompt pack bana dega — <b>character sheet, style lock, shot-by-shot prompts, dialogue aur voice lines</b> — copy karke Kling / Runway / Hailuo me paste karne ke liye ready. <b>Ye hissa bilkul free hai, koi key nahi chahiye.</b> Har prompt me 3D cinematic keywords (camera move, light, depth, colour grade) apne aap jud jate hain, taaki scene flat nahi, film jaisa lage.</p>
+<p class="muted">Just write your story and character. GOD AI makes the full prompt pack — <b>character sheet, style lock, shot-by-shot prompts, dialogue and voice lines</b> — ready to copy and paste into Kling / Runway / Hailuo. <b>This part is completely free, no key needed.</b> Every prompt automatically includes 3D cinematic keywords (camera move, light, depth, colour grade), so the scene looks like a film, not flat.</p>
 <div class="grid">
-<div class="card"><h3>1) Apni kahani likho</h3>
-<label>Character (naam, umar, look, kapde)</label><input id="animeChar" placeholder="Example: Chotu, 12 saal, neeli topi, peeli shirt, bada sa jhola">
-<label>Kahani / scene</label><textarea id="animeStory" rows="4" placeholder="Example: Chotu apni cycle se doodh pahuchata hai, raste me barish aa jati hai, phir wo ek budhi amma ki madad karta hai"></textarea>
+<div class="card"><h3>1) Write your story</h3>
+<label>Character (name, age, look, clothes)</label><input id="animeChar" placeholder="Example: Chotu, 12 years old, blue cap, yellow shirt, big shoulder bag">
+<label>Story / scene</label><textarea id="animeStory" rows="4" placeholder="Example: Chotu delivers milk on his cycle, rain starts on the way, then he helps an old grandmother"></textarea>
 <label>Style</label><select id="animeStyle"><option>3D cinematic animation, detailed 3D characters and sets</option><option>Indian street anime, warm colours, clean line art</option><option>90s retro anime, soft grain</option><option>Modern shonen anime, bold colours</option><option>Watercolour storybook anime</option><option>Chibi cute anime</option></select>
 <label>Video length</label><select id="animeLen"><option value="30">30 seconds (6 shots)</option><option value="15">15 seconds (3 shots)</option><option value="60">60 seconds (10 shots)</option></select>
 <label>Dialogue language</label><select id="animeLang"><option>Hindi</option><option>Hinglish</option><option>English</option><option>Assamese</option><option>Bengali</option></select>
-<p><button class="gold" onclick="makeAnimePack()">🎌 Free Prompt Pack Banao</button></p></div>
-<div class="card"><h3>2) Tumhara prompt pack</h3>
-<textarea id="animePack" rows="16" readonly placeholder="Yahan pura prompt pack aayega — character sheet, style lock, har shot ka prompt, dialogue, voice lines."></textarea>
+<p><button class="gold" onclick="makeAnimePack()">🎌 Make Free Prompt Pack</button></p></div>
+<div class="card"><h3>2) Your prompt pack</h3>
+<textarea id="animePack" rows="16" readonly placeholder="Your full prompt pack will appear here — character sheet, style lock, a prompt for every shot, dialogue, voice lines."></textarea>
 <p><button class="gold" onclick="copyAnimePack()">📋 Copy Pack</button> <button class="pill" onclick="downloadAnimePack()">⬇ Download .txt</button></p>
 <p class="small" id="animeStatus"></p></div>
 </div>
 <div class="grid">
-<div class="card"><h3>3) Video banane ke free raste</h3>
-<p class="muted"><b>Rasta A — apne free credits:</b> Kling / Runway / Hailuo par free account banao, wahan free credits milte hain. Prompt pack copy karke wahan paste karo, 480p, multi-shot select karo. Ya apni API key neeche connect karo.</p>
-<p class="muted"><b>Rasta B — GOD AI animated style:</b> key nahi hai toh GOD AI apne code-animated anime style scene + voice + music se video bana dega (Make Video tab). Sach ye hai: quality Kling jaisi nahi hogi, simple animated scene hoga.</p>
-<p class="small"><b>Sach baat:</b> Kling/Runway bilkul free unlimited nahi hai — free credits limited hote hain, khatm hone par ruk jayega ya paisa lagega. Isliye GOD AI prompt pack free deta hai, aur video ya toh tumhare free credits se banega ya hamare animated style se.</p></div>
+<div class="card"><h3>3) Free ways to make the video</h3>
+<p class="muted"><b>Way A — your free credits:</b> Create a free account on Kling / Runway / Hailuo, where you get free credits. Copy the prompt pack, paste it there, and select 480p, multi-shot. Or connect your API key below.</p>
+<p class="muted"><b>Way B — GOD AI animated style:</b> if you have no key, GOD AI makes the video with its own code-animated anime-style scenes + voice + music (Make Video tab). Honestly, the quality will not match Kling; it will be a simple animated scene.</p>
+<p class="small"><b>The honest truth:</b> Kling/Runway are not completely free and unlimited — free credits are limited, and when they finish it stops or costs money. That is why GOD AI gives the prompt pack free, and the video is made either with your free credits or in our animated style.</p></div>
 <div class="card"><h3>Connect your video AI key (optional)</h3>
-<label>Kling API key</label><input id="klingKey" type="password" autocomplete="off" placeholder="Kling key paste karo">
-<label>Runway API key</label><input id="runwayKey" type="password" autocomplete="off" placeholder="Runway key paste karo">
-<label>Hailuo (MiniMax) API key</label><input id="hailuoKey" type="password" autocomplete="off" placeholder="Hailuo key paste karo">
+<label>Kling API key</label><input id="klingKey" type="password" autocomplete="off" placeholder="Paste Kling key">
+<label>Runway API key</label><input id="runwayKey" type="password" autocomplete="off" placeholder="Paste Runway key">
+<label>Hailuo (MiniMax) API key</label><input id="hailuoKey" type="password" autocomplete="off" placeholder="Paste Hailuo key">
 <p><button class="gold" onclick="saveAnimeKeys()">Connect Keys</button> <button class="pill" onclick="removeAnimeKeys()">Remove Keys</button></p>
-<p class="small" id="animeKeyStatus">Key sirf is device par save hoti hai, website code me nahi. Kisi ko mat batao.</p></div>
+<p class="small" id="animeKeyStatus">The key is saved only on this device, never in the website code. Never tell it to anyone.</p></div>
 </div>
 </section>
 <script>
 function animeShots(story,n){
-  var beats=["Opening wide shot: jagah aur mahaul dikhao, character frame me aata hai",
-  "Close-up: character ka chehra, emotion saaf dikhe",
-  "Action shot: kahani ka main kaam shuru hota hai, camera side se follow kare",
-  "Problem shot: mushkil aati hai, character ruk kar sochta hai",
-  "Turning point: character naya idea lagata hai, speed badhti hai",
-  "Emotional shot: dusra character khush hota hai, halki muskurahat",
-  "Chase/movement shot: tez movement, background blur, energy high",
-  "Calm shot: sab theek hota hai, shaam ki roshni",
-  "Funny beat: chhota sa mazedaar pal, character hasta hai",
-  "Final shot: character camera ki taraf dekhe, jeet wali smile, end card"];
+  var beats=["Opening wide shot: show the place and mood, the character enters the frame",
+  "Close-up: the character's face, emotion clearly visible",
+  "Action shot: the main action of the story begins, camera follows from the side",
+  "Problem shot: trouble arrives, the character stops and thinks",
+  "Turning point: the character uses a new idea, speed increases",
+  "Emotional shot: the other character is happy, a gentle smile",
+  "Chase/movement shot: fast movement, background blur, high energy",
+  "Calm shot: everything is fine, evening light",
+  "Funny beat: a small funny moment, the character laughs",
+  "Final shot: the character looks at the camera, winning smile, end card"];
   var parts=story.split(/[.!?\n]+/).map(function(x){return x.trim()}).filter(Boolean);
   var out=[];
   for(var i=0;i<n;i++){out.push({beat:beats[i%beats.length],scene:parts.length?parts[Math.min(i,parts.length-1)]:story});}
@@ -1021,48 +1037,48 @@ function makeAnimePack(){
   var len=parseInt(document.getElementById("animeLen").value,10)||30;
   var lang=document.getElementById("animeLang").value;
   var n=len<=15?3:(len<=30?6:10);
-  if(!story){document.getElementById("animeStatus").textContent="Pehle kahani likho, phir pack banao.";return;}
+  if(!story){document.getElementById("animeStatus").textContent="Write the story first, then make the pack.";return;}
   var shots=animeShots(story,n);
   var per=Math.round(len/n);
   var lines=[];
   lines.push("=== GOD AI ANIME SERIES PROMPT PACK (FREE) ===");
   lines.push("");
-  lines.push("CHARACTER SHEET (har shot me same rakho):");
+  lines.push("CHARACTER SHEET (keep the same in every shot):");
   lines.push(ch);
-  lines.push("Same face, same hairstyle, same clothes in every shot. Character reference image pehle banao, phir har shot me wahi reference use karo.");
+  lines.push("Same face, same hairstyle, same clothes in every shot. Make a character reference image first, then use that same reference in every shot.");
   lines.push("");
-  lines.push("STYLE LOCK (har prompt ke aakhir me ye line jodo):");
+  lines.push("STYLE LOCK (add this line at the end of every prompt):");
   lines.push(st+", consistent character design, expressive eyes, smooth animation, layered depth (foreground, midground, background), slow orbital camera move with gentle parallax, soft volumetric light rays through light haze, warm key light with cool rim light, rich surface detail on wood, cloth and stone, shallow depth of field with subject in sharp focus, cinematic warm-and-teal colour grade, soft shadows with glowing practical lights, vertical 9:16, no text, no watermark");
   lines.push("");
   lines.push("NEGATIVE PROMPT:");
   lines.push("different face, changed clothes, extra fingers, deformed hands, blurry, watermark, text, logo, low quality");
   lines.push("");
-  lines.push("SETTINGS: "+len+" seconds total, "+n+" shots, har shot lagbhag "+per+" second, 480p (free credits bachane ke liye), multi-shot mode ON, aspect ratio 9:16");
+  lines.push("SETTINGS: "+len+" seconds total, "+n+" shots, each shot about "+per+" seconds, 480p (to save free credits), multi-shot mode ON, aspect ratio 9:16");
   lines.push("");
   shots.forEach(function(sh,i){
     lines.push("--- SHOT "+(i+1)+" ("+per+"s) ---");
     lines.push("PROMPT: "+sh.beat+". Scene: "+sh.scene+". Character: "+ch+". "+st+", consistent character design, expressive eyes, smooth animation, layered depth (foreground, midground, background), slow orbital camera move with gentle parallax, soft volumetric light rays through light haze, warm key light with cool rim light, rich surface detail on wood, cloth and stone, shallow depth of field with subject in sharp focus, cinematic warm-and-teal colour grade, soft shadows with glowing practical lights, vertical 9:16, no text, no watermark");
-    lines.push("CAMERA: "+(i===0?"slow zoom in":(i===n-1?"slow zoom out, end frame hold":"smooth follow, halka pan")));
-    lines.push("DIALOGUE ("+lang+"): "+(i===0?"Character apna naam aur kaam bole, khushi se.":(i===n-1?"Character aakhri line bole — seekh ya jeet wali baat.":"Scene ke hisab se chhoti si line, natural boli me.")));
-    lines.push("VOICE LINE: Upar wali dialogue ko "+lang+" me natural awaaz me bolo, background music halka rakho.");
+    lines.push("CAMERA: "+(i===0?"slow zoom in":(i===n-1?"slow zoom out, end frame hold":"smooth follow, gentle pan")));
+    lines.push("DIALOGUE ("+lang+"): "+(i===0?"The character says their name and work, happily.":(i===n-1?"The character says the final line — a lesson or a winning moment.":"A short line that fits the scene, in natural speech.")));
+    lines.push("VOICE LINE: Speak the dialogue above in "+lang+" in a natural voice, keep the background music soft.");
     lines.push("");
   });
-  lines.push("VOICE + MUSIC: Dialogue "+lang+" me, voice saaf aur aage, music peeche halka. GOD AI voiceover se bhi bana sakte ho.");
-  lines.push("NOTE: Ye pack GOD AI ne free banaya hai. Kling/Runway free credits limited hote hain — 480p par pehle test karo.");
+  lines.push("VOICE + MUSIC: Dialogue in "+lang+" , voice clear and in front, music soft behind. You can also make it with GOD AI voiceover.");
+  lines.push("NOTE: GOD AI made this pack free. Kling/Runway free credits are limited — test at 480p first.");
   document.getElementById("animePack").value=lines.join("\n");
-  document.getElementById("animeStatus").textContent="Pack ready hai. Copy karke Kling / Runway / Hailuo me paste karo, ya GOD AI animated style se video banao.";
+  document.getElementById("animeStatus").textContent="Your pack is ready. Copy and paste it into Kling / Runway / Hailuo, or make the video in GOD AI animated style.";
 }
 function copyAnimePack(){
   var t=document.getElementById("animePack");
-  if(!t.value){document.getElementById("animeStatus").textContent="Pehle pack banao.";return;}
+  if(!t.value){document.getElementById("animeStatus").textContent="Make the pack first.";return;}
   t.select();
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t.value);}
   else{document.execCommand("copy");}
-  document.getElementById("animeStatus").textContent="Copy ho gaya. Ab Kling / Runway / Hailuo me paste karo.";
+  document.getElementById("animeStatus").textContent="Copied. Now paste it into Kling / Runway / Hailuo.";
 }
 function downloadAnimePack(){
   var t=document.getElementById("animePack");
-  if(!t.value){document.getElementById("animeStatus").textContent="Pehle pack banao.";return;}
+  if(!t.value){document.getElementById("animeStatus").textContent="Make the pack first.";return;}
   var a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([t.value],{type:"text/plain"}));
   a.download="god-ai-anime-prompt-pack.txt";a.click();
@@ -1074,13 +1090,13 @@ function saveAnimeKeys(){
     if(v){try{localStorage.setItem("godai_video_"+pair[0],v)}catch(e){}saved.push(pair[0]);}
   });
   document.getElementById("animeKeyStatus").textContent=saved.length?
-    ("Connect ho gaya: "+saved.join(", ")+". Key sirf is device par hai. Ab prompt pack copy karke usi account me generation chalao; server se auto-generate jald aa raha hai."):
-    "Koi key nahi mili. Bina key ke bhi prompt pack free hai, aur GOD AI animated style se video ban sakta hai.";
+    ("Connected: "+saved.join(", ")+". The key stays only on this device. Now copy the prompt pack and run generation in that account; server auto-generation is coming soon."):
+    "No key found. The prompt pack is free even without a key, and the video can be made in GOD AI animated style.";
 }
 function removeAnimeKeys(){
   ["kling","runway","hailuo"].forEach(function(k){try{localStorage.removeItem("godai_video_"+k)}catch(e){}});
   ["klingKey","runwayKey","hailuoKey"].forEach(function(id){document.getElementById(id).value="";});
-  document.getElementById("animeKeyStatus").textContent="Keys hata di. Prompt pack ab bhi free hai.";
+  document.getElementById("animeKeyStatus").textContent="Keys removed. The prompt pack is still free.";
 }
 window.makeAnimePack=makeAnimePack;window.copyAnimePack=copyAnimePack;
 window.downloadAnimePack=downloadAnimePack;window.saveAnimeKeys=saveAnimeKeys;window.removeAnimeKeys=removeAnimeKeys;
@@ -1089,28 +1105,28 @@ window.downloadAnimePack=downloadAnimePack;window.saveAnimeKeys=saveAnimeKeys;wi
 <!-- GOD AI pricing / payment ready -->
 <section id="pricing" aria-label="Free and Pro plans" style="border:1px solid #8a6d1f;border-radius:22px;padding:22px;margin:28px 0;background:linear-gradient(160deg,rgba(59,7,100,.55),rgba(20,12,40,.95))">
 <h2 style="margin-top:0">⭐ Free, Pro &amp; Full Manager Plans</h2>
-<p class="muted"><b>Free plan hamesha free rahega</b> — ads se chalta hai. Normal aur Pro dono ko <b>roz 1 hi video</b> milega — Pro me video ki <b>quality better</b> hogi. Free users ka kuch band nahi hoga. <b>Video par koi watermark nahi — Normal aur Pro dono ke liye.</b> GOD AI <b>trend dekh kar khud topic</b> chunta hai — season/tyohar, aapke purane views aur aaj ke trend signal se; kal wala topic repeat nahi hota.</p>
+<p class="muted"><b>The Free plan stays free forever</b> — it runs on ads. Normal and Pro both get <b>1 video a day</b> — Pro gets <b>better video quality</b>. Nothing stops for free users. <b>No watermark on videos — for both Normal and Pro.</b> GOD AI <b>chooses the topic itself from trends</b> — season/festivals, your past views and today's trend signals; yesterday's topic is never repeated.</p>
 <div class="grid">
-<div class="card"><h3>Free</h3><p style="font-size:32px;font-weight:800">₹0</p><p class="muted">Roz 1 video with voice + free music<br>Flat cartoon animation<br>No watermark<br>720×1280 quality<br>YouTube connect + schedule<br>Comment replies<br>Ads dikhenge</p><p><button class="gold" onclick="document.getElementById('activate-god').scrollIntoView({behavior:'smooth'})">Start Free</button></p></div>
-<div class="card"><h3>Pro</h3><p style="font-size:32px;font-weight:800">₹299<span class="small">/month</span></p><p class="muted">Roz 1 video — quantity same, quality better<br>Usi cartoon ka better animated version — light effects, zoom, particles<br>No watermark<br>1080×1920 Full HD, smooth editing<br>Sound + Quality assistant, top awaaz<br>Best script<br>Priority support reply</p><p><button class="gold" onclick="buyGodPlan('pro')">Buy Pro</button></p></div>
-<div class="card"><h3>Team</h3><p style="font-size:32px;font-weight:800">₹999<span class="small">/month</span></p><p class="muted">Pro wali best quality<br>Multiple channels<br>Har channel roz 1 best-quality video<br>Priority support reply</p><p><button class="gold" onclick="buyGodPlan('team')">Buy Team</button></p></div>
-<div class="card"><h3>👑 Full Manager</h3><p style="font-size:32px;font-weight:800">₹2,499<span class="small">/month</span></p><p class="muted"><b>Payment se pehle sirf channel ka naam likho</b> — aur kuch nahi<br>Phir sirf naya Gmail login karo, baki sab GOD AI karega<br>Channel setup — photo, banner, bio ready<br>Roz 1 premium video + pura SEO<br>Trend par nazar + dusre AI channel check<br>AI influencer character (AI label ke sath)<br>Comment/message reply, like/share<br>6 Manager assistant + 6 Pro assistant</p><p><label class="small" for="managerChannelName">Apne channel ka naam likho</label><br><input id="managerChannelName" type="text" maxlength="50" autocomplete="off" placeholder="Example: Desi Hasi Daily" style="padding:12px;border-radius:12px;width:100%;box-sizing:border-box;margin-top:6px"></p><p><button class="gold" onclick="buyGodPlan('manager')">Buy Full Manager</button></p></div>
+<div class="card"><h3>Free</h3><p style="font-size:32px;font-weight:800">₹0</p><p class="muted">1 video daily with voice + free music<br>Flat cartoon animation<br>No watermark<br>720×1280 quality<br>YouTube connect + schedule<br>Comment replies<br>Ads are shown</p><p><button class="gold" onclick="document.getElementById('activate-god').scrollIntoView({behavior:'smooth'})">Start Free</button></p></div>
+<div class="card"><h3>Pro</h3><p style="font-size:32px;font-weight:800">₹299<span class="small">/month</span></p><p class="muted">1 video daily — same quantity, better quality<br>A better animated version of the same cartoon — light effects, zoom, particles<br>No watermark<br>1080×1920 Full HD, smooth editing<br>Sound + Quality assistants, top sound<br>Best script<br>Priority support reply</p><p><button class="gold" onclick="buyGodPlan('pro')">Buy Pro</button></p></div>
+<div class="card"><h3>Team</h3><p style="font-size:32px;font-weight:800">₹999<span class="small">/month</span></p><p class="muted">Best Pro quality<br>Multiple channels<br>1 best-quality video daily on every channel<br>Priority support reply</p><p><button class="gold" onclick="buyGodPlan('team')">Buy Team</button></p></div>
+<div class="card"><h3>👑 Full Manager</h3><p style="font-size:32px;font-weight:800">₹2,499<span class="small">/month</span></p><p class="muted"><b>Before payment, write only your channel name</b> — nothing else<br>Then just log in with a new Gmail; GOD AI does everything else<br>Channel setup — photo, banner, bio ready<br>1 premium video daily + full SEO<br>Trend watch + checking other AI channels<br>AI influencer character (with an AI label)<br>Comment/message reply, like/share<br>6 Manager assistant + 6 Pro assistant</p><p><label class="small" for="managerChannelName">Write your channel name</label><br><input id="managerChannelName" type="text" maxlength="50" autocomplete="off" placeholder="Example: Desi Hasi Daily" style="padding:12px;border-radius:12px;width:100%;box-sizing:border-box;margin-top:6px"></p><p><button class="gold" onclick="buyGodPlan('manager')">Buy Full Manager</button></p></div>
 </div>
-<p class="small">Full Manager sach: Gmail/YouTube login aapko official page par khud karna hoga — password GOD AI kabhi nahi leta. AI influencer par AI label rahega. Dusre channel ka sirf trend samjha jata hai, copy nahi. Views/income guarantee nahi. Agency ₹5,000–15,000/month leti hai, isliye ₹2,499 rakha hai.</p>
-<p class="small" id="payStatus">Razorpay secure payment — UPI, card, netbanking. Payment ke baad verification hoga, phir Pro active hoga.</p>
+<p class="small">Full Manager, honestly: you log in to Gmail/YouTube yourself on the official page — GOD AI never takes your password. The AI influencer always carries an AI label. Other channels are studied only for trends, never copied. Views/income are not guaranteed. Agencies charge ₹5,000–15,000/month, which is why this is ₹2,499.</p>
+<p class="small" id="payStatus">Secure Razorpay payment — UPI, card, netbanking. After payment, verification happens, then Pro becomes active.</p>
 </section>
 <script>
-/* Razorpay LIVE public Key ID only. Secret key kabhi website me nahi — sirf server env me. */
+/* Razorpay LIVE public Key ID only. The secret key never goes in the website — only in the server env. */
 var RAZORPAY_KEY_ID="rzp_live_UGaDXgxZibrqh6";
 var GOD_PLANS={pro:{name:"GOD AI Pro",amount:29900},team:{name:"GOD AI Team",amount:99900},manager:{name:"GOD AI Full Manager",amount:249900}};
-/* Full Manager: payment se pehle user SIRF channel ka naam likhega —
-   aur koi field nahi. Naam bina payment page nahi khulega; naam
-   Razorpay notes me payment ke sath jayega. */
+/* Full Manager: before payment the user writes ONLY the channel name —
+   no other field. Without a name the payment page does not open; the name
+   goes with the payment in the Razorpay notes. */
 function managerChannelName(){
   var el=document.getElementById("managerChannelName");
   var name=el?String(el.value||"").trim().replace(/\s+/g," "):"";
   if(name.length<2||name.length>50||!/^[\p{L}\p{N}][\p{L}\p{N} ._\-&']*$/u.test(name)){
-    var msg="Pehle apne channel ka naam likho, phir payment karo. Sirf naam chahiye, aur kuch nahi.";
+    var msg="Write your channel name first, then pay. Only the name is needed, nothing else.";
     var st=document.getElementById("payStatus"); if(st)st.textContent=msg;
     if(typeof toast==="function")toast(msg); else alert(msg);
     if(el)el.focus();
@@ -1124,7 +1140,7 @@ function buyGodPlan(plan){
   var channelName=null;
   if(plan==="manager"){channelName=managerChannelName(); if(!channelName)return;}
   if(!RAZORPAY_KEY_ID){
-    var msg="Payment kal se start hoga, abhi sab free hai. Koi paisa nahi katega.";
+    var msg="Payment starts later; everything is free right now. No money will be charged.";
     var el=document.getElementById("payStatus"); if(el)el.textContent=msg;
     if(typeof toast==="function")toast(msg); else alert(msg);
     return;
@@ -1134,16 +1150,16 @@ function buyGodPlan(plan){
       description:channelName?p.name+" — "+channelName:p.name,
       notes:channelName?{plan:plan,channel_name:channelName}:{plan:plan},
       handler:function(r){
-        /* Server signature verify ke bina plan active mat karo */
+        /* Never activate a plan without server signature verification */
         var el=document.getElementById("payStatus");
-        if(el)el.textContent="Payment mila"+(channelName?" ("+channelName+")":"")+", verify ho raha hai. Payment ID: "+(r&&r.razorpay_payment_id||"");
+        if(el)el.textContent="Payment received"+(channelName?" ("+channelName+")":"")+", verification is in progress. Payment ID: "+(r&&r.razorpay_payment_id||"");
       },
-      modal:{ondismiss:function(){var el=document.getElementById("payStatus");if(el)el.textContent="Payment band kar diya. Koi paisa nahi kata.";}}});
+      modal:{ondismiss:function(){var el=document.getElementById("payStatus");if(el)el.textContent="Payment closed. No money was charged.";}}});
     rz.open();
   };
   if(window.Razorpay){open();return;}
   var sc=document.createElement("script");sc.src="https://checkout.razorpay.com/v1/checkout.js";
-  sc.onload=open;sc.onerror=function(){alert("Payment page load nahi hua. Internet check karo, paisa nahi kata.");};
+  sc.onload=open;sc.onerror=function(){alert("The payment page did not load. Check your internet; no money was charged.");};
   document.head.appendChild(sc);
 }
 window.buyGodPlan=buyGodPlan;
@@ -1158,9 +1174,9 @@ try{var savedChannel=localStorage.getItem("god_manager_channel_name");
 
 <section id="adminPanel" hidden aria-label="Owner admin panel" style="border:1px solid #8a6d1f;border-radius:22px;padding:22px;margin:22px 0">
 <h2>🔐 Owner Admin Panel</h2>
-<p class="small">Sirf owner ke liye. Admin key server (Render) me set hoti hai — yahan likhi key sirf is tab me rehti hai, website code me nahi hai.</p>
-<p><input id="adminKey" type="password" placeholder="Admin key" autocomplete="off" style="padding:12px;border-radius:12px;min-width:240px"> <button class="gold" onclick="loadAdmin()">Users + Jobs + Reports dekho</button> <button class="pill" onclick="document.getElementById('adminPanel').hidden=true;if(location.hash==='#admin')history.replaceState(null,'',location.pathname+location.search)">Band karo</button></p>
-<div id="adminOut" class="small">Key likhkar button dabao. Real users/jobs server se aayenge — khali hai toh khali dikhega.</div>
+<p class="small">For the owner only. The admin key is set on the server (Render) — a key typed here stays only in this tab, never in the website code.</p>
+<p><input id="adminKey" type="password" placeholder="Admin key" autocomplete="off" style="padding:12px;border-radius:12px;min-width:240px"> <button class="gold" onclick="loadAdmin()">View Users + Jobs + Reports</button> <button class="pill" onclick="document.getElementById('adminPanel').hidden=true;if(location.hash==='#admin')history.replaceState(null,'',location.pathname+location.search)">Close</button></p>
+<div id="adminOut" class="small">Type the key and press the button. Real users/jobs come from the server — if it is empty, it shows empty.</div>
 </section>
 <p class="small" id="godFooter" style="margin-top:24px">GOD AI is free with ads. Connecting uses official platform login; uploads need connected account permission. Only original and free-licensed content is used. No views, followers or income are guaranteed.</p>
 
@@ -1169,8 +1185,8 @@ try{var savedChannel=localStorage.getItem("god_manager_channel_name");
 <!-- GOD AI report a problem -->
 <section id="reportProblem" aria-label="Report a problem" style="border:1px solid rgba(248,113,113,.65);border-radius:22px;padding:22px;margin:28px 0 18px;background:linear-gradient(160deg,rgba(69,10,10,.45),rgba(20,12,40,.92))">
 <h2 style="margin-top:0">🚨 Report a problem</h2>
-<p class="muted">Koi problem hai? Yahan likh kar bhejo — turant reply aur confirmation link milega. Hamara target hai <b>30 minute ke andar solve</b> karna; zyada time lage toh usi link par update milega — solve ho gaya ya time lagega, dono wahan dikhega. / Write your problem here. You will get an instant reply and a confirmation link. Our target is to solve within 30 minutes.</p>
-<p><label class="small" for="reportCategory">Problem kis cheez me hai?</label><br>
+<p class="muted">Have a problem? Write it here and send — you get an instant reply and a confirmation link. Our target is to <b>solve it within 30 minutes</b>; if it takes longer, updates appear on that same link — solved or still in progress, both show there.</p>
+<p><label class="small" for="reportCategory">What is the problem about?</label><br>
 <select id="reportCategory" style="padding:12px;border-radius:12px;min-width:240px;max-width:100%">
 <option value="video">🎬 Video problem</option>
 <option value="connect">🔗 Account connect problem</option>
@@ -1180,31 +1196,31 @@ try{var savedChannel=localStorage.getItem("god_manager_channel_name");
 <option value="payment">💰 Payment / earning problem</option>
 <option value="other">❓ Other problem</option>
 </select></p>
-<p><label class="small" for="reportMessage">Apni problem likho</label><br>
-<textarea id="reportMessage" rows="4" maxlength="2000" placeholder="Example: Mera video upload nahi hua / Voice nahi aayi / Login nahi ho raha…" style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px"></textarea></p>
+<p><label class="small" for="reportMessage">Write your problem</label><br>
+<textarea id="reportMessage" rows="4" maxlength="2000" placeholder="Example: My video did not upload / No voice came / Login is not working…" style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px"></textarea></p>
 <input id="reportWebsite" type="text" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
-<p><button class="gold" type="button" id="reportSendBtn" onclick="sendProblemReport()">🚨 Report bhejo</button></p>
+<p><button class="gold" type="button" id="reportSendBtn" onclick="sendProblemReport()">🚨 Send report</button></p>
 <p class="small" id="reportStatus" aria-live="polite"></p>
 <div id="reportReplyBox" aria-live="polite"></div>
-<p><button class="pill" type="button" onclick="checkMyReport()">🔎 Mere report ka status dekho</button></p>
+<p><button class="pill" type="button" onclick="checkMyReport()">🔎 Check my report status</button></p>
 </section>
 
 <!-- GOD AI disconnect accounts: very end -->
 <section id="disconnectAccounts" aria-label="Disconnect accounts" style="border:1px solid rgba(248,113,113,.65);border-radius:22px;padding:22px;margin:28px 0 18px;background:linear-gradient(160deg,rgba(69,10,10,.55),rgba(20,12,40,.92))">
 <h2 style="margin-top:0">Disconnect accounts</h2>
-<p class="muted">Yahan se connected account ya saved API key GOD AI server se disconnect kar sakte ho. Disconnect ke baad GOD AI us account par post/reply nahi karega. Dobara use karna ho toh upar se phir Connect karna hoga.</p>
-<p class="small" id="disconnectEmailText">Login email check ho raha hai…</p>
+<p class="muted">From here you can disconnect a connected account or saved API key from the GOD AI server. After disconnecting, GOD AI will not post/reply on that account. To use it again, connect it again above.</p>
+<p class="small" id="disconnectEmailText">Checking your Login email…</p>
 <p><button class="pill" type="button" onclick="loadDisconnectAccounts()">Refresh connected accounts</button></p>
-<div id="disconnectList" class="list" aria-live="polite"><p class="muted">Connected accounts yahan dikhenge.</p></div>
-<p class="small">Note: Ye GOD AI se saved connection hatata hai. Google/Meta account ke andar di gayi permission bhi hatani ho toh official Google/Meta settings se access remove karo.</p>
+<div id="disconnectList" class="list" aria-live="polite"><p class="muted">Connected accounts will appear here.</p></div>
+<p class="small">Note: This removes the saved connection from GOD AI. To also remove permission inside your Google/Meta account, remove access in the official Google/Meta settings.</p>
 </section>
 
-<button id="helpChatBtn" class="gold" onclick="toggleHelpChat()">💬 Help / Madad</button>
+<button id="helpChatBtn" class="gold" onclick="toggleHelpChat()">💬 Help</button>
 <div id="helpChat" role="dialog" aria-label="GOD AI help chatbot">
 <div class="hcHead"><b>🤖 GOD AI Help</b><button class="pill" onclick="toggleHelpChat()">✕</button></div>
 <div id="hcMsgs"></div>
 <div class="hcChips" id="hcChips"></div>
-<div class="hcRow"><input id="hcInput" placeholder="Ask: API key kaha milega? / How to activate?" onkeydown="if(event.key==='Enter')sendHelp()"><button class="gold" onclick="sendHelp()">Send</button></div>
+<div class="hcRow"><input id="hcInput" placeholder="Ask: Where do I get an API key? / How to activate?" onkeydown="if(event.key==='Enter')sendHelp()"><button class="gold" onclick="sendHelp()">Send</button></div>
 </div>
 </main>
 
@@ -1216,7 +1232,7 @@ try{var savedChannel=localStorage.getItem("god_manager_channel_name");
 <button type="button" onclick="return openLoginModal()">●<span>Login</span></button>
 </nav>
 
-<div class="modal" id="loginModal" role="dialog" aria-modal="true" aria-label="Login" onclick="if(event.target===this)closeLoginModal()"><div class="sheet"><h3>👋 Login</h3><p class="muted"><b>Ye Login popup hai.</b> Yahan name aur email likho, fir Continue dabao.</p>
+<div class="modal" id="loginModal" role="dialog" aria-modal="true" aria-label="Login" onclick="if(event.target===this)closeLoginModal()"><div class="sheet"><h3>👋 Login</h3><p class="muted"><b>This is the Login popup.</b> Write your name and email here, then press Continue.</p>
 <p class="muted">Many people can use GOD AI. Each person gets their own channels, memory and schedule. <b>Write your email only here in Login</b> — activation will use this same email.</p>
 <label>Your name</label><input id="uName" placeholder="Your name">
 <label for="uEmail">Email</label><input id="uEmail" type="email" placeholder="you@example.com" autocomplete="email" oninput="syncGodEmail(this.value,'uEmail')">
@@ -1258,12 +1274,12 @@ return e}
 window.syncGodEmail=syncGodEmail;
 function sendKeyToServer(provider,apiKey,extra){
 var email=godUserEmail();
-if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){toast('Pehle upar Login me apna email likho, fir key connect karo');openModal('loginModal');return Promise.resolve(false)}
+if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){toast('Write your email in Login above first, then connect the key');openModal('loginModal');return Promise.resolve(false)}
 var body=Object.assign({email:email,provider:provider,apiKey:apiKey},extra||{});
 return fetch(GOD_SERVER_URL+'/api/connect-key',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
 .then(function(r){return r.json().then(function(d){return{status:r.status,data:d}})})
-.then(function(r){if(r.status===200&&r.data.connected)return true;toast((r.data&&r.data.message)||'Server par key save nahi huwi, dobara try karo');return false})
-.catch(function(){toast('Server jag raha hai — 1 minute baad fir Connect dabao');return false})}
+.then(function(r){if(r.status===200&&r.data.connected)return true;toast((r.data&&r.data.message)||'The key was not saved on the server, please try again');return false})
+.catch(function(){toast('The server is waking up — press Connect again after 1 minute');return false})}
 
 const LANGUAGES=[
 {code:'hi',name:'Hindi',native:'हिन्दी',locale:'hi-IN',sample:'नमस्ते दोस्तों! आज की वीडियो में आपका स्वागत है।'},
@@ -1313,7 +1329,7 @@ document.querySelectorAll('.langChip').forEach(c=>c.classList.toggle('on',c.data
 document.querySelectorAll('[data-lang-auto]').forEach(e=>e.textContent=l.name+' ('+l.native+')');
 if($('langStatus'))$('langStatus').textContent='Selected: '+l.name+' — script, voiceover, title and captions will be in '+l.name+'.';
 if($('makeLangNote'))$('makeLangNote').textContent='Automatic: script, voiceover, title and captions in '+l.name+'.';
-if($('voiceLangNote'))$('voiceLangNote').textContent='Voice language: '+l.name+' ('+l.locale+'). Change it in “Choose your language” above.';
+if($('voiceLangNote'))$('voiceLangNote').textContent='Voice language: '+l.name+' ('+l.locale+'). Change it in “Choose your video language” above.';
 document.documentElement.lang=l.locale;
 rebuildVoicePresets();
 const script=$('voiceScript');
@@ -1337,10 +1353,10 @@ $('cBtn').onclick=()=>{if(!pendingConnect)return;const{name,key}=pendingConnect;
 if(!pendingConnect.opened){pendingConnect.opened=true;
 const urls={yt:'https://accounts.google.com/',ig:'https://www.instagram.com/accounts/login/',fb:'https://www.facebook.com/login/',gmail:'https://accounts.google.com/'};
 window.open(urls[key],'_blank');
-$('cBtn').textContent='✓ Maine sign-in + Allow kar diya — Connected mark karo';
-toast(name+' official page khula. Wahan sign-in + Allow karke wapas aao, phir green button dabao.');return}
+$('cBtn').textContent='✓ I signed in + allowed — mark as Connected';
+toast(name+' official page opened. Sign in + Allow there, come back, then press the green button.');return}
 store.set('conn_'+key,true);$('st-'+key).textContent='Connected ✓';
-closeModal('connectModal');toast(name+' connected ✓ Ab ACTIVATE GOD dabao.');
+closeModal('connectModal');toast(name+' connected ✓ Now press ACTIVATE GOD.');
 if(typeof renderGodActivation==='function')renderGodActivation()};
 ['yt','ig','fb','gmail'].forEach(k=>{if(store.get('conn_'+k,false)&&$('st-'+k))$('st-'+k).textContent='Connected ✓'});
 
@@ -1460,13 +1476,13 @@ const media=f.type.indexOf('image/')===0?'<img src="'+url+'" alt="'+escHtml(f.na
 return '<div class="rawItem">'+media+'<div class="small" style="margin-top:6px"><b>'+(f.type.indexOf('image/')===0?'🖼️ Image':'🎬 Video')+'</b><br>'+escHtml(f.name)+'<br>'+fmtSize(f.size)+'</div><p><button class="pill" style="width:100%" onclick="removeRaw('+i+')">Remove</button></p></div>'}).join('')}
 function removeRaw(i){rawFiles.splice(i,1);renderRawPreview()}
 function clearRaw(){rawFiles=[];renderRawPreview();$('rawOut').innerHTML='';toast('Selection cleared')}
-function submitRaw(){if(!rawFiles.length){toast('Pehle apna video ya photo chuno');return}
+function submitRaw(){if(!rawFiles.length){toast('Choose your video or photo first');return}
 const files=rawFilesMeta();const videos=files.filter(f=>f.type.indexOf('video/')===0).length;const images=files.length-videos;
 const topic=$('rawTopic').value.trim()||'My own footage';
 const job={type:'Raw footage upload',topic:topic,use:$('rawUse').value,dest:$('rawDest').value,note:$('rawNote').value.trim(),files:files,videoCount:videos,imageCount:images,optional:true,source:'user-upload',status:'submitted',lang:selectedLanguage().name,specialPrompt:store.get('specialPrompt',''),facebookProfile:fbProfileSettings(),facebookPages:selectedFbPages(),at:new Date().toISOString()};
 const q=store.get('queue',[]);q.push(job);store.set('queue',q);store.set('lastRawSubmission',job);
 const head=videos&&!images?'✅ Video submitted successfully':images&&!videos?'✅ Image submitted successfully':'✅ Files submitted successfully';
-$('rawOut').innerHTML='<div class="rawSuccess"><h3>'+head+'</h3><p class="muted" style="margin:0">'+files.length+' file(s) job queue me save ho gayi ('+videos+' video, '+images+' image).<br>'+files.map(f=>'• '+escHtml(f.name)+' ('+fmtSize(f.size)+')').join('<br>')+'<br><span class="small">Topic: '+escHtml(topic)+' · '+escHtml(job.use)+' · Post to: '+escHtml(job.dest)+'. GOD AI ab is footage se video banakar title, hashtags, captions khud likhega. Original files delete mat karo jab tak server upload connect na ho.</span></p></div>';
+$('rawOut').innerHTML='<div class="rawSuccess"><h3>'+head+'</h3><p class="muted" style="margin:0">'+files.length+' file(s) job queue me save ho gayi ('+videos+' video, '+images+' image).<br>'+files.map(f=>'• '+escHtml(f.name)+' ('+fmtSize(f.size)+')').join('<br>')+'<br><span class="small">Topic: '+escHtml(topic)+' · '+escHtml(job.use)+' · Post to: '+escHtml(job.dest)+'. GOD AI will now make a video from this footage and write the title, hashtags and captions itself. Do not delete the original files until server upload is connected.</span></p></div>';
 if(typeof logActivity==='function')logActivity('Raw footage submitted: '+files.length+' file(s) — '+topic);
 if(typeof pushAiMessage==='function')pushAiMessage('info',head,files.length+' file(s) mil gayi ('+videos+' video, '+images+' image). Topic: '+topic+'. GOD AI is footage se video banayega.');
 toast('Submitted successfully ✓');
@@ -1489,7 +1505,7 @@ function saveAds(){store.set('ads',{net:$('adNet').value,pub:$('pubId').value});
 function removeAds(){toast('Remove Ads: choose a plan in the app. Free plan keeps ads.')}
 let deferredPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e});
 async function installApp(){if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null}
-else if(/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))toast('iPhone/iPad Safari: Share → Add to Home Screen → GOD AI app kholo')
+else if(/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))toast('iPhone/iPad Safari: Share → Add to Home Screen → open the GOD AI app')
 else toast('Android: Chrome menu ⋮ → Add to Home screen → Install')}
 
 const aiInfo={
@@ -1504,10 +1520,10 @@ $('aiBody').innerHTML='<p><b>Step 1:</b> Tap the button below. The official '+ai
 $('aiOpenBtn').textContent='Open official '+aiInfo[key].where+' page';$('aiKey').value='';openModal('aiModal')}
 $('aiOpenBtn').onclick=()=>{if(pendingAI)window.open(aiInfo[pendingAI.key].url,'_blank')};
 function saveAIKey(){if(!pendingAI)return;const v=$('aiKey').value.trim();if(v.length<10){toast('Please paste a valid API key');return}
-const name=pendingAI.name,key=pendingAI.key;toast('Server par save ho raha hai…');
+const name=pendingAI.name,key=pendingAI.key;toast('Saving on the server…');
 sendKeyToServer(key,v).then(function(ok){if(!ok)return;
 store.set('ai_'+key,'connected');if($('st-'+key))$('st-'+key).textContent='Connected \u2713 (server)';$('aiKey').value='';
-closeModal('aiModal');toast(name+' connected — server par encrypted save ho gaya')})}
+closeModal('aiModal');toast(name+' connected — saved encrypted on the server')})}
 function removeAIKey(){if(!pendingAI)return;localStorage.removeItem('godai_ai_'+pendingAI.key);
 if($('st-'+pendingAI.key))$('st-'+pendingAI.key).textContent='Not connected';closeModal('aiModal');toast(pendingAI.name+' key removed')}
 ['gemini','claude','openai','grok','huggingface'].forEach(k=>{const el=$('st-'+k);if(el&&store.get('ai_'+k,''))el.textContent='Connected \u2713'});
@@ -1524,24 +1540,24 @@ function isSrcSelected(x){return selectedSources().some(y=>srcKeyOf(y)===srcKeyO
 function renderSelectedSources(){const list=selectedSources();
 const c=$('srcSelCount');if(c)c.textContent=list.length;
 const box=$('srcSelectedList');
-if(box)box.innerHTML=list.length?('<ul style="margin:0;padding-left:18px">'+list.map((x,i)=>'<li><b>'+escHtml(x.kind)+'</b> · '+escHtml(x.provider)+' · '+escHtml(x.title||x.credit||'')+' — <a href="'+escHtml(x.pageUrl)+'" target="_blank" rel="noopener">source / licence</a> <button class="pill" onclick="removeSelectedSource('+i+')">Remove</button></li>').join('')+'</ul>'):'Abhi kuch select nahi hai. Upar search karke photo/video/sound Select karo.';
+if(box)box.innerHTML=list.length?('<ul style="margin:0;padding-left:18px">'+list.map((x,i)=>'<li><b>'+escHtml(x.kind)+'</b> · '+escHtml(x.provider)+' · '+escHtml(x.title||x.credit||'')+' — <a href="'+escHtml(x.pageUrl)+'" target="_blank" rel="noopener">source / licence</a> <button class="pill" onclick="removeSelectedSource('+i+')">Remove</button></li>').join('')+'</ul>'):'Nothing is selected yet. Search above and select a photo, video or sound.';
 const mk=$('srcSelectedMake');
-if(mk)mk.innerHTML=list.length?('<b>Source Browser selected ('+list.length+'):</b> '+list.map(x=>escHtml(x.kind)+' · '+escHtml(x.provider)).join(', ')+' — next video job me save hoga.'):'';
+if(mk)mk.innerHTML=list.length?('<b>Source Browser selected ('+list.length+'):</b> '+list.map(x=>escHtml(x.kind)+' · '+escHtml(x.provider)).join(', ')+' — will be saved with the next video job.'):'';
 document.querySelectorAll('[data-src-idx]').forEach(btn=>{const item=(window._srcResults||[])[Number(btn.dataset.srcIdx)];if(item)btn.textContent=isSrcSelected(item)?'✓ Selected — tap to remove':'Select this '+item.kind});
 const cardEls=document.querySelectorAll('.srcItem');cardEls.forEach((el,i)=>{const item=(window._srcResults||[])[i];if(item)el.classList.toggle('sel',isSrcSelected(item))})}
 function toggleSelectSource(i){const item=(window._srcResults||[])[i];if(!item)return;let list=selectedSources();
 if(isSrcSelected(item)){list=list.filter(y=>srcKeyOf(y)!==srcKeyOf(item));toast('Source removed')}
-else{if(list.length>=20){toast('Max 20 source select kar sakte ho');return}list.push(item);toast(item.kind+' selected — next job me save hoga')}
+else{if(list.length>=20){toast('You can select a maximum of 20 sources');return}list.push(item);toast(item.kind+' selected — will be saved with the next job')}
 store.set('selectedSources',list);renderSelectedSources()}
 function removeSelectedSource(i){const list=selectedSources();list.splice(i,1);store.set('selectedSources',list);renderSelectedSources()}
-function clearSelectedSources(){store.set('selectedSources',[]);renderSelectedSources();toast('Selected source clear ho gaya')}
-function saveSourcesToLatestJob(){const list=selectedSources();if(!list.length){toast('Pehle kuch source select karo');return}
-const q=store.get('queue',[]);if(!q.length){toast('Abhi koi job nahi hai — Make Video se job banao, selected source auto save hoga');return}
+function clearSelectedSources(){store.set('selectedSources',[]);renderSelectedSources();toast('Selected sources cleared')}
+function saveSourcesToLatestJob(){const list=selectedSources();if(!list.length){toast('Select a source first');return}
+const q=store.get('queue',[]);if(!q.length){toast('There is no job yet — create a job in Make Video and the selected source will auto-save');return}
 const job=q[q.length-1];job.stock=job.stock||{};job.stock.sources=list;job.sources=list;store.set('queue',q);
-$('srcOut').innerHTML='<b>Saved ✓</b> '+list.length+' selected source tumhare latest job (“'+escHtml(job.topic||job.type||'video')+'”) me source/licence link ke saath save ho gaya.';
-toast('Selected source latest job me save ho gaya')}
+$('srcOut').innerHTML='<b>Saved ✓</b> '+list.length+' selected source tumhare latest job (“'+escHtml(job.topic||job.type||'video')+'”) with its source/licence link.';
+toast('Selected source saved with your latest job')}
 function autoSearchSources(){const q=(($('topic')&&$('topic').value.trim())||($('stockQuery')&&$('stockQuery').value.trim())||($('autoNiche')&&$('autoNiche').value.trim())||'');
-if(!q){toast('Pehle Make Video / Autopilot me topic likho, ya yahan search words likho');$('srcQuery').focus();return}
+if(!q){toast('Write a topic in Make Video / Autopilot first, or write search words here');$('srcQuery').focus();return}
 $('srcQuery').value=q;searchSources()}
 function srcManualLinks(q){const e=encodeURIComponent(q);
 if(srcType==='photo')return '<a href="https://commons.wikimedia.org/w/index.php?search='+e+'&title=Special:MediaSearch&type=image" target="_blank" rel="noopener">Wikimedia photos</a> · <a href="https://openverse.org/search/image?q='+e+'" target="_blank" rel="noopener">Openverse photos</a>';
@@ -1570,15 +1586,15 @@ if(!r.ok)throw new Error('Openverse '+r.status);
 const d=await r.json();
 return(d.results||[]).filter(a=>a.url).map(a=>({kind:kind,provider:'Openverse',id:String(a.id||a.url),
 title:a.title||('Free '+kind),pageUrl:a.foreign_landing_url||a.url,previewUrl:a.thumbnail||a.url,downloadUrl:a.url,
-credit:a.creator||'Openverse creator',licence:'CC '+(a.license||'')+(a.license_version?' '+a.license_version:'')+' — licence page check karo, credit lag sakta hai',
+credit:a.creator||'Openverse creator',licence:'CC '+(a.license||'')+(a.license_version?' '+a.license_version:'')+' — check the licence page, credit may be needed',
 duration:a.duration?Math.round(a.duration/1000):null,query:q,selectedAt:new Date().toISOString()}))}
 async function searchSources(){const q=$('srcQuery').value.trim();
-if(!q){toast('Search words likho — example: happy family, rain, cat');return}
+if(!q){toast('Write search words — example: happy family, rain, cat');return}
 const prov=$('srcProvider').value;const out=$('srcOut'),grid=$('srcResults');
 $('srcAddr').textContent='god-ai://source-browser/'+srcType+'?q='+encodeURIComponent(q);
 renderSrcKeyState();
 const items=[],errors=[];
-out.textContent='Auto Free Clips dhundh raha hai “'+q+'” — no key needed…';grid.innerHTML='';
+out.textContent='Searching Auto Free Clips for “'+q+'” — no key needed…';grid.innerHTML='';
 const jobs=[];
 if(srcType==='sound'){
 if(prov!=='wikimedia')jobs.push(fetchOpenverse('sound',q,9));
@@ -1593,9 +1609,9 @@ const settled=await Promise.allSettled(jobs);
 settled.forEach(r=>{if(r.status==='fulfilled')items.push(...r.value);else errors.push(r.reason&&r.reason.message||String(r.reason))});
 window._srcResults=items;
 if(!items.length){grid.innerHTML='';
-out.innerHTML='<b>Kuch nahi mila / fetch nahi hua.</b> Simple English words try karo (example: “happy family”, “rain”, “cat”, “flute”). Manual free search: '+srcManualLinks(q)+(errors.length?' <span class="small">('+escHtml(errors.join('; '))+')</span>':'');
+out.innerHTML='<b>Nothing found / fetch failed.</b> Try simple English words (example: “happy family”, “rain”, “cat”, “flute”). Manual free search: '+srcManualLinks(q)+(errors.length?' <span class="small">('+escHtml(errors.join('; '))+')</span>':'');
 return}
-out.innerHTML='<b>'+items.length+' free '+srcType+' mila ✓</b> Preview dekho/suno, jo pasand aaye Select karo — next job me source/licence link ke saath save hoga. Manual: '+srcManualLinks(q);
+out.innerHTML='<b>'+items.length+' free '+srcType+' found ✓</b> Preview/listen, select what you like — it will be saved with the next job together with its source/licence link. Manual: '+srcManualLinks(q);
 grid.innerHTML=items.map((x,i)=>{
 const media=x.kind==='photo'?'<img src="'+escHtml(x.previewUrl)+'" alt="'+escHtml(x.title)+'" loading="lazy">'
 :x.kind==='video'?'<video src="'+escHtml(x.previewUrl)+'" '+(x.poster?'poster="'+escHtml(x.poster)+'" ':'')+'controls muted playsinline preload="metadata"></video>'
@@ -1683,7 +1699,7 @@ function stopVoice(){if('speechSynthesis' in window)speechSynthesis.cancel();$('
 function savePremiumVoice(which){const input=$(which==='eleven'?'elevenKey':'googleTtsKey');
 const v=input.value.trim();if(v.length<10){toast('Please paste a valid API key');return}
 const voiceId=(which==='eleven'&&$('elevenVoice'))?$('elevenVoice').value.trim():'';
-toast('Server par save ho raha hai…');
+toast('Saving on the server…');
 sendKeyToServer(which==='eleven'?'elevenlabs':'googletts',v,voiceId?{voiceId:voiceId}:null).then(function(ok){if(!ok)return;
 store.set('voice_'+which,'connected');input.value='';
 if(voiceId)store.set('elevenVoiceId',voiceId);
@@ -1841,12 +1857,7 @@ function login(){const n=$('uName').value.trim(),e=syncGodEmail($('uEmail').valu
 store.set('user',{name:n,email:e});syncGodEmail(e,'login');closeModal('loginModal');if(typeof refreshGodServerState==='function')refreshGodServerState(true);toast('Welcome, '+n+' ✅ Login email saved for activation')}
 
 /* How to Use guide */
-function setHowLang(lang){const hi=lang==='hi';
-document.querySelectorAll('[data-how-en]').forEach(e=>e.hidden=hi);
-document.querySelectorAll('[data-how-hi]').forEach(e=>e.hidden=!hi);
-$('howBtnEn').classList.toggle('on',!hi);$('howBtnHi').classList.toggle('on',hi);
-store.set('howLang',hi?'hi':'en')}
-(function initHowLang(){setHowLang(store.get('howLang','en')==='hi'?'hi':'en')})();
+function setHowLang(lang){document.querySelectorAll('[data-how-en]').forEach(e=>e.hidden=false)}
 
 /* Live Virtual Screen + Live Screen + Messages/Comments engagement */
 const LIVE_STEPS=[
@@ -2065,8 +2076,8 @@ saveAiMsgs(m);renderAiMsgs();toast('🔔 New GOD AI message: '+String(title||'')
 window.pushAiMessage=pushAiMessage;
 function seedAiMsgs(){if(getAiMsgs()!==null)return;
 saveAiMsgs([
-{id:'welcome',type:'info',title:'Welcome! GOD AI yahan tumse baat karega',body:'Alert, brand offer, problem ya daily report — sabse pehle is bade display par dikhega. Neeche history rahegi, padh kar Mark read kar sakte ho.',at:new Date().toISOString(),read:false},
-{id:'report-start',type:'report',title:'Daily report yahan aayegi',body:'Roz ka kaam — video bana, upload hua, comments reply hue, views/earning update — GOD AI yahan report dega. Abhi ke liye upar “Today\'s report” dabakar aaj ki report dekho.',at:new Date().toISOString(),read:false}
+{id:'welcome',type:'info',title:'Welcome! GOD AI will talk to you here',body:'Alerts, brand offers, problems and daily reports appear first on this big display. History stays below; read it and mark it read.',at:new Date().toISOString(),read:false},
+{id:'report-start',type:'report',title:'Your daily report will appear here',body:'Daily work — video made, uploaded, comments replied, views/earning update — GOD AI reports it here. For now, press “Today\'s report” above to see today\'s report.',at:new Date().toISOString(),read:false}
 ])}
 function setAiMsgFilter(f){aiMsgFilter=f;document.querySelectorAll('#aiMsgFilters button').forEach(b=>b.classList.toggle('on',b.dataset.f===f));renderAiMsgs()}
 function markAiRead(id){const m=getAiMsgs()||[];const x=m.find(v=>v.id===id);if(x)x.read=true;saveAiMsgs(m);renderAiMsgs()}
@@ -2079,16 +2090,16 @@ if($('aiMsgBadge'))$('aiMsgBadge').textContent=unread?unread+' new':'All read �
 if($('aiMsgBadgeHero'))$('aiMsgBadgeHero').textContent=unread;
 const top=m.find(x=>!x.read)||m[0];
 latest.innerHTML=top?('<div class="aiMsgMeta">'+AI_MSG_TYPES[top.type].icon+' '+AI_MSG_TYPES[top.type].label+' · '+new Date(top.at).toLocaleString()+(top.read?'':' · NEW')+'</div><h3>'+escHtml(top.title)+'</h3><p>'+escHtml(top.body)+'</p>'+(top.read?'':'<button class="gold" onclick="markAiRead(\''+top.id+'\')">✓ Mark read</button>'))
-:'<h3>Abhi koi message nahi</h3><p>GOD AI ko kuch kehna hoga toh yahan dikhega.</p>';
+:'<h3>No messages yet</h3><p>When GOD AI has something to tell you, it will appear here.</p>';
 let shown=m;
 if(aiMsgFilter==='unread')shown=m.filter(x=>!x.read);
 else if(aiMsgFilter!=='all')shown=m.filter(x=>x.type===aiMsgFilter);
 list.innerHTML=shown.length?shown.map(x=>'<div class="aiMsgItem '+(x.read?'read':'unread')+'"><div class="aiMsgIcon">'+AI_MSG_TYPES[x.type].icon+'</div><div class="aiMsgBody"><div class="aiMsgMeta">'+AI_MSG_TYPES[x.type].label+' · '+new Date(x.at).toLocaleString()+'</div><b>'+escHtml(x.title)+(x.read?'':'<span class="newDot"></span>')+'</b><p>'+escHtml(x.body)+'</p></div><div class="aiMsgActions">'+(x.read?'':'<button class="gold" onclick="markAiRead(\''+x.id+'\')">Mark read</button>')+'<button class="pill" onclick="delAiMsg(\''+x.id+'\')">Delete</button></div></div>').join('')
-:'<p class="muted">Is filter me koi message nahi hai.</p>'}
+:'<p class="muted">There are no messages in this filter.</p>'}
 function makeDailyReport(){const q=store.get('queue',[]);const a=store.get('autopilot',{})||{};
 const today=new Date().toDateString();const todays=q.filter(j=>j.at&&new Date(j.at).toDateString()===today);
 const conns=['yt','ig','fb','gmail'].filter(k=>store.get('conn_'+k,false)).length;
-const body='Aaj queue me '+todays.length+' video job(s) bane (total queue: '+q.length+'). Autopilot '+(a.on?'ON hai'+(a.niche?' — niche: '+a.niche:''):'OFF hai — ON karne se roz ka kaam automatic hoga')+'. Connected accounts: '+conns+'/4 (YouTube, Instagram, Facebook, Gmail). Views/earning ki pakki report connected account/server se aayegi — yahan sirf is device par saved kaam dikh raha hai.';
+const body='In today\'s queue: '+todays.length+' video job(s) made (total queue: '+q.length+'). Autopilot '+(a.on?'is ON'+(a.niche?' — niche: '+a.niche:''):'is OFF — turn it ON and the daily work becomes automatic')+'. Connected accounts: '+conns+'/4 (YouTube, Instagram, Facebook, Gmail). Confirmed views/earning reports come from your connected account/server — here you see only work saved on this device.';
 pushAiMessage('report','📋 Daily Report — '+new Date().toLocaleDateString(),body);
 document.getElementById('ai-messages').scrollIntoView({behavior:'smooth'})}
 (function initAiMsgs(){seedAiMsgs();renderAiMsgs()})();
@@ -2102,18 +2113,18 @@ if($('notifOnReport'))$('notifOnReport').checked=s.onReport;
 const st=$('notifStatus'),btn=$('notifPermBtn');if(!st)return;
 const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const isStandalone=window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
-if(!('Notification' in window)){if(isIOS&&!isStandalone){st.textContent='🍎 Safari tab me nahi hoga — Share → Add to Home Screen, fir GOD AI app kholo';if(btn){btn.disabled=false;btn.textContent='🍎 Home Screen par Add karo'}}else{st.textContent='❌ Is browser me notification support nahi hai — Chrome, Edge ya Firefox use karo';if(btn)btn.disabled=true}return}
-if(Notification.permission==='granted'){st.textContent=s.enabled?'✅ Notifications ON hai':'⏸️ Permission hai, switch OFF hai';if(btn)btn.textContent='✅ Notifications allowed'}
-else if(Notification.permission==='denied'){st.textContent='🚫 Blocked hai — browser site settings se Allow karo';if(btn)btn.textContent='🚫 Notifications blocked'}
-else{st.textContent='Permission abhi nahi di — Enable dabao';if(btn)btn.textContent='🔔 Enable notifications'}}
+if(!('Notification' in window)){if(isIOS&&!isStandalone){st.textContent='🍎 Not in a Safari tab — Share → Add to Home Screen, then open the GOD AI app';if(btn){btn.disabled=false;btn.textContent='🍎 Add to Home Screen'}}else{st.textContent='❌ This browser does not support notifications — use Chrome, Edge or Firefox';if(btn)btn.disabled=true}return}
+if(Notification.permission==='granted'){st.textContent=s.enabled?'✅ Notifications is ON':'⏸️ Permission is granted, the switch is OFF';if(btn)btn.textContent='✅ Notifications allowed'}
+else if(Notification.permission==='denied'){st.textContent='🚫 Blocked — allow it in your browser site settings';if(btn)btn.textContent='🚫 Notifications blocked'}
+else{st.textContent='Permission not given yet — press Enable';if(btn)btn.textContent='🔔 Enable notifications'}}
 function saveNotifSettings(){store.set('notifications',{enabled:$('notifEnabled').checked,onMessage:$('notifOnMessage').checked,onReport:$('notifOnReport').checked});
 renderNotifSettings();toast('Notification settings saved')}
 async function requestNotifPermission(){
-if(!('Notification' in window)){const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);toast(isIOS?'Safari me Share → Add to Home Screen karo, fir GOD AI app kholkar Enable dabao':'Chrome, Edge ya Firefox me notifications support hai');renderNotifSettings();return 'unsupported'}
+if(!('Notification' in window)){const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);toast(isIOS?'In Safari use Share → Add to Home Screen, then open the GOD AI app and press Enable':'Notifications are supported in Chrome, Edge and Firefox');renderNotifSettings();return 'unsupported'}
 try{const p=await Notification.requestPermission();renderNotifSettings();
-if(p==='granted'){toast('✅ Notifications ON ho gaya');showGodNotification('🔔 GOD AI notifications ON','Alert, brand offer, problem aur daily report ab notification me bhi aayega.','godai-welcome')}
-else if(p==='denied')toast('🚫 Notification blocked — browser site settings se Allow karo');
-return p}catch(e){toast('Notification permission nahi mil payi');return 'error'}}
+if(p==='granted'){toast('✅ Notifications turned ON');showGodNotification('🔔 GOD AI notifications ON','Alerts, brand offers, problems and daily reports will now also come as notifications.','godai-welcome')}
+else if(p==='denied')toast('🚫 Notifications blocked — allow them in your browser site settings');
+return p}catch(e){toast('Notification permission could not be obtained');return 'error'}}
 async function showGodNotification(title,body,tag){
 if(!('Notification' in window)||Notification.permission!=='granted')return false;
 const opts={body:String(body||'').slice(0,180),tag:tag||'godai-message',renotify:true,icon:'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%23171106%22/><text x=%2250%22 y=%2266%22 font-size=%2252%22 text-anchor=%22middle%22>🔔</text></svg>'};
@@ -2125,10 +2136,10 @@ return true}catch(e){return false}}
 async function testNotification(){
 let p=('Notification' in window)?Notification.permission:'unsupported';
 if(p==='default')p=await requestNotifPermission();
-if(p==='granted'){const ok=await showGodNotification('🔔 GOD AI test notification','Ho gaya! Ab alert, offer, problem aur daily report ki notification aise hi aayegi.','godai-test-'+Date.now());
-toast(ok?'Test notification bhej diya':'Notification nahi ja payi — browser settings check karo')}
-else if(p==='denied')toast('🚫 Blocked hai — browser site settings me Notifications Allow karo');
-else toast('Is browser me notifications support nahi hai')}
+if(p==='granted'){const ok=await showGodNotification('🔔 GOD AI test notification','Done! Alert, offer, problem and daily report notifications will arrive just like this.','godai-test-'+Date.now());
+toast(ok?'Test notification sent':'The notification could not be sent — check your browser settings')}
+else if(p==='denied')toast('🚫 Blocked — allow Notifications in your browser site settings');
+else toast('This browser does not support notifications')}
 function maybeNotifyAiMessage(m){const s=notifSettings();if(!s.enabled)return;
 if(m.type==='report'&&!s.onReport)return;
 if(m.type!=='report'&&!s.onMessage)return;
@@ -2141,7 +2152,7 @@ window.testNotification=testNotification;window.requestNotifPermission=requestNo
 
 /* ACTIVATE GOD */
 var godWorkTimer=null,godWorkIdx=0;
-var GOD_WORK_LINES=['AI IS WORKING — aaj ka video plan bana raha hai…','AI IS WORKING — comments aur messages dekh raha hai…','AI IS WORKING — title, hashtags aur description likh raha hai…','AI IS WORKING — upload time ka intezaar kar raha hai…','AI IS WORKING — monetization aur earning par nazar rakh raha hai…'];
+var GOD_WORK_LINES=['AI IS WORKING — making today\'s video plan…','AI IS WORKING — checking comments and messages…','AI IS WORKING — writing the title, hashtags and description…','AI IS WORKING — waiting for the upload time…','AI IS WORKING — watching monetization and earning…'];
 function godEmail(){var el=$('uEmail');var e=(el?el.value.trim():'')||store.get('godEmail','')||((store.get('user',{})||{}).email||'');return e}
 var godServerState={email:'',checked:false,checking:false,activated:false,connections:{},accounts:[],keys:[]};
 function godConnections(){var s=(godServerState.email===godEmail())?godServerState:{connections:{},accounts:[],keys:[]};var sc=s.connections||{};
@@ -2149,8 +2160,8 @@ function acct(pr){return (s.accounts||[]).some(function(a){return a&&a.provider=
 function key(pr){return (s.keys||[]).some(function(k){return k===pr||(k&&(k.provider===pr||k.name===pr))})}
 return{youtube:!!store.get('conn_yt',false)||!!sc.youtube||acct('youtube'),instagram:!!store.get('conn_ig',false)||!!sc.instagram||acct('instagram'),facebook:!!store.get('conn_fb',false)||!!sc.facebook||acct('facebook'),gmail:!!store.get('conn_gmail',false)||!!sc.gmail||acct('gmail'),ai:['gemini','claude','openai','grok','huggingface'].some(function(k){return !!store.get('ai_'+k,'')||key(k)})||!!sc.ai,elevenlabs:!!store.get('voice_eleven','')||!!sc.elevenlabs||key('elevenlabs'),stock:true}}
 function godChecks(){var c=godConnections();var anySocial=c.youtube||c.instagram||c.facebook;return[
-{label:'Login email likha hai',ok:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(godEmail()),fix:'Login',go:"openModal('loginModal')"},
-{label:'Kam se kam EK account connect (YouTube / Instagram / Facebook)',ok:anySocial,fix:'Connect',go:"document.getElementById('connect').scrollIntoView({behavior:'smooth'})"},
+{label:'Login email is written',ok:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(godEmail()),fix:'Login',go:"openModal('loginModal')"},
+{label:'At least ONE account connected (YouTube / Instagram / Facebook)',ok:anySocial,fix:'Connect',go:"document.getElementById('connect').scrollIntoView({behavior:'smooth'})"},
 {label:c.youtube?'YouTube connected':'YouTube (optional — not connected)',ok:c.youtube,optional:true,fix:'Connect',go:"document.getElementById('connect').scrollIntoView({behavior:'smooth'})"},
 {label:c.instagram?'Instagram connected':'Instagram (optional — not connected)',ok:c.instagram,optional:true,fix:'Connect',go:"document.getElementById('connect').scrollIntoView({behavior:'smooth'})"},
 {label:c.facebook?'Facebook Profile + Pages connected':'Facebook Profile + Pages (optional — not connected)',ok:c.facebook,optional:true,fix:'Connect',go:"document.getElementById('connect').scrollIntoView({behavior:'smooth'})"},
@@ -2178,15 +2189,15 @@ if(title)title.textContent='✅ Activated';
 if(text)text.textContent=GOD_WORK_LINES[0];
 godWorkIdx=0;
 godWorkTimer=setInterval(function(){godWorkIdx=(godWorkIdx+1)%GOD_WORK_LINES.length;var t=$('godStatusText');if(t)t.textContent=GOD_WORK_LINES[godWorkIdx]},4000);
-if(miss)miss.textContent=store.get('godActivationPending',null)?'🟡 Server save pending hai (free server jag raha hai) — automatic retry hoga. GOD is device par active hai.':'';
+if(miss)miss.textContent=store.get('godActivationPending',null)?'🟡 Server save is pending (the free server is waking up) — it will retry automatically. GOD is active on this device.':'';
 if(btn){btn.textContent='✅ Activated';btn.disabled=false}
 if(pause)pause.hidden=false;
 }else{
 if(pulse)pulse.hidden=true;
-if(checking){if(title)title.textContent='⏳ Checking your account…';if(text)text.textContent='Server par check ho raha hai ki aapka account pehle se active hai ya nahi.';if(miss)miss.textContent='';if(btn){btn.textContent='⏳ Checking…';btn.disabled=true}}
+if(checking){if(title)title.textContent='⏳ Checking your account…';if(text)text.textContent='Checking on the server whether your account is already active.';if(miss)miss.textContent='';if(btn){btn.textContent='⏳ Checking…';btn.disabled=true}}
 else{if(title)title.textContent='GOD AI is not active yet';
-if(text)text.textContent=missing.length?('Abhi '+missing.length+' cheez baki hai — pehle connect karo, fir ACTIVATE GOD dabao.'):'Sab connected hai! 🎉 Ab ACTIVATE GOD dabao.';
-if(miss)miss.textContent=missing.length?('⚠️ Baki hai: '+missing.map(function(c){return c.label}).join(' · ')):'';
+if(text)text.textContent=missing.length?('Still '+missing.length+' thing(s) left — connect them first, then press ACTIVATE GOD.'):'Everything is connected! 🎉 Now press ACTIVATE GOD.';
+if(miss)miss.textContent=missing.length?('⚠️ Still needed: '+missing.map(function(c){return c.label}).join(' · ')):'';
 if(btn){btn.textContent='⚡ ACTIVATE GOD';btn.disabled=false}}
 if(pause)pause.hidden=true;
 }
@@ -2200,31 +2211,31 @@ if(r.status===200&&r.data.activated){store.set('godActivated',{on:true,at:Date.n
 throw new Error((r.data&&r.data.message)||'server error')}).catch(function(){
 store.set('godActivationPending',{email:email,at:Date.now()});renderGodActivation();return false})}
 function activateGod(){
-if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(godEmail())){toast('Pehle Login me apna email likho');openModal('loginModal');return}
+if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(godEmail())){toast('Write your email in Login first');openModal('loginModal');return}
 var r=renderGodActivation();
-if(r.active&&!(store.get('godActivationPending',null))){toast('🟢 AI IS WORKING — GOD pehle se active hai');if(typeof showGodActivationSuccess==='function')showGodActivationSuccess();return}
+if(r.active&&!(store.get('godActivationPending',null))){toast('🟢 AI IS WORKING — GOD is already active');if(typeof showGodActivationSuccess==='function')showGodActivationSuccess();return}
 if(r.missing.length){
-toast('Pehle ye karo: '+r.missing.map(function(c){return c.label}).join(' · '));
+toast('Do this first: '+r.missing.map(function(c){return c.label}).join(' · '));
 document.getElementById('activate-god').scrollIntoView({behavior:'smooth'});
 return}
 store.set('godEmail',godEmail());
 store.set('godActivated',{on:true,at:Date.now(),email:godEmail(),serverConfirmed:false});
 renderGodActivation();
-toast('⚡ GOD ACTIVATED — server par save ho raha hai…');
+toast('⚡ GOD ACTIVATED — saving on the server…');
 registerActivationOnServer().then(function(ok){
-toast(ok?'⚡ GOD ACTIVATED — AI IS WORKING ✓ server par save ho gaya':'⚡ GOD active hai is device par — free server jag raha hai, save automatic retry hoga');
+toast(ok?'⚡ GOD ACTIVATED — AI IS WORKING ✓ saved on the server':'⚡ GOD is active on this device — the free server is waking up, saving will retry automatically');
 if(ok&&typeof showGodActivationSuccess==='function')setTimeout(showGodActivationSuccess,350);
-if(typeof pushAiMessage==='function')pushAiMessage('info','⚡ GOD ACTIVATED — AI IS WORKING','Email: '+godEmail()+(ok?'. Server par activation save ho gaya.':'. Server save pending hai — automatic retry hoga.')+' Paisa/deal/delete me pehle tumhari approval lagegi.');
+if(typeof pushAiMessage==='function')pushAiMessage('info','⚡ GOD ACTIVATED — AI IS WORKING','Email: '+godEmail()+(ok?'. Activation saved on the server.':'. Server save is pending — it will retry automatically.')+' Money/deals/deleting always need your approval first.');
 if(typeof logActivity==='function')logActivity('⚡ GOD ACTIVATED — AI IS WORKING ('+godEmail()+')')})}
 function deactivateGod(){
 store.set('godActivated',null);
 renderGodActivation();
-toast('⏸ GOD pause ho gaya');
+toast('⏸ GOD paused');
 if(typeof logActivity==='function')logActivity('⏸ GOD paused by owner')}
 var GOD_SERVER='https://god-ai-server.onrender.com';
 function checkGodServer(){var t=$('serverStatusTitle'),x=$('serverStatusText'),pulse=$('serverPulse');if(!t)return;var ctrl=('AbortController' in window)?new AbortController():null;var timer=ctrl?setTimeout(function(){ctrl.abort()},70000):null;fetch(GOD_SERVER+'/health',ctrl?{signal:ctrl.signal}:{}).then(function(r){return r.json()}).then(function(d){if(timer)clearTimeout(timer);if(d&&d.ok){if(pulse)pulse.hidden=false;t.textContent='🟢 Server: Online';x.textContent='Server is live and saving jobs safely.'+(d.supabaseConfigured?' Database connected.':'')+' AI keys and account permissions are connected separately.'}else{throw new Error('bad')}}).catch(function(){if(timer)clearTimeout(timer);if(pulse)pulse.hidden=true;t.textContent='🟡 Server: Waking up';x.textContent='The free server sleeps when idle. Wait a minute and refresh — the website still works.'})}
 window.checkGodServer=checkGodServer;checkGodServer();
-function loadGuardianUpdate(){var el=document.getElementById('guardianUpdateText');if(!el)return;fetch(GOD_SERVER+'/api/page-updates').then(function(r){return r.json()}).then(function(d){if(!d||!d.ok||!d.update)throw new Error('bad');var u=d.update;var parts=[u.headline];if(u.trendTopic)parts.push('Aaj ka trend topic: '+u.trendTopic+(u.trendReason?' ('+u.trendReason+')':''));parts.push(u.tip);parts.push(u.featureNote);el.textContent=parts.join(' • ')}).catch(function(){el.textContent='Server jaag raha hai — thodi der me page refresh karo, aaj ka update yahin dikhega.'})}
+function loadGuardianUpdate(){var el=document.getElementById('guardianUpdateText');if(!el)return;fetch(GOD_SERVER+'/api/page-updates').then(function(r){return r.json()}).then(function(d){if(!d||!d.ok||!d.update)throw new Error('bad');var u=d.update;var parts=[u.headline];if(u.trendTopic)parts.push('Today\'s trend topic: '+u.trendTopic+(u.trendReason?' ('+u.trendReason+')':''));parts.push(u.tip);parts.push(u.featureNote);el.textContent=parts.join(' • ')}).catch(function(){el.textContent='The server is waking up — refresh the page in a little while and today\'s update will appear here.'})}
 loadGuardianUpdate();
 window.activateGod=activateGod;window.deactivateGod=deactivateGod;window.renderGodActivation=renderGodActivation;
 var godCheckTimer=null;
@@ -2261,47 +2272,47 @@ setTimeout(checkAdminHash,500);setTimeout(checkAdminHash,1500)})();
 function adminFetch(pathName,opts){var key=$('adminKey').value.trim();
 try{sessionStorage.setItem('godai_admin_key',key)}catch(e){}
 return fetch(GOD_SERVER+pathName,Object.assign({headers:{'Content-Type':'application/json','x-admin-key':key}},opts||{})).then(function(r){return r.json().then(function(d){return{status:r.status,data:d}})})}
-function loadAdmin(){var out=$('adminOut');out.textContent='Server se load ho raha hai… (free server jag sakta hai, 30–60 sec)';
+function loadAdmin(){var out=$('adminOut');out.textContent='Loading from the server… (the free server may be waking up, 30–60 sec)';
 adminFetch('/api/admin/overview').then(function(r){
-if(r.status!==200){out.innerHTML='<b>'+escHtml((r.data&&r.data.message)||'Admin load nahi hua')+'</b>';return}
+if(r.status!==200){out.innerHTML='<b>'+escHtml((r.data&&r.data.message)||'Admin did not load')+'</b>';return}
 var d=r.data;
 var users=d.users.length?d.users.map(function(u){var c=u.connections||{};var conn=['youtube','instagram','facebook','gmail','ai'].filter(function(k){return c[k]}).join(', ')||'—';
-return '<div class="checkItem '+(u.activated?'ok':'miss')+'"><span>'+(u.activated?'🟢':'⚪')+'</span><span><b>'+escHtml(u.email)+'</b><br><span class="small">Connected: '+escHtml(conn)+' · '+(u.activated?'ACTIVE':'not active')+'</span></span></div>'}).join(''):'<p>Abhi koi user register nahi hua.</p>';
-var jobs=d.jobs.length?d.jobs.slice(0,30).map(function(j){return '<div class="checkItem"><span>🧾</span><span>'+escHtml(j.type)+' · '+escHtml(j.status)+' · '+escHtml(String(j.createdAt||'').slice(0,16).replace('T',' '))+'</span></div>'}).join(''):'<p>Abhi koi job nahi hai.</p>';
+return '<div class="checkItem '+(u.activated?'ok':'miss')+'"><span>'+(u.activated?'🟢':'⚪')+'</span><span><b>'+escHtml(u.email)+'</b><br><span class="small">Connected: '+escHtml(conn)+' · '+(u.activated?'ACTIVE':'not active')+'</span></span></div>'}).join(''):'<p>No user has registered yet.</p>';
+var jobs=d.jobs.length?d.jobs.slice(0,30).map(function(j){return '<div class="checkItem"><span>🧾</span><span>'+escHtml(j.type)+' · '+escHtml(j.status)+' · '+escHtml(String(j.createdAt||'').slice(0,16).replace('T',' '))+'</span></div>'}).join(''):'<p>There are no jobs yet.</p>';
 var reports=(d.reports&&d.reports.length)?d.reports.map(function(rp){var icon=rp.reportStatus==='resolved'?'✅':(rp.reportStatus==='working'?'🛠️':'🚨');
-return '<div class="checkItem"><span>'+icon+'</span><span><b>'+escHtml(rp.category||'other')+'</b> · '+escHtml(rp.reportStatus||'open')+' · '+escHtml(String(rp.createdAt||'').slice(0,16).replace('T',' '))+(rp.targetAt?' · target '+escHtml(String(rp.targetAt).slice(11,16))+' UTC':'')+'<br>'+escHtml(rp.message||'')+'<br><span class="small">'+escHtml(rp.email||'no email')+(rp.reply?'<br>Reply: '+escHtml(rp.reply):'')+'</span><br><textarea id="adminReply-'+rp.id+'" rows="2" maxlength="1000" placeholder="User ko reply likho (khali chhoda toh ready reply jayega)" style="width:100%;box-sizing:border-box;padding:8px;border-radius:10px"></textarea><br><button class="pill" onclick="adminReportStatus(\''+rp.id+'\',\'working\')">🛠️ Working + reply</button> <button class="pill" onclick="adminReportStatus(\''+rp.id+'\',\'resolved\')">✅ Solved + reply</button></span></div>'}).join(''):'<p>Abhi koi problem report nahi hai. 🎉</p>';
+return '<div class="checkItem"><span>'+icon+'</span><span><b>'+escHtml(rp.category||'other')+'</b> · '+escHtml(rp.reportStatus||'open')+' · '+escHtml(String(rp.createdAt||'').slice(0,16).replace('T',' '))+(rp.targetAt?' · target '+escHtml(String(rp.targetAt).slice(11,16))+' UTC':'')+'<br>'+escHtml(rp.message||'')+'<br><span class="small">'+escHtml(rp.email||'no email')+(rp.reply?'<br>Reply: '+escHtml(rp.reply):'')+'</span><br><textarea id="adminReply-'+rp.id+'" rows="2" maxlength="1000" placeholder="Write a reply to the user (leave empty to send the ready reply)" style="width:100%;box-sizing:border-box;padding:8px;border-radius:10px"></textarea><br><button class="pill" onclick="adminReportStatus(\''+rp.id+'\',\'working\')">🛠️ Working + reply</button> <button class="pill" onclick="adminReportStatus(\''+rp.id+'\',\'resolved\')">✅ Solved + reply</button></span></div>'}).join(''):'<p>There are no problem reports yet. 🎉</p>';
 out.innerHTML='<h3>Users: '+d.counts.users+' · Active: '+d.counts.activated+' · Jobs: '+d.counts.jobs+' · 🚨 Open reports: '+(d.counts.openReports||0)+'</h3><h3>🚨 Problem reports</h3>'+reports+users+'<h3>Recent jobs</h3>'+jobs;
-}).catch(function(){out.textContent='Server tak nahi pahuncha — free server jag raha hoga, 1 minute baad phir dabao.'})}
+}).catch(function(){out.textContent='Could not reach the server — the free server may be waking up, press again after 1 minute.'})}
 function adminSetActive(email,on){adminFetch('/api/admin/activate',{method:'POST',body:JSON.stringify({email:email,activated:on})}).then(function(r){
-toast(r.status===200?(email+(on?' ACTIVE ho gaya ✓':' pause ho gaya')):((r.data&&r.data.message)||'Nahi hua'));loadAdmin()})}
+toast(r.status===200?(email+(on?' is now ACTIVE ✓':' paused')):((r.data&&r.data.message)||'It did not work'));loadAdmin()})}
 window.loadAdmin=loadAdmin;window.adminSetActive=adminSetActive;window.openAdmin=openAdmin;
 function adminReportStatus(id,status){var ta=document.getElementById('adminReply-'+id);var reply=ta?ta.value.trim():'';adminFetch('/api/admin/reports/'+id,{method:'POST',body:JSON.stringify({status:status,reply:reply})}).then(function(r){
-toast(r.status===200?'Report '+status+' ho gaya ✓':'Report update nahi hua');loadAdmin()})}
+toast(r.status===200?'Report '+status+' done ✓':'The report was not updated');loadAdmin()})}
 window.adminReportStatus=adminReportStatus;
 function sendProblemReport(){var btn=$('reportSendBtn'),st=$('reportStatus'),msg=$('reportMessage').value.trim();
-if(msg.length<10){st.textContent='⚠️ Problem thoda detail me likho (kam se kam 10 akshar).';return}
+if(msg.length<10){st.textContent='⚠️ Write the problem in a little more detail (at least 10 characters).';return}
 var email='';try{email=(localStorage.getItem('godai_email')||'').trim()}catch(e){}
 if(!email){var li=document.querySelector('#loginModal input[type=email],#loginEmail');if(li)email=li.value.trim()}
-btn.disabled=true;btn.textContent='⏳ Processing… report bhej rahe hain';
+btn.disabled=true;btn.textContent='⏳ Processing… sending your report';
 fetch(GOD_SERVER+'/api/report',{method:'POST',headers:{'Content-Type':'application/json'},
 body:JSON.stringify({email:email,category:$('reportCategory').value,message:msg,page:location.pathname,website:$('reportWebsite').value})})
 .then(function(r){return r.json().then(function(d){return{status:r.status,data:d}})})
-.then(function(r){btn.disabled=false;btn.textContent='🚨 Report bhejo';
-if(r.status===201){$('reportMessage').value='';try{localStorage.setItem('godai_last_report',r.data.reportId)}catch(e){}st.textContent='✅ Report mil gaya!';showReportReply(r.data);if(typeof pushAiMessage==='function')pushAiMessage('problem','🚨 Report reply',r.data.reply+' Confirmation link: '+r.data.confirmationUrl)}
-else st.textContent='⚠️ '+((r.data&&r.data.message)||'Report nahi gaya, phir try karo.');})
-.catch(function(){btn.disabled=false;btn.textContent='🚨 Report bhejo';
-st.textContent='⚠️ Server jag raha hai — 1 minute baad phir Report bhejo dabao.'})}
+.then(function(r){btn.disabled=false;btn.textContent='🚨 Send report';
+if(r.status===201){$('reportMessage').value='';try{localStorage.setItem('godai_last_report',r.data.reportId)}catch(e){}st.textContent='✅ Report received!';showReportReply(r.data);if(typeof pushAiMessage==='function')pushAiMessage('problem','🚨 Report reply',r.data.reply+' Confirmation link: '+r.data.confirmationUrl)}
+else st.textContent='⚠️ '+((r.data&&r.data.message)||'The report did not go through, please try again.');})
+.catch(function(){btn.disabled=false;btn.textContent='🚨 Send report';
+st.textContent='⚠️ The server is waking up — press Send report again after 1 minute.'})}
 window.sendProblemReport=sendProblemReport;
 function showReportReply(d){var box=$('reportReplyBox');if(!box||!d)return;
-box.innerHTML='<div style="border:1px solid rgba(74,222,128,.6);border-radius:14px;padding:14px;margin-top:10px;background:rgba(20,83,45,.35)"><b>'+escHtml(d.statusLabel||'📩 Report received')+'</b><p style="margin:8px 0">'+escHtml(d.reply||'')+'</p><p class="small">⏱️ Target: 30 minute ke andar solve karna (target hai, guarantee nahi — time lage toh yahin update milega).</p><p class="small">🔗 Confirmation link: <a href="'+escHtml(d.confirmationUrl||'#reportProblem')+'">'+escHtml(d.confirmationUrl||'')+'</a><br>Is link ko save kar lo — status aur reply yahin milega.</p>'+(d.category==='connect'?'<p><a class="gold" style="display:inline-block;padding:12px 18px;border-radius:999px;text-decoration:none" href="'+escHtml(d.youtubeConnectUrl||d.connectUrl||'#connect')+'">▶️ YouTube Connect karo</a> <a class="pill" style="display:inline-block;padding:12px 18px;border-radius:999px;text-decoration:none" href="'+escHtml(d.activateUrl||'#activate-god')+'">⚡ ACTIVATE GOD</a></p><p class="small">Official page par login + Allow karo, fir wapas aakar ACTIVATE GOD dabao jaise pehle kiya tha.</p>':'')+'</div>'}
+box.innerHTML='<div style="border:1px solid rgba(74,222,128,.6);border-radius:14px;padding:14px;margin-top:10px;background:rgba(20,83,45,.35)"><b>'+escHtml(d.statusLabel||'📩 Report received')+'</b><p style="margin:8px 0">'+escHtml(d.reply||'')+'</p><p class="small">⏱️ Target: solve within 30 minutes (a target, not a guarantee — if it takes longer, updates appear here).</p><p class="small">🔗 Confirmation link: <a href="'+escHtml(d.confirmationUrl||'#reportProblem')+'">'+escHtml(d.confirmationUrl||'')+'</a><br>Save this link — status and replies will appear here.</p>'+(d.category==='connect'?'<p><a class="gold" style="display:inline-block;padding:12px 18px;border-radius:999px;text-decoration:none" href="'+escHtml(d.youtubeConnectUrl||d.connectUrl||'#connect')+'">▶️ Connect YouTube</a> <a class="pill" style="display:inline-block;padding:12px 18px;border-radius:999px;text-decoration:none" href="'+escHtml(d.activateUrl||'#activate-god')+'">⚡ ACTIVATE GOD</a></p><p class="small">Log in + Allow on the official page, then come back and press ACTIVATE GOD as before.</p>':'')+'</div>'}
 function checkMyReport(id){var box=$('reportReplyBox'),st=$('reportStatus');
 if(!id){try{id=new URLSearchParams(location.search).get('report')||localStorage.getItem('godai_last_report')||''}catch(e){id=''}}
-if(!id){if(st)st.textContent='Abhi koi report nahi bheja hai is device se. Pehle report bhejo, confirmation link milega.';return}
-if(st)st.textContent='⏳ Status check ho raha hai…';
+if(!id){if(st)st.textContent='No report has been sent from this device yet. Send a report first and you will get a confirmation link.';return}
+if(st)st.textContent='⏳ Checking status…';
 fetch(GOD_SERVER+'/api/report/'+encodeURIComponent(id)).then(function(r){return r.json().then(function(d){return{status:r.status,data:d}})})
 .then(function(r){if(r.status===200){if(st)st.textContent='';showReportReply(r.data);try{localStorage.setItem('godai_last_report',id)}catch(e){}}
-else if(st)st.textContent='⚠️ '+((r.data&&r.data.message)||'Report nahi mila.')})
-.catch(function(){if(st)st.textContent='⚠️ Server jag raha hai — 1 minute baad phir status dekho.'})}
+else if(st)st.textContent='⚠️ '+((r.data&&r.data.message)||'Report not found.')})
+.catch(function(){if(st)st.textContent='⚠️ The server is waking up — check the status again after 1 minute.'})}
 window.checkMyReport=checkMyReport;window.showReportReply=showReportReply;
 (function initReportStatus(){var id='';try{id=new URLSearchParams(location.search).get('report')||''}catch(e){}
 if(id){setTimeout(function(){checkMyReport(id);var el=$('reportProblem');if(el)el.scrollIntoView({behavior:'smooth'})},600)}
@@ -2327,11 +2338,11 @@ els.forEach(function(el){io.observe(el)});
 
 /* Help chatbot + demo */
 var DEMO=[
-["1. Connect account","Connect YouTube / Instagram / Facebook dabao. Login sirf official page par hoga.","https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?w=1000&q=80&auto=format&fit=crop"],
-["2. API key lao (optional)","Gemini free key: aistudio.google.com/apikey — Help chat me poochho, step-by-step milega.","https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=1000&q=80&auto=format&fit=crop"],
-["3. Language + Autopilot","Language chuno, Autopilot ON karo, topic likho.","https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=1000&q=80&auto=format&fit=crop"],
-["4. ACTIVATE GOD","Email likho + kam se kam EK account connect karke ACTIVATE GOD dabao.","https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1000&q=80&auto=format&fit=crop"],
-["5. Daily video","GOD AI video, voice, title, hashtags bana kar connected account par post karega.","https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?w=1000&q=80&auto=format&fit=crop"]];
+["1. Connect account","Press Connect YouTube / Instagram / Facebook. Login happens only on the official page.","https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?w=1000&q=80&auto=format&fit=crop"],
+["2. API key lao (optional)","Gemini free key: aistudio.google.com/apikey — ask in Help chat for step-by-step guidance.","https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=1000&q=80&auto=format&fit=crop"],
+["3. Language + Autopilot","Choose a language, turn Autopilot ON, write a topic.","https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=1000&q=80&auto=format&fit=crop"],
+["4. ACTIVATE GOD","Write your email + connect at least ONE account, then press ACTIVATE GOD.","https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1000&q=80&auto=format&fit=crop"],
+["5. Daily video","GOD AI makes the video, voice, title and hashtags, then posts to your connected account.","https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?w=1000&q=80&auto=format&fit=crop"]];
 var demoI=0,demoTimer=null;
 function showDemo(){var d=DEMO[demoI];document.getElementById('demoImg').src=d[2];document.getElementById('demoCap').textContent=d[0]+' — '+d[1];document.getElementById('demoCount').textContent=(demoI+1)+' / '+DEMO.length;document.getElementById('demoProg').style.width=((demoI+1)/DEMO.length*100)+'%';}
 function demoStep(n){demoI=(demoI+n+DEMO.length)%DEMO.length;showDemo();}
@@ -2339,40 +2350,40 @@ function toggleDemo(){var b=document.getElementById('demoPlay');if(demoTimer){cl
 function saveDemoUrl(){var u=document.getElementById('demoUrl').value.trim();localStorage.setItem('godai_demoUrl',u);renderDemoUrl();}
 function renderDemoUrl(){var u=localStorage.getItem('godai_demoUrl')||'';var m=u.match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{6,})/);document.getElementById('demoEmbed').innerHTML=m?('<div style="aspect-ratio:16/9;margin:14px 0"><iframe width="100%" height="100%" src="https://www.youtube.com/embed/'+m[1]+'" title="GOD AI demonstration video" allowfullscreen style="border:0;border-radius:16px"></iframe></div>'):'';}
 var KB=[
-[["gemini","google ai"],"Gemini API key (FREE start):\n1) https://aistudio.google.com/apikey kholo\n2) Google account se login karo\n3) 'Create API key' dabao\n4) Key copy karke GOD AI ke Connect Gemini box me paste karo.\nKey kisi ko mat batao. Free limit khatam ho toh kal fir milega / dusra AI connect karo."],
-[["claude","anthropic"],"Claude API key:\n1) https://console.anthropic.com/settings/keys kholo\n2) Account banao / login karo\n3) 'Create Key' dabao, key copy karo\n4) GOD AI Connect Claude box me paste karo.\nNote: Claude API me aksar pehle credit/billing lagta hai. Free chahiye toh pehle Gemini use karo."],
-[["openai","chatgpt","gpt"],"OpenAI API key:\n1) https://platform.openai.com/api-keys kholo\n2) Login karo → 'Create new secret key'\n3) Key copy karke GOD AI Connect OpenAI box me paste karo.\nNote: ChatGPT Plus aur API alag hai; API me billing lag sakti hai."],
-[["grok","xai"],"Grok API key:\n1) https://console.x.ai/ kholo\n2) X account se login karo → API Keys\n3) 'Create API key', copy karke GOD AI Connect Grok box me paste karo.\nPlan ke hisab se paisa lag sakta hai — pehle wahi page par price dekho."],
-[["eleven","voice","awaz","awaaz"],"ElevenLabs voice key (asli insaan jaisi voice):\n1) https://elevenlabs.io/ par free account banao\n2) Profile → API Keys → key copy karo\n3) GOD AI Voiceover tab me ElevenLabs box me paste karo.\nFree plan me limited minutes milte hain."],
-[["source browser","photo kaha","picture","sound kaha","music kaha","free video kaha","free photo"], "Free photo/video/sound ke liye GOD AI me 🌐 Source Browser tab hai:\n1) Video / Picture / Sound chuno\n2) English search words likho (happy family, rain, cat)\n3) Preview dekho, Select karo — next video job me save ho jayega.\nPhoto/video/sound Auto Free Clips se ayega — Wikimedia Commons/Openverse, koi key nahi chahiye. Licence/credit page check karna. Copyright song/movie clip nahi milega — sirf free-license source."],
-[["pexels","pixabay","free clips","auto free clips"],"Auto Free Clips ready hai — koi key connect nahi karna. GOD AI Wikimedia Commons aur Openverse se free photo/video/sound automatic dhundhega. Source Browser me search karke Select bhi kar sakte ho."],
-[["api","key kaha","key kahan","key kaise"],"API key matlab ek secret code jo GOD AI ko AI service use karne deta hai.\nSabse easy FREE: Gemini — https://aistudio.google.com/apikey\nNaam likho (Gemini / Claude / OpenAI / Grok / ElevenLabs), main exact steps dunga. Free clips ke liye koi key nahi chahiye.\nYaad rakho: API key OPTIONAL hai. Bina key ke bhi account connect karke ACTIVATE kar sakte ho."],
-[["activate","active","kaam nahi","kam nahi","nahi hua","nehi hua"],"ACTIVATE aise hoga:\n1) Upar Login dabakar apna EMAIL sirf ek baar likho — activation usi email se hoga\n2) YouTube / Instagram / Facebook me se kam se kam EK connect karo (official page par login + Allow, fir 'Maine sign-in + Allow kar diya' dabao)\n3) ACTIVATE GOD dabao\nAPI key zaroori nahi hai. Server jagane me 30-60 second lag sakta hai — page band mat karo, dobara try karo."],
-[["connect","youtube","instagram","facebook","gmail","account"],"Account connect:\n1) Step 1 me Connect YouTube / Instagram / Facebook / Gmail dabao\n2) Official page khulega — wahi login karo, password GOD AI par kabhi mat likho\n3) Allow dabao, wapas aakar '✓ Maine sign-in + Allow kar diya' dabao\n4) Fir ACTIVATE GOD dabao."],
-[["password","otp","pin","safe","surakshit"],"Safe rule: Password, OTP, PIN GOD AI par ya chat me kabhi mat likho. Login hamesha official YouTube/Instagram/Facebook/Google page par hota hai. API key bhi kisi ko mat bhejo."],
-[["free","paisa","price","cost","charge"],"GOD AI website free hai (ads aayenge). Gemini/ElevenLabs ke free plan hain, aur Auto Free Clips ke liye koi key nahi chahiye. Claude/OpenAI/Grok API me paisa lag sakta hai — wo paisa wahi company tumhare account se legi, pehle unki site par price dekho. Views/income ki guarantee nahi hai."],
-[["demo","video dekho","demonstration","samjhao","kaise use"],"Upar 🎬 Demonstration Video section me Play dabao — 5 step me pura process dikhega. Fir 📖 How to Use section padho. Kuch samajh na aaye toh yahi chat me poochho."],
-[["autopilot","daily","roz"],"Autopilot: Autopilot tab kholo → ON karo → topic/niche + roz kitne video likho → Prompt Box me special wish likho. GOD AI topic, banane ka time aur upload time khud decide karega."],
-[["problem","copyright","views kam","low views","strike","monet"],"Problem ho toh Problem Solver tab kholo: copyright / low views / strike / monetization chuno. GOD AI fix plan + support email draft banayega. Paisa/deal/video delete me tumhari approval lagegi."]];
+[["gemini","google ai"],"Gemini API key (FREE start):\n1) Open https://aistudio.google.com/apikey\n2) Log in with your Google account\n3) Press 'Create API key'\n4) Copy the key and paste it in GOD AI's Connect Gemini box.\nNever tell the key to anyone. If the free limit finishes, it returns tomorrow / connect another AI."],
+[["claude","anthropic"],"Claude API key:\n1) Open https://console.anthropic.com/settings/keys\n2) Create an account / log in\n3) Press 'Create Key' and copy the key\n4) Paste it in GOD AI's Connect Claude box.\nNote: the Claude API usually needs credit/billing first. For free use, start with Gemini."],
+[["openai","chatgpt","gpt"],"OpenAI API key:\n1) Open https://platform.openai.com/api-keys\n2) Log in → 'Create new secret key'\n3) Copy the key and paste it in GOD AI's Connect OpenAI box.\nNote: ChatGPT Plus and the API are different; the API may need billing."],
+[["grok","xai"],"Grok API key:\n1) Open https://console.x.ai/\n2) Log in with your X account → API Keys\n3) 'Create API key', copy it and paste it in GOD AI's Connect Grok box.\nIt may cost money depending on your plan — check the price on that page first."],
+[["eleven","voice","awaz","awaaz"],"ElevenLabs voice key (real human-like voice):\n1) Create a free account at https://elevenlabs.io/\n2) Profile → API Keys → copy the key\n3) Paste it in the ElevenLabs box in GOD AI's Voiceover tab.\nThe free plan gives limited minutes."],
+[["source browser","photo kaha","picture","sound kaha","music kaha","free video kaha","free photo"], "For free photos/videos/sound, GOD AI has the 🌐 Source Browser tab:\n1) Choose Video / Picture / Sound\n2) Write English search words (happy family, rain, cat)\n3) Preview and Select — it is saved with your next video job.\nPhotos/videos/sound come from Auto Free Clips — Wikimedia Commons/Openverse, no key needed. Check the licence/credit page. You will not get copyrighted songs/movie clips — only free-licence sources."],
+[["pexels","pixabay","free clips","auto free clips"],"Auto Free Clips is ready — no key to connect. GOD AI automatically finds free photos/videos/sound from Wikimedia Commons and Openverse. You can also search in the Source Browser and Select."],
+[["api","key kaha","key kahan","key kaise"],"An API key is a secret code that lets GOD AI use an AI service.\nEasiest FREE option: Gemini — https://aistudio.google.com/apikey\nWrite a name (Gemini / Claude / OpenAI / Grok / ElevenLabs) and I will give exact steps. Free clips need no key.\nRemember: an API key is OPTIONAL. You can connect your account and ACTIVATE even without a key."],
+[["activate","active","kaam nahi","kam nahi","nahi hua","nehi hua"],"How to ACTIVATE:\n1) Press Login above and write your EMAIL once — activation uses that same email\n2) Connect at least ONE of YouTube / Instagram / Facebook (log in + Allow on the official page, then press 'I signed in + allowed — mark as Connected')\n3) Press ACTIVATE GOD\nAn API key is not required. The server may take 30-60 seconds to wake — do not close the page, try again."],
+[["connect","youtube","instagram","facebook","gmail","account"],"Connect an account:\n1) In Step 1, press Connect YouTube / Instagram / Facebook / Gmail\n2) The official page opens — log in there, never write your password on GOD AI\n3) Press Allow, come back and press '✓ I signed in + allowed — mark as Connected'\n4) Then press ACTIVATE GOD."],
+[["password","otp","pin","safe","surakshit"],"Safe rule: Never write a password, OTP or PIN on GOD AI or in chat. Login always happens on the official YouTube/Instagram/Facebook/Google page. Never send your API key to anyone either."],
+[["free","paisa","price","cost","charge"],"The GOD AI website is free (ads are shown). Gemini/ElevenLabs have free plans, and Auto Free Clips needs no key. Claude/OpenAI/Grok APIs may cost money — that company charges your own account, so check the price on their site first. Views/income are not guaranteed."],
+[["demo","video dekho","demonstration","samjhao","kaise use"],"Press Play in the 🎬 Demonstration Video section above — the full process shows in 5 steps. Then read the 📖 How to Use section. If anything is unclear, ask here in this chat."],
+[["autopilot","daily","roz"],"Autopilot: open the Autopilot tab → turn it ON → write your topic/niche + videos per day → write a special wish in the Prompt Box. GOD AI decides the topic, making time and upload time itself."],
+[["problem","copyright","views kam","low views","strike","monet"],"If there is a problem, open the Problem Solver tab: choose copyright / low views / strike / monetization. GOD AI makes a fix plan + support email draft. Money/deals/deleting videos need your approval."]];
 function hcAdd(t,me){var d=document.createElement('div');d.className='hcMsg '+(me?'hcMe':'hcBot');d.innerHTML=t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');var m=document.getElementById('hcMsgs');m.appendChild(d);m.scrollTop=m.scrollHeight;}
-function hcAnswer(q){q=q.toLowerCase();for(var i=0;i<KB.length;i++){for(var j=0;j<KB[i][0].length;j++){if(q.indexOf(KB[i][0][j])>-1)return KB[i][1];}}return "Samajh gaya. Ye try karo:\n• 'Gemini key' — free API key ke steps\n• 'Activate kaise karu' — activation steps\n• 'Account connect' — YouTube/Instagram/Facebook jodna\n• 'Demo' — video dekhna\nApna sawal simple words me likho, Hindi ya English dono chalega.";}
+function hcAnswer(q){q=q.toLowerCase();for(var i=0;i<KB.length;i++){for(var j=0;j<KB[i][0].length;j++){if(q.indexOf(KB[i][0][j])>-1)return KB[i][1];}}return "Got it. Try these:\n• 'Gemini key' — free API key steps\n• 'How to activate' — activation steps\n• 'Account connect' — connect YouTube/Instagram/Facebook\n• 'Demo' — watch the video\nWrite your question in simple words, in any language.";}
 function sendHelp(txt){var inp=document.getElementById('hcInput');var q=(txt||inp.value).trim();if(!q)return;hcAdd(q,true);inp.value='';setTimeout(function(){hcAdd(hcAnswer(q),false);},250);}
 var hcInit=false;
-function toggleHelpChat(){var c=document.getElementById('helpChat');c.classList.toggle('open');if(c.classList.contains('open')&&!hcInit){hcInit=true;hcAdd("Namaste! Main GOD AI Help hoon. 🙏\nAPI key kaha milega, account kaise connect hoga, ACTIVATE kaise hoga — sab simple Hindi/English me bataunga.\nNeeche button dabao ya sawal likho.",false);var chips=["Gemini free key kaha milega?","Activate kaise karu?","Account connect kaise karu?","ElevenLabs voice key","Auto Free Clips — key chahiye kya?","Free photo video sound kaha milega?","Demo video kaha hai?"];document.getElementById('hcChips').innerHTML=chips.map(function(s){return '<button class="pill" onclick="sendHelp(this.textContent)">'+s+'</button>';}).join('');}}
+function toggleHelpChat(){var c=document.getElementById('helpChat');c.classList.toggle('open');if(c.classList.contains('open')&&!hcInit){hcInit=true;hcAdd("Hello! I am GOD AI Help. 🙏\nWhere to get an API key, how to connect an account, how to ACTIVATE — I explain everything in simple English.\nPress a button below or write your question.",false);var chips=["Where do I get a free Gemini key?","How do I activate?","How do I connect an account?","ElevenLabs voice key","Auto Free Clips — is a key needed?","Where do I get free photos, videos and sound?","Where is the demo video?"];document.getElementById('hcChips').innerHTML=chips.map(function(s){return '<button class="pill" onclick="sendHelp(this.textContent)">'+s+'</button>';}).join('');}}
 showDemo();renderDemoUrl();
 </script><p style="text-align:center;padding:18px"><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a> · <a href="data-deletion.html">Data Deletion</a></p><p style="text-align:center;padding:10px;font-size:13px;opacity:.8">We can manage about 50 people in a minute. If the site is slow, please try again after some time.</p><script>
 function godLiveEmail(){var el=document.getElementById('uEmail');return ((el?el.value.trim():'')||(function(){try{return JSON.parse(localStorage.getItem('godai_godEmail'))||''}catch(e){return ''}})()).toLowerCase()}
 async function godLiveReal(){var el=document.getElementById('godLiveReal');if(!el)return;var em=godLiveEmail();
-if(!em){el.innerHTML='Pehle upar <b>Login</b> me apna email likho — fir aapka real kaam yahan dikhega.';return}
+if(!em){el.innerHTML='Write your email in <b>Login</b> above first — then your real work will appear here.';return}
 try{let r=await fetch('https://god-ai-server.onrender.com/api/jobs');let d=await r.json();
 let jobs=(d.jobs||[]).filter(function(j){var p=j.payload||{},res=j.result||{};if(p.kind==='god_user')return false;return String(p.email||res.email||'').toLowerCase()===em}).slice(0,5);
 var now=document.getElementById('liveNow'),meta=document.getElementById('liveMeta'),badge=document.getElementById('liveBadge');
-if(!jobs.length){el.innerHTML='<b>Aapka kaam:</b> abhi is email ke liye koi job nahi hai. Daily kaam apne time par yahan dikhega.';if(now)now.innerHTML='No work yet for <span>this email</span>.';if(meta)meta.textContent='Account active hai toh daily video apne time par banega aur yahan status dikhega.';if(badge){badge.textContent='READY';badge.className='liveBadge paused'}return}
-el.innerHTML='<b>Aapka real kaam (latest pehle):</b>'+jobs.map(function(j){var res=j.result||{};var up=(res.uploads&&res.uploads[0]&&res.uploads[0].url)?' · <a href="'+res.uploads[0].url+'" target="_blank" rel="noopener">Video dekho</a>':'';var ttl=res.title?' — '+String(res.title).replace(/</g,'&lt;'):'';return '<div>'+new Date(j.createdAt||j.created_at).toLocaleString()+' — '+(j.type||j.kind||'job')+': <b>'+j.status+'</b>'+ttl+up+'</div>'}).join('');
+if(!jobs.length){el.innerHTML='<b>Your work:</b> there is no job for this email yet. Daily work will appear here at its time.';if(now)now.innerHTML='No work yet for <span>this email</span>.';if(meta)meta.textContent='If your account is active, the daily video is made at its time and the status appears here.';if(badge){badge.textContent='READY';badge.className='liveBadge paused'}return}
+el.innerHTML='<b>Your real work (latest first):</b>'+jobs.map(function(j){var res=j.result||{};var up=(res.uploads&&res.uploads[0]&&res.uploads[0].url)?' · <a href="'+res.uploads[0].url+'" target="_blank" rel="noopener">Watch video</a>':'';var ttl=res.title?' — '+String(res.title).replace(/</g,'&lt;'):'';return '<div>'+new Date(j.createdAt||j.created_at).toLocaleString()+' — '+(j.type||j.kind||'job')+': <b>'+j.status+'</b>'+ttl+up+'</div>'}).join('');
 var latest=jobs[0];if(now)now.innerHTML='Latest work: <span>'+(latest.type||'job')+' — '+latest.status+'</span>';
-if(meta)meta.textContent='Ye status server se real hai, sirf aapke login email ka.';
+if(meta)meta.textContent='This status is real, from the server, for your Login email only.';
 if(badge){var running=/running|processing|queued|pending/i.test(latest.status);badge.textContent=running?'● LIVE':String(latest.status).toUpperCase();badge.className='liveBadge'+(running?'':' paused')}
-}catch(e){el.innerHTML='Server jag raha hai — 1 minute me aapka kaam yahan dikhega.'}}
+}catch(e){el.innerHTML='The server is waking up — your work will appear here in 1 minute.'}}
 window.godLiveReal=godLiveReal;godLiveReal();setInterval(godLiveReal,15000);
 </script><p style="text-align:center"><a href="https://www.youtube.com/@GODAIIndia">GOD AI on YouTube</a></p><!-- GOD AI processing + finger guide -->
 <style>
@@ -2443,11 +2454,11 @@ var guide=document.getElementById('godFingerGuide'),gText=document.getElementByI
 function saved(k,d){try{var v=JSON.parse(localStorage.getItem('godai_'+k));return v==null?d:v}catch(e){return d}}
 function nextStep(){
  var email=(document.getElementById('uEmail')||{}).value||saved('godEmail','')||((saved('user',{})||{}).email||'');
- if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return{el:document.getElementById('topLoginBtn'),text:'1. Pehle upar Login dabao, email likho'};
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return{el:document.getElementById('topLoginBtn'),text:'1. Press Login above first, write your email'};
  if(!(saved('conn_yt',false)||saved('conn_ig',false)||saved('conn_fb',false)))
-  return{el:document.querySelector('#connect .connect button, #connect button'),text:'2. Ab ek account connect karo'};
- if(!saved('godActivated',false))return{el:document.getElementById('activateGodBtn'),text:'3. Ab ACTIVATE GOD dabao ⚡'};
- return{el:document.getElementById('activateGodBtn'),text:'✅ Sab ready hai! GOD AI kaam karega'};
+  return{el:document.querySelector('#connect .connect button, #connect button'),text:'2. Now connect one account'};
+ if(!saved('godActivated',false))return{el:document.getElementById('activateGodBtn'),text:'3. Now press ACTIVATE GOD ⚡'};
+ return{el:document.getElementById('activateGodBtn'),text:'✅ Everything is ready! GOD AI will work'};
 }
 function placeGuide(){
  if(!target||guide.style.display==='none')return;
@@ -2597,9 +2608,9 @@ function row(item,index){
 var current=[];
 window.loadDisconnectAccounts=function(){
   var e=email();
-  if(emailEl)emailEl.textContent=e?('Login email: '+e):'Pehle upar Login me apna email likho, fir yahan connected accounts dikhenge.';
-  if(!validEmail(e)){listEl.innerHTML='<p class="muted">Login email nahi mila. Upar Login dabao, email likho, fir Refresh dabao.</p>';return Promise.resolve(false)}
-  listEl.innerHTML='<p class="muted">Processing… connected accounts check ho rahe hai.</p>';
+  if(emailEl)emailEl.textContent=e?('Login email: '+e):'Write your email in Login above first, then connected accounts will appear here.';
+  if(!validEmail(e)){listEl.innerHTML='<p class="muted">Login email not found. Press Login above, write your email, then press Refresh.</p>';return Promise.resolve(false)}
+  listEl.innerHTML='<p class="muted">Processing… checking connected accounts.</p>';
   var base=(typeof GOD_SERVER_URL!=='undefined'?GOD_SERVER_URL:'https://god-ai-server.onrender.com');
   return Promise.all([
     fetch(base+'/api/accounts?email='+encodeURIComponent(e)).then(function(r){if(!r.ok)throw new Error('accounts '+r.status);return r.json()}),
@@ -2608,19 +2619,19 @@ window.loadDisconnectAccounts=function(){
     var accounts=(results[0].accounts||[]).map(function(a){return {provider:a.provider,accountId:a.accountId||'',displayName:a.displayName||'',kind:'account'}});
     var keys=((results[1]&&results[1].keys)||[]).map(function(k){return {provider:k.provider,accountId:'',displayName:'Saved API key',kind:'key',serverProvider:'key:'+k.provider}});
     current=accounts.concat(keys);
-    if(!current.length){listEl.innerHTML='<p class="muted">Is email par koi connected account ya saved API key nahi mila.</p>';return true}
+    if(!current.length){listEl.innerHTML='<p class="muted">No connected account or saved API key was found for this email.</p>';return true}
     listEl.innerHTML=current.map(row).join('');
     listEl.querySelectorAll('[data-disconnect-index]').forEach(function(btn){btn.addEventListener('click',function(){disconnectOne(Number(btn.getAttribute('data-disconnect-index')),btn)})});
     return true;
   }).catch(function(){
-    listEl.innerHTML='<p class="muted">Server se connected accounts nahi mile. Server jag raha ho sakta hai — 1 minute baad Refresh dabao.</p>';
+    listEl.innerHTML='<p class="muted">Connected accounts could not be loaded from the server. The server may be waking up — press Refresh after 1 minute.</p>';
     return false;
   });
 };
 function disconnectOne(index,btn){
   var item=current[index],e=email();if(!item||!validEmail(e))return;
   var name=providerNames[String(item.provider).toLowerCase()]||item.provider;
-  if(!window.confirm(name+' disconnect karna hai? Iske baad GOD AI is account/key ko use nahi karega.'))return;
+  if(!window.confirm(name+' disconnect? After this, GOD AI will not use this account/key.'))return;
   btn.disabled=true;btn.textContent='Processing…';
   var base=(typeof GOD_SERVER_URL!=='undefined'?GOD_SERVER_URL:'https://god-ai-server.onrender.com');
   fetch(base+'/api/accounts/disconnect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:e,provider:item.serverProvider||item.provider,accountId:item.accountId||''})})
@@ -2631,7 +2642,7 @@ function disconnectOne(index,btn){
     return window.loadDisconnectAccounts();
   }).catch(function(){
     btn.disabled=false;btn.textContent='Disconnect '+name;
-    if(typeof toast==='function')toast('Disconnect nahi hua — server check karke dobara try karo');
+    if(typeof toast==='function')toast('Disconnect did not work — check the server and try again');
   });
 }
 window.disconnectGodAccount=disconnectOne;
@@ -2724,7 +2735,7 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7",searchConsoleVerified:fals
  function utm(src){return base+(base.indexOf('?')>-1?'&':'?')+'utm_source='+src+'&utm_medium=share&utm_campaign=growth';}
  var bar=document.createElement('div');bar.id='growthShareBar';
  bar.setAttribute('style','position:fixed;left:10px;right:10px;bottom:10px;z-index:9999;background:rgba(16,19,41,.96);color:#fff;border:1px solid #D6AD55;border-radius:16px;padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;box-shadow:0 8px 30px rgba(0,0,0,.35);font-family:Inter,system-ui,sans-serif');
- bar.innerHTML='<b style="font-size:14px">Free hai — doston ko share karo 🙏</b>'
+ bar.innerHTML='<b style="font-size:14px">It is free — share it with friends 🙏</b>'
   +'<button data-a="share" style="background:#D6AD55;color:#101329;border:0;border-radius:99px;padding:9px 14px;font-weight:800;cursor:pointer">📤 Share</button>'
   +'<a target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(text+' '+utm('whatsapp'))+'" style="background:#25D366;color:#fff;border-radius:99px;padding:9px 14px;font-weight:800;text-decoration:none">WhatsApp</a>'
   +'<a target="_blank" rel="noopener" href="https://t.me/share/url?url='+encodeURIComponent(utm('telegram'))+'&text='+encodeURIComponent(text)+'" style="background:#229ED9;color:#fff;border-radius:99px;padding:9px 14px;font-weight:800;text-decoration:none">Telegram</a>'
@@ -2740,6 +2751,400 @@ window.GROWTH_CONFIG={ga4MeasurementId:"G-N7T7FJ9ZJ7",searchConsoleVerified:fals
   if(a==='share'){growthTrack('share_click',base);try{if(navigator.share)await navigator.share({title:document.title,text:text,url:utm('share')});else{await navigator.clipboard.writeText(text+' '+utm('share'));alert('Link copied. Paste it anywhere to share.');}}catch(err){}}
  });
  bar.querySelectorAll('a').forEach(function(x){x.addEventListener('click',function(){growthTrack('share_channel',x.href);});});
+})();
+</script>
+<script>
+(function(){
+'use strict';
+var LANGS=[
+{code:'en',name:'English',native:'English'},
+{code:'hi',name:'Hindi',native:'हिन्दी'},
+{code:'es',name:'Spanish',native:'Español'},
+{code:'fr',name:'French',native:'Français'},
+{code:'pt',name:'Portuguese',native:'Português'},
+{code:'de',name:'German',native:'Deutsch'},
+{code:'it',name:'Italian',native:'Italiano'},
+{code:'ru',name:'Russian',native:'Русский'},
+{code:'ar',name:'Arabic',native:'العربية',rtl:true},
+{code:'ur',name:'Urdu',native:'اردو',rtl:true},
+{code:'bn',name:'Bengali',native:'বাংলা'},
+{code:'zh-CN',name:'Chinese (Simplified)',native:'中文'},
+{code:'ja',name:'Japanese',native:'日本語'},
+{code:'ko',name:'Korean',native:'한국어'},
+{code:'tr',name:'Turkish',native:'Türkçe'},
+{code:'id',name:'Indonesian',native:'Bahasa Indonesia'},
+{code:'nl',name:'Dutch',native:'Nederlands'},
+{code:'pl',name:'Polish',native:'Polski'},
+{code:'vi',name:'Vietnamese',native:'Tiếng Việt'},
+{code:'th',name:'Thai',native:'ไทย'},
+{code:'fa',name:'Persian',native:'فارسی',rtl:true},
+{code:'ta',name:'Tamil',native:'தமிழ்'},
+{code:'te',name:'Telugu',native:'తెలుగు'},
+{code:'mr',name:'Marathi',native:'मराठी'},
+{code:'as',name:'Assamese',native:'অসমীয়া'},
+{code:'pa',name:'Punjabi',native:'ਪੰਜਾਬੀ'}
+];
+var KEY='god_site_language',CACHE_KEY='god_site_i18n_cache_v1';
+var current='en',requestId=0,observer=null,applying=false,pendingRoots=new Set(),pendingTimer=null;
+var originals=new WeakMap(),applied=new WeakMap(),attrOriginals=new WeakMap(),attrApplied=new WeakMap();
+var trackedNodes=new Set(),trackedEls=new Set(),originalTitle=document.title;
+var cache={};try{cache=JSON.parse(localStorage.getItem(CACHE_KEY)||'{}')||{}}catch(e){cache={}}
+function $(id){return document.getElementById(id)}
+function langByCode(c){return LANGS.find(function(l){return l.code===c})||LANGS[0]}
+function saveCache(){try{localStorage.setItem(CACHE_KEY,JSON.stringify(cache))}catch(e){try{cache={};localStorage.removeItem(CACHE_KEY)}catch(_){}}}
+var PROTECT=['Wikimedia Commons','Auto Free Clips','ElevenLabs','NotebookLM','APK Test Lab','Full Manager','ACTIVATE GOD','Source Browser','Problem Solver','JyotirAI','WhatsApp','Telegram','Facebook','Instagram','YouTube','Razorpay','Openverse','HuggingFace','ElevenLabs','Gemini','Claude','OpenAI','Grok','Kling','Runway','Hailuo','AdSense','AdsGram','GOD AI','PHU3I4','API','SEO','OTP','PIN','UPI','AI'];
+function protect(text){
+ var tokens=[];
+ function stash(v){var t='ZXQ'+tokens.length+'QXZ';tokens.push(v);return t}
+ var out=text.replace(/https?:\/\/[^\s<>"']+|www\.[^\s<>"']+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|god-ai:\/\/[A-Za-z0-9/_-]+/g,function(m){return stash(m)});
+ PROTECT.forEach(function(name){
+  var re=new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g');
+  out=out.replace(re,function(m){return stash(m)});
+ });
+ return{text:out,tokens:tokens};
+}
+function unprotect(text,tokens){
+ return String(text||'').replace(/ZXQ\s*(\d+)\s*QXZ/gi,function(m,i){return tokens[Number(i)]!==undefined?tokens[Number(i)]:m});
+}
+function shouldTranslate(core){
+ if(!core||core.length<2)return false;
+ if(!/[A-Za-z]/.test(core))return false;
+ if(/^(https?:\/\/|www\.)\S+$/.test(core))return false;
+ if(/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(core))return false;
+ if(core.length<=4&&/^[A-Z0-9 /+&×-]+$/.test(core))return false;
+ var p=protect(core);
+ if(!/[A-Za-z]/.test(p.text.replace(/ZXQ\d+QXZ/g,'')))return false;
+ return true;
+}
+function segmentsOf(value){
+ return String(value).split('\n').map(function(line){
+  var m=line.match(/^(\s*)(.*?)(\s*)$/);
+  return{pre:m[1],core:m[2],post:m[3]};
+ });
+}
+function skipEl(el){
+ if(!el||el.nodeType!==1)return true;
+ return !!el.closest('[data-no-translate],script,style,code,pre,.notranslate');
+}
+function collect(root){
+ var items=[],cores=new Set();
+ function addItem(item){
+  item.segments=segmentsOf(item.original);
+  var any=false;
+  item.segments.forEach(function(seg){if(shouldTranslate(seg.core)){cores.add(seg.core);any=true}});
+  if(any)items.push(item);
+ }
+ function addTextNode(node){
+  if(!node||node.nodeType!==3)return;
+  var parent=node.parentElement;
+  if(!parent||skipEl(parent)||parent.closest('textarea,input'))return;
+  if(!originals.has(node)||(applied.has(node)&&node.nodeValue!==applied.get(node))){
+   originals.set(node,node.nodeValue);
+  }
+  trackedNodes.add(node);
+  addItem({kind:'node',node:node,original:originals.get(node)});
+ }
+ function addAttrs(el){
+  if(!el||el.nodeType!==1||skipEl(el))return;
+  var attrs=['placeholder','title','aria-label','alt'];
+  if(el.tagName==='INPUT'&&/^(button|submit)$/i.test(el.type||''))attrs.push('value');
+  var orig=attrOriginals.get(el),app=attrApplied.get(el);
+  if(!orig){orig={};attrOriginals.set(el,orig)}
+  if(!app){app={};attrApplied.set(el,app)}
+  attrs.forEach(function(attr){
+   if(!el.hasAttribute(attr))return;
+   var val=el.getAttribute(attr);
+   if(orig[attr]===undefined||(app[attr]!==undefined&&val!==app[attr]))orig[attr]=val;
+   trackedEls.add(el);
+   addItem({kind:'attr',el:el,attr:attr,original:orig[attr]});
+  });
+ }
+ function walk(node){
+  if(!node)return;
+  if(node.nodeType===3){addTextNode(node);return}
+  if(node.nodeType!==1&&node!==document.body)return;
+  if(node.nodeType===1&&skipEl(node)&&node!==root)return;
+  if(node.nodeType===1)addAttrs(node);
+  var walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);
+  var n;while((n=walker.nextNode()))addTextNode(n);
+  if(node.querySelectorAll){
+   node.querySelectorAll('[placeholder],[title],[aria-label],[alt],input[type="button"],input[type="submit"]').forEach(addAttrs);
+  }
+ }
+ walk(root||document.body);
+ return{items:items,cores:Array.from(cores)};
+}
+function buildValue(item,map){
+ return item.segments.map(function(seg){
+  var tr=map.get(seg.core);
+  return seg.pre+(tr!==undefined?tr:seg.core)+seg.post;
+ }).join('\n');
+}
+function applyItems(items,map){
+ if(!items.length)return;
+ applying=true;
+ if(observer)observer.disconnect();
+ try{
+  items.forEach(function(item){
+   var value=buildValue(item,map);
+   if(item.kind==='node'){
+    if(item.node.isConnected&&item.node.nodeValue!==value)item.node.nodeValue=value;
+    applied.set(item.node,value);
+   }else if(item.kind==='attr'){
+    if(item.el.isConnected&&item.el.getAttribute(item.attr)!==value)item.el.setAttribute(item.attr,value);
+    var app=attrApplied.get(item.el)||{};app[item.attr]=value;attrApplied.set(item.el,app);
+   }else if(item.kind==='title'){
+    document.title=value;
+   }
+  });
+ }finally{
+  applying=false;
+  startObserver();
+ }
+}
+function restoreEnglish(){
+ var items=[];
+ trackedNodes.forEach(function(node){
+  if(node.isConnected&&originals.has(node))items.push({kind:'node',node:node,original:originals.get(node),segments:segmentsOf(originals.get(node))});
+ });
+ trackedEls.forEach(function(el){
+  var orig=attrOriginals.get(el)||{};
+  Object.keys(orig).forEach(function(attr){
+   if(el.isConnected)items.push({kind:'attr',el:el,attr:attr,original:orig[attr],segments:segmentsOf(orig[attr])});
+  });
+ });
+ items.push({kind:'title',original:originalTitle,segments:segmentsOf(originalTitle)});
+ applyItems(items,new Map());
+}
+function parseBatch(data,count){
+ var out=[];
+ if(data&&Array.isArray(data.sentences)){
+  var cur='';
+  data.sentences.forEach(function(s){
+   cur+=(s.trans||'');
+   if(s.orig&&/\n$/.test(s.orig)){out.push(cur.replace(/\n$/,''));cur=''}
+  });
+  if(cur)out.push(cur);
+  return out;
+ }
+ if(!data||!Array.isArray(data[0]))throw new Error('bad translation response');
+ var currentText='';
+ data[0].forEach(function(part){
+  if(!part)return;
+  if(part[0])currentText+=part[0];
+  if(part[1]&&/\n$/.test(part[1])){out.push(currentText.replace(/\n$/,''));currentText=''}
+ });
+ if(currentText)out.push(currentText);
+ if(out.length!==count)throw new Error('translation count mismatch');
+ return out;
+}
+function fetchBatch(texts,lang){
+ var protectedTexts=texts.map(protect);
+ var body=new URLSearchParams();
+ body.set('client','gtx');body.set('sl','en');body.set('tl',lang);body.set('dt','t');
+ body.set('q',protectedTexts.map(function(p){return p.text}).join('\n'));
+ var ctrl=('AbortController' in window)?new AbortController():null;
+ var timer=ctrl?setTimeout(function(){ctrl.abort()},25000):null;
+ return fetch('https://translate.googleapis.com/translate_a/single',{
+  method:'POST',
+  headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},
+  body:body.toString(),
+  signal:ctrl?ctrl.signal:undefined
+ }).then(function(r){
+  if(timer)clearTimeout(timer);
+  if(!r.ok)throw new Error('translation HTTP '+r.status);
+  return r.json();
+ }).then(function(data){
+  var raw=parseBatch(data,texts.length);
+  return raw.map(function(t,i){return unprotect(t,protectedTexts[i].tokens).trim()});
+ }).catch(function(e){if(timer)clearTimeout(timer);throw e});
+}
+function translateChunk(texts,lang){
+ return fetchBatch(texts,lang).catch(function(e){
+  if(texts.length<=1)throw e;
+  var mid=Math.ceil(texts.length/2);
+  return translateChunk(texts.slice(0,mid),lang).then(function(a){
+   return translateChunk(texts.slice(mid),lang).then(function(b){return a.concat(b)});
+  });
+ });
+}
+function translateCores(cores,lang,onChunk){
+ var map=new Map(),missing=[];
+ var langCache=cache[lang]||(cache[lang]={});
+ cores.forEach(function(c){
+  if(langCache[c]!==undefined)map.set(c,langCache[c]);else missing.push(c);
+ });
+ if(onChunk&&map.size)onChunk(map,map.size,cores.length);
+ if(!missing.length)return Promise.resolve({map:map,failures:0});
+ var chunks=[],chunk=[],chars=0;
+ missing.forEach(function(c){
+  if(chunk.length>=35||chars+c.length>3800){chunks.push(chunk);chunk=[];chars=0}
+  chunk.push(c);chars+=c.length+1;
+ });
+ if(chunk.length)chunks.push(chunk);
+ var failures=0,done=map.size,index=0;
+ function worker(){
+  if(index>=chunks.length)return Promise.resolve();
+  var my=chunks[index++];
+  return translateChunk(my,lang).then(function(results){
+   my.forEach(function(c,i){
+    var tr=results[i]||c;
+    map.set(c,tr);langCache[c]=tr;
+   });
+  }).catch(function(){
+   failures+=my.length;
+   my.forEach(function(c){map.set(c,c)});
+  }).then(function(){
+   done+=my.length;
+   if(onChunk)onChunk(map,done,cores.length);
+   return worker();
+  });
+ }
+ var workers=[];
+ for(var i=0;i<Math.min(3,chunks.length);i++)workers.push(worker());
+ return Promise.all(workers).then(function(){
+  saveCache();
+  return{map:map,failures:failures};
+ });
+}
+function setStatus(text){
+ var el=$('siteLangStatus');
+ if(el)el.textContent=text;
+}
+function updateControls(){
+ var sel=$('siteLangSelect');
+ if(sel)sel.value=current;
+ document.querySelectorAll('.siteLangChip').forEach(function(b){
+  var on=b.dataset.lang===current;
+  b.classList.toggle('on',on);
+  b.setAttribute('aria-pressed',on?'true':'false');
+ });
+}
+function translateCollected(collected,lang,myRequest,showProgress){
+ var items=collected.items.slice();
+ items.push({kind:'title',original:originalTitle,segments:segmentsOf(originalTitle)});
+ var cores=collected.cores.slice();
+ segmentsOf(originalTitle).forEach(function(seg){
+  if(shouldTranslate(seg.core)&&cores.indexOf(seg.core)<0)cores.push(seg.core);
+ });
+ if(showProgress)setStatus('Translating the full website to '+langByCode(lang).name+'… 0%');
+ return translateCores(cores,lang,function(map,done,total){
+  if(myRequest!==requestId||current!==lang)return;
+  applyItems(items,map);
+  if(showProgress)setStatus('Translating the full website to '+langByCode(lang).name+'… '+Math.round(done/Math.max(1,total)*100)+'%');
+ }).then(function(res){
+  if(myRequest!==requestId||current!==lang)return res;
+  applyItems(items,res.map);
+  return res;
+ });
+}
+function setSiteLanguage(code){
+ var lang=langByCode(code);
+ current=lang.code;
+ var myRequest=++requestId;
+ try{localStorage.setItem(KEY,current)}catch(e){}
+ document.documentElement.lang=current;
+ document.documentElement.dir=lang.rtl?'rtl':'ltr';
+ if(document.body)document.body.dataset.siteLanguage=current;
+ updateControls();
+ if(current==='en'){
+  restoreEnglish();
+  setStatus('Website language: English. The full website is in English.');
+  return Promise.resolve(true);
+ }
+ var collected=collect(document.body);
+ return translateCollected(collected,current,myRequest,true).then(function(res){
+  if(myRequest!==requestId)return false;
+  if(res.failures&&res.failures>=collected.cores.length){
+   setStatus('Translation could not load. Check your internet and press the language again. English is shown for now.');
+  }else if(res.failures){
+   setStatus('Website language: '+lang.name+'. Some text could not be translated, so English is shown for that part.');
+  }else{
+   setStatus('Website language: '+lang.name+'. The full website is now in '+lang.name+'.');
+  }
+  return true;
+ }).catch(function(){
+  if(myRequest===requestId)setStatus('Translation could not load. Check your internet and press the language again. English is shown for now.');
+  return false;
+ });
+}
+function processPending(){
+ pendingTimer=null;
+ if(current==='en'||applying){pendingRoots.clear();return}
+ var roots=Array.from(pendingRoots);pendingRoots.clear();
+ var allItems=[],coreSet=new Set();
+ roots.forEach(function(root){
+  if(root&&root.isConnected===false&&root!==document.body)return;
+  var c=collect(root);
+  allItems=allItems.concat(c.items);
+  c.cores.forEach(function(x){coreSet.add(x)});
+ });
+ if(!allItems.length)return;
+ var myRequest=requestId,lang=current;
+ translateCollected({items:allItems,cores:Array.from(coreSet)},lang,myRequest,false);
+}
+function queuePending(node){
+ if(!node||current==='en')return;
+ pendingRoots.add(node.nodeType===3?(node.parentElement||node):node);
+ if(pendingTimer)clearTimeout(pendingTimer);
+ pendingTimer=setTimeout(processPending,300);
+}
+function startObserver(){
+ if(!observer){
+  observer=new MutationObserver(function(mutations){
+   if(applying||current==='en')return;
+   mutations.forEach(function(m){
+    if(m.type==='childList'){
+     m.addedNodes.forEach(function(n){queuePending(n)});
+    }else if(m.type==='characterData'){
+     var node=m.target;
+     if(applied.has(node)&&node.nodeValue===applied.get(node))return;
+     queuePending(node);
+    }else if(m.type==='attributes'){
+     var el=m.target,app=attrApplied.get(el)||{};
+     if(app[m.attributeName]!==undefined&&el.getAttribute(m.attributeName)===app[m.attributeName])return;
+     queuePending(el);
+    }
+   });
+  });
+ }
+ try{
+  observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label','alt','value']});
+ }catch(e){}
+}
+function buildControls(){
+ var sel=$('siteLangSelect'),chips=$('siteLangChips');
+ if(sel){
+  sel.innerHTML=LANGS.map(function(l){
+   return '<option value="'+l.code+'">'+l.native+' — '+l.name+'</option>';
+  }).join('');
+  sel.addEventListener('change',function(){setSiteLanguage(sel.value)});
+ }
+ if(chips){
+  chips.innerHTML=LANGS.map(function(l){
+   return '<button type="button" class="siteLangChip" data-lang="'+l.code+'" aria-pressed="false">'+l.native+'</button>';
+  }).join('');
+  chips.addEventListener('click',function(e){
+   var b=e.target.closest?e.target.closest('.siteLangChip'):null;
+   if(b)setSiteLanguage(b.dataset.lang);
+  });
+ }
+}
+window.GOD_SITE_LANGUAGES=LANGS;
+window.setSiteLanguage=setSiteLanguage;
+buildControls();
+startObserver();
+var saved='en';
+try{saved=localStorage.getItem(KEY)||'en'}catch(e){}
+current=langByCode(saved).code;
+updateControls();
+if(current!=='en'){
+ setTimeout(function(){setSiteLanguage(current)},350);
+}else{
+ document.documentElement.lang='en';
+ document.documentElement.dir='ltr';
+ if(document.body)document.body.dataset.siteLanguage='en';
+}
 })();
 </script>
 </body></html>
