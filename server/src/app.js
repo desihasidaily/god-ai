@@ -20,6 +20,7 @@ const clones = require('./clones');
 const payments = require('./payments');
 const mew = require('./mew');
 const editor = require('./editor');
+const verify = require('./verify'); // 5 verify agents gate
 
 const hits = new Map(); // simple per-IP rate limit
 const reportHits = new Map(); // problem reports: max 5/hour/IP
@@ -37,6 +38,31 @@ function send(res, status, body) {
   const data = JSON.stringify(body);
   res.writeHead(status, { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) });
   res.end(data);
+}
+
+/* Health-hang fix: /health sabse halka route hai — rate-limit se pehle,
+   status payload 5s cache, aur har status hisse par try/catch. Ek hisse
+   me gadbad ho toh bhi health turant jawab deta hai, atakta nahi.
+   (Asli hang render ke sync frame loop se tha — cartoon.js/emotional.js
+   ab har 2 frame par event loop ko yield karte hain.) */
+let healthCache = { at: 0, body: null };
+function safeStatus(fn) {
+  try { return fn(); } catch { return { ok: false, error: 'status_unavailable' }; }
+}
+function healthBody() {
+  const now = Date.now();
+  if (healthCache.body && now - healthCache.at < 5000) {
+    return { ...healthCache.body, time: new Date(now).toISOString() };
+  }
+  const lanes = safeStatus(() => queue.laneStats());
+  const body = { ...publicStatus(), jobTypes: JOB_TYPES,
+    assistants: safeStatus(() => agents.agentsStatus(lanes)),
+    guardian: safeStatus(() => guardian.guardianStatus()),
+    editor: safeStatus(() => editor.editorStatus()),
+    verify: safeStatus(() => verify.verifyStatus()),
+    clones: safeStatus(() => clones.clonesStatus(lanes)) };
+  healthCache = { at: now, body };
+  return { ...body, time: new Date(now).toISOString() };
 }
 
 function readJson(req) {
@@ -102,20 +128,16 @@ async function handler(req, res) {
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
   }
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+  // Health/keepalive ping kabhi rate-limit ya bhaari kaam ke peeche nahi.
+  if (req.method === 'GET' && (path === '/' || path === '/health' || path === '/api/health')) {
+    return send(res, 200, healthBody());
+  }
   if (rateLimited(req.socket.remoteAddress || 'unknown')) {
     return send(res, 429, { error: 'rate_limited', message: 'Too many requests, try again in a minute.' });
   }
 
   try {
-    // Public
-    if (req.method === 'GET' && (path === '/' || path === '/health' || path === '/api/health')) {
-      return send(res, 200, { ...publicStatus(), jobTypes: JOB_TYPES,
-        assistants: agents.agentsStatus(queue.laneStats()),
-        guardian: guardian.guardianStatus(),
-        editor: editor.editorStatus(),
-        clones: clones.clonesStatus(queue.laneStats()),
-        time: new Date().toISOString() });
-    }
+    // Public (health upar fast-path me hai)
     if (req.method === 'GET' && path === '/api/status') return send(res, 200, publicStatus());
     // Guardian ka roz ka page update: website ye padh kar khud update
     // ho jata hai (trend topic, tip, feature note, system status).
