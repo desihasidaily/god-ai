@@ -3,7 +3,7 @@
 <title>GOD AI — Free AI Social Media Agent for YouTube, Instagram & Facebook</title>
 <meta name="description" content="GOD AI makes and schedules daily videos with voiceover and free music for YouTube, Instagram and Facebook. Free beta, no payment. Connect your channel and activate GOD AI.">
 <meta name="theme-color" content="#0b0a08">
-<meta name="god-ai-version" content="2026-12-26.7">
+<meta name="god-ai-version" content="2026-12-26.8">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="GOD AI">
@@ -1132,7 +1132,7 @@ window.downloadAnimePack=downloadAnimePack;window.saveAnimeKeys=saveAnimeKeys;wi
 <div class="card"><h3>Free</h3><p style="font-size:32px;font-weight:800">₹0</p><p class="muted">1 video daily with voice + free music<br>Flat cartoon animation<br>Emotional story animation with character expressions<br>No watermark<br>720×1280 quality<br>YouTube connect + schedule<br>Comment replies<br>Ads are shown</p><p><button class="gold" onclick="document.getElementById('activate-god').scrollIntoView({behavior:'smooth'})">Start Free</button></p></div>
 <div class="card"><h3>Pro</h3><p style="font-size:32px;font-weight:800">₹299<span class="small">/month</span></p><p class="muted">1 video daily — same quantity, better quality<br>A better animated version of the same cartoon — light effects, zoom, particles<br>Emotional story animation in richer Pro quality<br>No watermark<br>1080×1920 Full HD, smooth editing<br>Sound + Quality assistants, top sound<br>Best script<br>Priority support reply</p><p><button class="gold" onclick="buyGodPlan('pro')">Buy Pro ₹299 — UPI / Card</button></p></div>
 <div class="card"><h3>Team</h3><p style="font-size:32px;font-weight:800">₹999<span class="small">/month</span></p><p class="muted">Best Pro quality<br>Multiple channels<br>1 best-quality video daily on every channel<br>Priority support reply</p><p><button class="gold" onclick="buyGodPlan('team')">Buy Team ₹999 — UPI / Card</button></p></div>
-<div class="card"><h3>👑 Full Manager</h3><p style="font-size:32px;font-weight:800">₹2,499<span class="small">/month</span></p><p class="muted"><b>Before payment, write only your channel name</b> — nothing else<br>Then just log in with a new Gmail; GOD AI does everything else<br>Channel setup — photo, banner, bio ready<br>1 premium video daily + full SEO<br>Trend watch + checking other AI channels<br>AI influencer character (with an AI label)<br>Comment/message reply, like/share<br>6 Manager assistants + 11 Pro assistants (17 in total)</p><p><label class="small" for="managerChannelName">Write your channel name</label><br><input id="managerChannelName" type="text" maxlength="50" autocomplete="off" placeholder="Example: Desi Hasi Daily" style="padding:12px;border-radius:12px;width:100%;box-sizing:border-box;margin-top:6px"></p><p><button class="gold" onclick="buyGodPlan('manager')">Buy Full Manager ₹2,499 — UPI / Card</button></p></div>
+<div class="card"><h3>👑 Full Manager</h3><p style="font-size:32px;font-weight:800">₹2,499<span class="small">/month</span></p><p class="muted"><b>Before payment, write your channel name + channel niche (topic)</b> — both are needed, nothing else<br>Then just log in with a new Gmail; GOD AI does everything else<br>Channel setup — photo, banner, bio ready<br>1 premium video daily + full SEO<br>Trend watch + checking other AI channels<br>AI influencer character (with an AI label)<br>Comment/message reply, like/share<br>6 Manager assistants + 11 Pro assistants (17 in total)</p><p><label class="small" for="managerChannelName">Write your channel name</label><br><input id="managerChannelName" type="text" maxlength="50" autocomplete="off" placeholder="Example: Desi Hasi Daily" style="padding:12px;border-radius:12px;width:100%;box-sizing:border-box;margin-top:6px"></p><p><label class="small" for="managerChannelNiche">Write your channel niche (topic)</label><br><input id="managerChannelNiche" type="text" maxlength="60" autocomplete="off" placeholder="Example: Hindi comedy, moral story, devotional" style="padding:12px;border-radius:12px;width:100%;box-sizing:border-box;margin-top:6px"></p><p class="small">Full Manager works only when both are written — channel name + niche. GOD AI makes videos on this niche daily.</p><p><button class="gold" onclick="buyGodPlan('manager')">Buy Full Manager ₹2,499 — UPI / Card</button></p></div>
 </div>
 <p class="small">Full Manager, honestly: you log in to Gmail/YouTube yourself on the official page — GOD AI never takes your password. The AI influencer always carries an AI label. Other channels are studied only for trends, never copied. Views/income are not guaranteed. Agencies charge ₹5,000–15,000/month, which is why this is ₹2,499.</p>
 <p class="small" id="payStatus">Secure Razorpay payment — UPI, card, netbanking. The server verifies every payment, then your plan becomes active on your Login email.</p>
@@ -1141,21 +1141,25 @@ window.downloadAnimePack=downloadAnimePack;window.saveAnimeKeys=saveAnimeKeys;wi
 /* Razorpay LIVE public Key ID only. The secret key never goes in the website — only in the server env. */
 var RAZORPAY_KEY_ID="rzp_live_UGaDXgxZibrqh6";
 var GOD_PLANS={pro:{name:"GOD AI Pro",amount:29900},team:{name:"GOD AI Team",amount:99900},manager:{name:"GOD AI Full Manager",amount:249900}};
-/* Full Manager: before payment the user writes ONLY the channel name —
-   no other field. Without a name the payment page does not open; the name
-   goes with the payment in the Razorpay notes. */
-function managerChannelName(){
+/* Full Manager: before payment the user writes channel name + channel
+   niche (topic) — both are compulsory, nothing else. Without both the
+   payment page does not open; both go with the payment in Razorpay notes. */
+function managerChannelStep(){
   var el=document.getElementById("managerChannelName");
+  var ne=document.getElementById("managerChannelNiche");
   var name=el?String(el.value||"").trim().replace(/\s+/g," "):"";
-  if(name.length<2||name.length>50||!/^[\p{L}\p{N}][\p{L}\p{N} ._\-&']*$/u.test(name)){
-    var msg="Write your channel name first, then pay. Only the name is needed, nothing else.";
-    var st=document.getElementById("payStatus"); if(st)st.textContent=msg;
-    if(typeof toast==="function")toast(msg); else alert(msg);
-    if(el)el.focus();
+  var niche=ne?String(ne.value||"").trim().replace(/\s+/g," "):"";
+  var bad=null;
+  if(name.length<2||name.length>50||!/^[\p{L}\p{N}][\p{L}\p{N} ._\-&']*$/u.test(name))bad={el:el,msg:"Write your channel name first, then pay."};
+  else if(niche.length<2||niche.length>60||!/^[\p{L}\p{N}][\p{L}\p{N} ._\-&'/]*$/u.test(niche))bad={el:ne,msg:"Write your channel niche (topic) too — Full Manager works only with channel name + niche. Example: Hindi comedy."};
+  if(bad){
+    var st=document.getElementById("payStatus"); if(st)st.textContent=bad.msg;
+    if(typeof toast==="function")toast(bad.msg); else alert(bad.msg);
+    if(bad.el)bad.el.focus();
     return null;
   }
-  try{localStorage.setItem("god_manager_channel_name",name);}catch(e){}
-  return name;
+  try{localStorage.setItem("god_manager_channel_name",name);localStorage.setItem("god_manager_channel_niche",niche);}catch(e){}
+  return {name:name,niche:niche};
 }
 function godPayEmail(){
   var el=document.getElementById("uEmail");
@@ -1170,8 +1174,8 @@ function godPayStatus(msg){
 }
 function buyGodPlan(plan){
   var p=GOD_PLANS[plan]; if(!p)return;
-  var channelName=null;
-  if(plan==="manager"){channelName=managerChannelName(); if(!channelName)return;}
+  var channelName=null,channelNiche=null;
+  if(plan==="manager"){var step=managerChannelStep(); if(!step)return; channelName=step.name; channelNiche=step.niche;}
   var email=godPayEmail();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
     godPayStatus("Write your email in Login first, then pay — the plan becomes active on that email. No money was charged.");
@@ -1182,7 +1186,7 @@ function buyGodPlan(plan){
   godPayStatus("Making your secure payment order…");
   /* Server makes the order (fixed amount) — the browser amount is never trusted. */
   fetch(base+"/api/payments/create-order",{method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({plan:plan,email:email,channelName:channelName||undefined})})
+    body:JSON.stringify({plan:plan,email:email,channelName:channelName||undefined,channelNiche:channelNiche||undefined})})
   .then(function(r){return r.json().then(function(d){return{status:r.status,data:d};});})
   .then(function(res){
     if(res.status!==200||!res.data||!res.data.orderId){
@@ -1195,7 +1199,7 @@ function buyGodPlan(plan){
         amount:order.amount,currency:order.currency||"INR",name:"GOD AI",
         description:channelName?p.name+" — "+channelName:p.name,
         prefill:{email:email},
-        notes:channelName?{plan:plan,channel_name:channelName}:{plan:plan},
+        notes:channelName?{plan:plan,channel_name:channelName,channel_niche:channelNiche}:{plan:plan},
         handler:function(r){
           /* Plan becomes active only after server signature verification. */
           godPayStatus("Payment received, verifying on the server…");
@@ -2436,7 +2440,7 @@ function sendHelp(txt){var inp=document.getElementById('hcInput');var q=(txt||in
 var hcInit=false;
 function toggleHelpChat(){var c=document.getElementById('helpChat');c.classList.toggle('open');if(c.classList.contains('open')&&!hcInit){hcInit=true;hcAdd("Hello! I am GOD AI Help. 🙏\nWhere to get an API key, how to connect an account, how to ACTIVATE — I explain everything in simple English.\nPress a button below or write your question.",false);var chips=["Where do I get a free Gemini key?","How do I activate?","How do I connect an account?","ElevenLabs voice key","Auto Free Clips — is a key needed?","Where do I get free photos, videos and sound?","Where is the demo video?"];document.getElementById('hcChips').innerHTML=chips.map(function(s){return '<button class="pill" onclick="sendHelp(this.textContent)">'+s+'</button>';}).join('');}}
 showDemo();renderDemoUrl();
-</script><p style="text-align:center;padding:18px"><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a> · <a href="data-deletion.html">Data Deletion</a></p><p style="text-align:center;padding:10px;font-size:13px;opacity:.8">We can manage about 50 people in a minute. If the site is slow, please try again after some time.</p><script>
+</script><p style="text-align:center;padding:18px"><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a> · <a href="data-deletion.html">Data Deletion</a></p><p style="text-align:center;padding:10px;font-size:13px;opacity:.8">We can manage about 100 people in a minute. If the site is slow, please try again after some time.</p><script>
 function godLiveEmail(){var el=document.getElementById('uEmail');return ((el?el.value.trim():'')||(function(){try{return JSON.parse(localStorage.getItem('godai_godEmail'))||''}catch(e){return ''}})()).toLowerCase()}
 async function godLiveReal(){var el=document.getElementById('godLiveReal');if(!el)return;var em=godLiveEmail();
 if(!em){el.innerHTML='Write your email in <b>Login</b> above first — then your real work will appear here.';return}
