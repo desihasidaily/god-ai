@@ -133,6 +133,9 @@ function publicStatus() {
       keyMode: config.razorpay.keyId.startsWith('rzp_live_') ? 'live'
         : (config.razorpay.keyId.startsWith('rzp_test_') ? 'test' : 'unknown'),
       secretPresent: bool(config.razorpay.keySecret),
+      // Key ID public hoti hai (website checkout me dikhti hai) — sirf last 4,
+      // taaki env me galat Key ID ho toh bina secret dikhaye pakda ja sake.
+      keyIdLast4: config.razorpay.keyId.slice(-4),
       plans: { pro: 299, team: 999, manager: 2499 } },
     // Dono plan roz 1 video; premium = better quality (src/plans.js).
     videoPlans: { normal: { videosPerDay: 1, quality: '720x1280' },
