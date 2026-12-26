@@ -3,7 +3,7 @@
 <title>GOD AI — Free AI Social Media Agent for YouTube, Instagram & Facebook</title>
 <meta name="description" content="GOD AI makes and schedules daily videos with voiceover and free music for YouTube, Instagram and Facebook. Free beta, no payment. Connect your channel and activate GOD AI.">
 <meta name="theme-color" content="#0b0a08">
-<meta name="god-ai-version" content="2026-12-25.3">
+<meta name="god-ai-version" content="2026-12-26.1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="GOD AI">
@@ -953,12 +953,12 @@ document.addEventListener('DOMContentLoaded',function(){if(document.getElementBy
 <!-- GOD AI Anime Series -->
 <section id="anime-series" aria-label="Anime Series free prompt pack" style="border:1px solid #7c3aed;border-radius:22px;padding:22px;margin:28px 0;background:linear-gradient(160deg,rgba(76,29,149,.5),rgba(20,12,40,.95))">
 <h2 style="margin-top:0">🎌 Anime Series — Free Prompt Pack</h2>
-<p class="muted">Sirf apni kahani aur character likho. GOD AI pura prompt pack bana dega — <b>character sheet, style lock, shot-by-shot prompts, dialogue aur voice lines</b> — copy karke Kling / Runway / Hailuo me paste karne ke liye ready. <b>Ye hissa bilkul free hai, koi key nahi chahiye.</b></p>
+<p class="muted">Sirf apni kahani aur character likho. GOD AI pura prompt pack bana dega — <b>character sheet, style lock, shot-by-shot prompts, dialogue aur voice lines</b> — copy karke Kling / Runway / Hailuo me paste karne ke liye ready. <b>Ye hissa bilkul free hai, koi key nahi chahiye.</b> Har prompt me 3D cinematic keywords (camera move, light, depth, colour grade) apne aap jud jate hain, taaki scene flat nahi, film jaisa lage.</p>
 <div class="grid">
 <div class="card"><h3>1) Apni kahani likho</h3>
 <label>Character (naam, umar, look, kapde)</label><input id="animeChar" placeholder="Example: Chotu, 12 saal, neeli topi, peeli shirt, bada sa jhola">
 <label>Kahani / scene</label><textarea id="animeStory" rows="4" placeholder="Example: Chotu apni cycle se doodh pahuchata hai, raste me barish aa jati hai, phir wo ek budhi amma ki madad karta hai"></textarea>
-<label>Style</label><select id="animeStyle"><option>Indian street anime, warm colours, clean line art</option><option>90s retro anime, soft grain</option><option>Modern shonen anime, bold colours</option><option>Watercolour storybook anime</option><option>Chibi cute anime</option></select>
+<label>Style</label><select id="animeStyle"><option>3D cinematic animation, detailed 3D characters and sets</option><option>Indian street anime, warm colours, clean line art</option><option>90s retro anime, soft grain</option><option>Modern shonen anime, bold colours</option><option>Watercolour storybook anime</option><option>Chibi cute anime</option></select>
 <label>Video length</label><select id="animeLen"><option value="30">30 seconds (6 shots)</option><option value="15">15 seconds (3 shots)</option><option value="60">60 seconds (10 shots)</option></select>
 <label>Dialogue language</label><select id="animeLang"><option>Hindi</option><option>Hinglish</option><option>English</option><option>Assamese</option><option>Bengali</option></select>
 <p><button class="gold" onclick="makeAnimePack()">🎌 Free Prompt Pack Banao</button></p></div>
@@ -1015,7 +1015,7 @@ function makeAnimePack(){
   lines.push("Same face, same hairstyle, same clothes in every shot. Character reference image pehle banao, phir har shot me wahi reference use karo.");
   lines.push("");
   lines.push("STYLE LOCK (har prompt ke aakhir me ye line jodo):");
-  lines.push(st+", consistent character design, expressive eyes, smooth animation, cinematic lighting, vertical 9:16");
+  lines.push(st+", consistent character design, expressive eyes, smooth animation, layered depth (foreground, midground, background), slow orbital camera move with gentle parallax, soft volumetric light rays through light haze, warm key light with cool rim light, rich surface detail on wood, cloth and stone, shallow depth of field with subject in sharp focus, cinematic warm-and-teal colour grade, soft shadows with glowing practical lights, vertical 9:16, no text, no watermark");
   lines.push("");
   lines.push("NEGATIVE PROMPT:");
   lines.push("different face, changed clothes, extra fingers, deformed hands, blurry, watermark, text, logo, low quality");
@@ -1024,7 +1024,7 @@ function makeAnimePack(){
   lines.push("");
   shots.forEach(function(sh,i){
     lines.push("--- SHOT "+(i+1)+" ("+per+"s) ---");
-    lines.push("PROMPT: "+sh.beat+". Scene: "+sh.scene+". Character: "+ch+". "+st+", consistent character design, expressive eyes, smooth animation, cinematic lighting, vertical 9:16");
+    lines.push("PROMPT: "+sh.beat+". Scene: "+sh.scene+". Character: "+ch+". "+st+", consistent character design, expressive eyes, smooth animation, layered depth (foreground, midground, background), slow orbital camera move with gentle parallax, soft volumetric light rays through light haze, warm key light with cool rim light, rich surface detail on wood, cloth and stone, shallow depth of field with subject in sharp focus, cinematic warm-and-teal colour grade, soft shadows with glowing practical lights, vertical 9:16, no text, no watermark");
     lines.push("CAMERA: "+(i===0?"slow zoom in":(i===n-1?"slow zoom out, end frame hold":"smooth follow, halka pan")));
     lines.push("DIALOGUE ("+lang+"): "+(i===0?"Character apna naam aur kaam bole, khushi se.":(i===n-1?"Character aakhri line bole — seekh ya jeet wali baat.":"Scene ke hisab se chhoti si line, natural boli me.")));
     lines.push("VOICE LINE: Upar wali dialogue ko "+lang+" me natural awaaz me bolo, background music halka rakho.");
