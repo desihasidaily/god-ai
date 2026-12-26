@@ -5,7 +5,9 @@
  * Flow (official Razorpay checkout flow, server-first):
  *   1. POST /api/payments/create-order {plan|product, email, channelName}
  *      Server fixed amount se Razorpay Order banata hai (browser amount
- *      kabhi trust nahi). Order record server par save hota hai.
+ *      kabhi trust nahi). Sirf donation products (JyotirAI / APK Test Lab / MEW LIVE) me donor apna amount
+ *      choose karta hai; server use ₹10–₹100,000 ke andar validate karke
+ *      order/record me lock kar deta hai. Order record server par save hota hai.
  *   2. Website checkout order_id ke sath khulta hai.
  *   3. POST /api/payments/verify {razorpay_order_id, razorpay_payment_id,
  *      razorpay_signature}
@@ -41,9 +43,59 @@ const PRODUCTS = {
     amountPaise: 34900, coins: 1000 },
   mew_coins_5000: { id: 'mew_coins_5000', kind: 'mew_coins', label: 'MEW LIVE 5000 Coins',
     amountPaise: 149900, coins: 5000 },
+  /* JyotirAI voluntary support. Amount donor choose karta hai, isliye
+     catalogue me fixed amount nahi hai; createOrder server-side range
+     validate karke amount order record me lock karta hai. Donation se
+     koi paid feature/premium nahi milta — JyotirAI sab ke liye free hai. */
+  jyotir_donation: { id: 'jyotir_donation', kind: 'donation',
+    label: 'JyotirAI Support Donation', amountPaise: null,
+    source: 'jyotirai', appName: 'JyotirAI', receiptPrefix: 'jyotir',
+    minAmountPaise: 1000, maxAmountPaise: 10000000 },
+  /* APK Test Lab voluntary support — same rules: donor-chosen amount,
+     server-validated, no paid feature unlocks, tool stays free. */
+  apk_donation: { id: 'apk_donation', kind: 'donation',
+    label: 'APK Test Lab Support Donation', amountPaise: null,
+    source: 'apk-test-lab', appName: 'APK Test Lab', receiptPrefix: 'apk',
+    minAmountPaise: 1000, maxAmountPaise: 10000000 },
+  /* MEW LIVE voluntary support — donation only, gives no coins/gifts;
+     coin packs stay separate products above. */
+  mew_donation: { id: 'mew_donation', kind: 'donation',
+    label: 'MEW LIVE Support Donation', amountPaise: null,
+    source: 'mew-live', appName: 'MEW LIVE', receiptPrefix: 'mew',
+    minAmountPaise: 1000, maxAmountPaise: 10000000 },
 };
+const DONATION_MIN_RUPEES = 10;
+const DONATION_MAX_RUPEES = 100000;
 const PLAN_RANK = { pro: 1, team: 2, manager: 3 };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function cleanText(value, max) {
+  return String(value || '').replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+/* Donation amount sirf whole rupees, server range ke andar. Browser se
+   amountPaise kabhi nahi liya jata, taaki paise-level tampering na ho. */
+function donationAmountPaise(input = {}) {
+  const rupees = Number(input.amountRupees ?? input.donationAmount ?? input.amount);
+  if (!Number.isFinite(rupees) || !Number.isInteger(rupees) ||
+      rupees < DONATION_MIN_RUPEES || rupees > DONATION_MAX_RUPEES) {
+    throw fail(400, 'donation_amount_invalid',
+      `Please choose a support amount between ₹${DONATION_MIN_RUPEES} and ₹${DONATION_MAX_RUPEES.toLocaleString('en-IN')}. No money was charged.`);
+  }
+  return rupees * 100;
+}
+
+function productForRecord(record) {
+  const base = PRODUCTS[record && record.product];
+  if (!base) return null;
+  if (base.kind !== 'donation') return base;
+  const amountPaise = Number(record.amountPaise);
+  if (!Number.isInteger(amountPaise) ||
+      amountPaise < base.minAmountPaise || amountPaise > base.maxAmountPaise ||
+      amountPaise % 100 !== 0) return null;
+  return { ...base, amountPaise };
+}
 
 const cfgOf = (deps) => (deps && deps.cfg) || config.razorpay;
 const storeOf = (deps) => (deps && deps.storeImpl) || store;
@@ -86,22 +138,33 @@ async function createOrder(input = {}, deps) {
     throw fail(503, 'payment_not_configured',
       'Payment abhi server par set nahi hai. Paisa nahi katega.');
   }
-  const product = PRODUCTS[String(input.plan || input.product || '').trim().toLowerCase()];
-  if (!product) throw fail(400, 'unknown_plan', 'Ye plan nahi mila.');
+  const catalogueProduct = PRODUCTS[String(input.plan || input.product || '').trim().toLowerCase()];
+  if (!catalogueProduct) throw fail(400, 'unknown_plan', 'Ye plan nahi mila.');
+  const product = catalogueProduct.kind === 'donation'
+    ? { ...catalogueProduct, amountPaise: donationAmountPaise(input) }
+    : catalogueProduct;
   const email = String(input.email || '').trim().toLowerCase();
   if (product.kind === 'plan' && !EMAIL_RE.test(email)) {
     throw fail(400, 'valid_email_required',
       'Pehle Login me apna email likho, phir payment karo — plan usi email par active hoga.');
   }
+  if (email && !EMAIL_RE.test(email)) {
+    throw fail(400, 'valid_email_required',
+      'Please enter a valid email, or leave the email box empty. No money was charged.');
+  }
+  const donorName = product.kind === 'donation' ? cleanText(input.donorName || input.name, 60) : '';
+  const donorMessage = product.kind === 'donation' ? cleanText(input.message, 200) : '';
   let channelName = null;
   if (product.needsChannelName) {
     const step = channelNameStep(input.channelName || '');
     if (!step.ok) throw fail(400, 'channel_name_required', step.error);
     channelName = step.channelName;
   }
-  const receipt = `god_${product.id}_${randomUUID().replace(/-/g, '').slice(0, 16)}`.slice(0, 40);
+  const receiptPrefix = product.kind === 'donation' ? (product.receiptPrefix || 'donate') : 'god';
+  const receipt = `${receiptPrefix}_${product.id}_${randomUUID().replace(/-/g, '').slice(0, 16)}`.slice(0, 40);
   const notes = { product: product.id, kind: product.kind };
-  if (email) notes.email = email;
+  if (product.kind === 'donation') notes.source = product.source || 'donation';
+  if (email && product.kind !== 'donation') notes.email = email;
   if (channelName) notes.channel_name = channelName;
   const order = await razorpayApi(deps, 'POST', '/orders', {
     amount: product.amountPaise, currency: 'INR', receipt, notes,
@@ -113,9 +176,14 @@ async function createOrder(input = {}, deps) {
     orderId: order.id, product: product.id, productKind: product.kind,
     amountPaise: product.amountPaise, currency: 'INR', email: email || null,
     channelName, status: 'created', receipt,
+    ...(product.kind === 'donation' ? {
+      source: product.source || 'donation', donorName: donorName || null,
+      donorMessage: donorMessage || null,
+    } : {}),
   });
   return { ok: true, keyId: cfgOf(deps).keyId, orderId: order.id,
-    amount: product.amountPaise, currency: 'INR', product: product.id,
+    amount: product.amountPaise, amountRupees: product.amountPaise / 100,
+    currency: 'INR', product: product.id,
     label: product.label, channelName, recordId: record.id };
 }
 
@@ -157,7 +225,7 @@ async function verifyPayment(input = {}, deps) {
       throw fail(404, 'order_not_found',
         'Ye order server par nahi mila. Payment ID sambhal kar rakho aur report karo.');
     }
-    const product = PRODUCTS[record.product];
+    const product = productForRecord(record);
     if (!product || record.amountPaise !== product.amountPaise) {
       throw fail(409, 'order_amount_mismatch', 'Order amount match nahi hua. Plan active nahi hua.');
     }
@@ -227,6 +295,14 @@ async function verifyPayment(input = {}, deps) {
 function verifiedResponse(record, product, alreadyVerified) {
   const base = { ok: true, verified: true, alreadyVerified: !!alreadyVerified,
     product: product.id, orderId: record.orderId, paymentId: record.paymentId };
+  if (product.kind === 'donation') {
+    const amountRupees = record.amountPaise / 100;
+    return { ...base, amountPaise: record.amountPaise, amountRupees,
+      donorName: record.donorName || null,
+      message: alreadyVerified
+        ? `This support payment was already verified. Thank you for supporting ${product.appName || 'us'}.`
+        : `Thank you for supporting ${product.appName || 'us'} with ₹${amountRupees.toLocaleString('en-IN')}. Your support helps keep ${product.appName || 'it'} free for everyone.` };
+  }
   if (product.kind === 'mew_coins') {
     return { ...base, coins: product.coins,
       coinsToAdd: alreadyVerified ? 0 : product.coins,
@@ -241,5 +317,5 @@ function verifiedResponse(record, product, alreadyVerified) {
       : `${product.label} active ho gaya.` };
 }
 
-module.exports = { PRODUCTS, configured, createOrder, verifyPayment,
-  expectedSignature, signatureOk };
+module.exports = { PRODUCTS, DONATION_MIN_RUPEES, DONATION_MAX_RUPEES,
+  configured, createOrder, verifyPayment, expectedSignature, signatureOk };
