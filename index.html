@@ -355,6 +355,100 @@ img{max-width:100%}
 </head><body>
 <header><div><div class="logo">GOD <span>AI</span></div><div class="tag">YOUR SOCIAL MEDIA AGENT</div></div><div class="sp"></div>
 <button class="pill" onclick="installApp()">Install App</button><button class="gold" id="topLoginBtn" type="button" onclick="return openLoginModal()">Login</button></header>
+<style>
+#godQueueNotice{max-width:1120px;margin:14px auto 0;padding:12px 16px;border:1px solid #6b571f;border-radius:16px;background:linear-gradient(135deg,#241b08,#15120c);display:flex;gap:12px;align-items:flex-start}
+#godQueueNotice p{margin:0;flex:1;color:#f5efe4;font-size:14px;line-height:1.5}
+#godQueueNotice b{color:#ffd76a}
+#godQueueNotice button{flex:0 0 auto;background:none;border:1px solid #6b571f;color:#e8ddc6;border-radius:99px;width:32px;height:32px;font-size:16px;line-height:1;cursor:pointer}
+@media(max-width:640px){#godQueueNotice{margin:10px 12px 0;padding:11px 13px}#godQueueNotice p{font-size:13px}}
+</style>
+<div id="godQueueNotice" role="status" aria-live="polite"><p><b id="godQueueNoticeTitle">High demand notice:</b> <span id="godQueueNoticeText">videos are made one at a time to keep quality high. Your video may take a few minutes — please keep this page open. If the server restarts, your request stays in the queue; if it does not start, please try again.</span></p><button type="button" id="godQueueNoticeClose" aria-label="Close notice" onclick="document.getElementById('godQueueNotice').remove()">×</button></div>
+<script>
+/* god-queue-notice-i18n-v1: built-in notice translations for main languages.
+   The notice stays translatable, so the site Google-Translate flow
+   translates it for every other website language. */
+(function(){
+'use strict';
+var T={
+en:{t:'High demand notice:',b:'videos are made one at a time to keep quality high. Your video may take a few minutes — please keep this page open. If the server restarts, your request stays in the queue; if it does not start, please try again.',c:'Close notice'},
+hi:{t:'ज़्यादा मांग की सूचना:',b:'गुणवत्ता अच्छी रखने के लिए वीडियो एक-एक करके बनाए जाते हैं। आपके वीडियो में कुछ मिनट लग सकते हैं — कृपया यह पेज खुला रखें। अगर सर्वर फिर से चालू हो, तो आपकी रिक्वेस्ट लाइन में रहेगी; अगर शुरू न हो, तो कृपया फिर कोशिश करें।',c:'सूचना बंद करें'},
+bn:{t:'বেশি চাহিদার নোটিশ:',b:'মান ভালো রাখতে ভিডিও একে একে তৈরি করা হয়। আপনার ভিডিওতে কয়েক মিনিট লাগতে পারে — অনুগ্রহ করে এই পেজটি খোলা রাখুন। সার্ভার আবার চালু হলে আপনার অনুরোধ লাইনে থাকবে; শুরু না হলে অনুগ্রহ করে আবার চেষ্টা করুন।',c:'নোটিশ বন্ধ করুন'},
+as:{t:'অধিক চাহিদাৰ জাননী:',b:'মান ভাল ৰাখিবলৈ ভিডিঅ’বোৰ এটা এটাকৈ বনোৱা হয়। আপোনাৰ ভিডিঅ’ত কেইমিনিটমান লাগিব পাৰে — অনুগ্ৰহ কৰি এই পৃষ্ঠাটো খোলা ৰাখক। চাৰ্ভাৰ পুনৰ আৰম্ভ হ’লে আপোনাৰ অনুৰোধ শাৰীত থাকিব; আৰম্ভ নহ’লে অনুগ্ৰহ কৰি আকৌ চেষ্টা কৰক।',c:'জাননী বন্ধ কৰক'},
+ta:{t:'அதிக தேவை அறிவிப்பு:',b:'தரத்தை நன்றாக வைத்திருக்க வீடியோக்கள் ஒவ்வொன்றாக உருவாக்கப்படுகின்றன. உங்கள் வீடியோவுக்கு சில நிமிடங்கள் ஆகலாம் — தயவுசெய்து இந்தப் பக்கத்தைத் திறந்து வைத்திருங்கள். சர்வர் மீண்டும் தொடங்கினால், உங்கள் கோரிக்கை வரிசையில் இருக்கும்; தொடங்கவில்லை என்றால், தயவுசெய்து மீண்டும் முயற்சிக்கவும்.',c:'அறிவிப்பை மூடு'},
+te:{t:'ఎక్కువ డిమాండ్ నోటీసు:',b:'నాణ్యత బాగుండేందుకు వీడియోలు ఒక్కొక్కటిగా తయారు చేస్తారు. మీ వీడియోకు కొన్ని నిమిషాలు పట్టవచ్చు — దయచేసి ఈ పేజీని తెరిచి ఉంచండి. సర్వర్ మళ్లీ ప్రారంభమైతే, మీ అభ్యర్థన వరుసలోనే ఉంటుంది; ప్రారంభం కాకపోతే, దయచేసి మళ్లీ ప్రయత్నించండి.',c:'నోటీసు మూసివేయండి'},
+mr:{t:'जास्त मागणीची सूचना:',b:'दर्जा चांगला ठेवण्यासाठी व्हिडिओ एक-एक करून बनवले जातात. तुमच्या व्हिडिओला काही मिनिटे लागू शकतात — कृपया हे पेज उघडे ठेवा. सर्व्हर पुन्हा सुरू झाला, तर तुमची विनंती रांगेत राहील; सुरू झाली नाही, तर कृपया पुन्हा प्रयत्न करा.',c:'सूचना बंद करा'},
+gu:{t:'વધુ માંગની નોંધ:',b:'ગુણવત્તા સારી રાખવા વિડિયો એક-એક કરીને બનાવવામાં આવે છે. તમારા વિડિયોમાં થોડી મિનિટ લાગી શકે છે — કૃપયા આ પેજ ખુલ્લું રાખો. સર્વર ફરી શરૂ થાય તો તમારી વિનંતી લાઇનમાં રહેશે; શરૂ ન થાય તો કૃપયા ફરી પ્રયત્ન કરો.',c:'નોંધ બંધ કરો'},
+pa:{t:'ਵੱਧ ਮੰਗ ਦੀ ਸੂਚਨਾ:',b:'ਕੁਆਲਿਟੀ ਚੰਗੀ ਰੱਖਣ ਲਈ ਵੀਡੀਓ ਇੱਕ-ਇੱਕ ਕਰਕੇ ਬਣਾਏ ਜਾਂਦੇ ਹਨ। ਤੁਹਾਡੀ ਵੀਡੀਓ ਨੂੰ ਕੁਝ ਮਿੰਟ ਲੱਗ ਸਕਦੇ ਹਨ — ਕਿਰਪਾ ਕਰਕੇ ਇਹ ਪੇਜ ਖੁੱਲ੍ਹਾ ਰੱਖੋ। ਜੇ ਸਰਵਰ ਮੁੜ ਚਾਲੂ ਹੋਵੇ, ਤਾਂ ਤੁਹਾਡੀ ਬੇਨਤੀ ਲਾਈਨ ਵਿੱਚ ਰਹੇਗੀ; ਜੇ ਸ਼ੁਰੂ ਨਾ ਹੋਵੇ, ਤਾਂ ਕਿਰਪਾ ਕਰਕੇ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',c:'ਸੂਚਨਾ ਬੰਦ ਕਰੋ'},
+ml:{t:'ഉയർന്ന ഡിമാൻഡ് അറിയിപ്പ്:',b:'നിലവാരം നന്നായി നിലനിർത്താൻ വീഡിയോകൾ ഓരോന്നായി ഉണ്ടാക്കുന്നു. നിങ്ങളുടെ വീഡിയോയ്ക്ക് കുറച്ച് മിനിറ്റ് എടുത്തേക്കാം — ദയവായി ഈ പേജ് തുറന്നു വയ്ക്കുക. സെർവർ വീണ്ടും തുടങ്ങിയാൽ നിങ്ങളുടെ അഭ്യർത്ഥന ക്യൂവിൽ തന്നെ ഉണ്ടാകും; തുടങ്ങിയില്ലെങ്കിൽ ദയവായി വീണ്ടും ശ്രമിക്കുക.',c:'അറിയിപ്പ് അടയ്ക്കുക'},
+kn:{t:'ಹೆಚ್ಚಿನ ಬೇಡಿಕೆಯ ಸೂಚನೆ:',b:'ಗುಣಮಟ್ಟ ಚೆನ್ನಾಗಿರಲು ವೀಡಿಯೊಗಳನ್ನು ಒಂದೊಂದಾಗಿ ಮಾಡಲಾಗುತ್ತದೆ. ನಿಮ್ಮ ವೀಡಿಯೊಗೆ ಕೆಲವು ನಿಮಿಷಗಳು ಬೇಕಾಗಬಹುದು — ದಯವಿಟ್ಟು ಈ ಪುಟವನ್ನು ತೆರೆದಿಡಿ. ಸರ್ವರ್ ಮತ್ತೆ ಆರಂಭವಾದರೆ, ನಿಮ್ಮ ವಿನಂತಿ ಸರದಿಯಲ್ಲೇ ಇರುತ್ತದೆ; ಆರಂಭವಾಗದಿದ್ದರೆ, ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',c:'ಸೂಚನೆ ಮುಚ್ಚಿ'},
+or:{t:'ଅଧିକ ଚାହିଦା ସୂଚନା:',b:'ମାନ ଭଲ ରଖିବା ପାଇଁ ଭିଡିଓ ଗୋଟିଏ ଗୋଟିଏ କରି ତିଆରି ହୁଏ। ଆପଣଙ୍କ ଭିଡିଓକୁ କିଛି ମିନିଟ୍ ଲାଗିପାରେ — ଦୟାକରି ଏହି ପୃଷ୍ଠା ଖୋଲା ରଖନ୍ତୁ। ସର୍ଭର ପୁଣି ଆରମ୍ଭ ହେଲେ, ଆପଣଙ୍କ ଅନୁରୋଧ ଧାଡ଼ିରେ ରହିବ; ଆରମ୍ଭ ନହେଲେ, ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',c:'ସୂଚନା ବନ୍ଦ କରନ୍ତୁ'},
+ur:{t:'زیادہ مانگ کا نوٹس:',b:'معیار اچھا رکھنے کے لیے ویڈیوز ایک ایک کر کے بنائی جاتی ہیں۔ آپ کی ویڈیو میں چند منٹ لگ سکتے ہیں — براہ کرم یہ صفحہ کھلا رکھیں۔ اگر سرور دوبارہ شروع ہو تو آپ کی درخواست قطار میں رہے گی؛ اگر شروع نہ ہو تو براہ کرم دوبارہ کوشش کریں۔',c:'نوٹس بند کریں'}
+};
+var cur='en',builtIn=true,applying=false;
+function els(){return{n:document.getElementById('godQueueNotice'),t:document.getElementById('godQueueNoticeTitle'),b:document.getElementById('godQueueNoticeText'),c:document.getElementById('godQueueNoticeClose')}}
+function setText(code,tr){
+ var e=els();if(!e.n||!e.t||!e.b)return;
+ applying=true;
+ e.t.textContent=tr.t;e.b.textContent=tr.b;
+ if(e.c)e.c.setAttribute('aria-label',tr.c);
+ e.n.lang=code;e.n.dir=(code==='ur'||code==='ar'||code==='fa')?'rtl':'ltr';
+ applying=false;
+}
+function googleFallback(code){
+ /* Only needed when switching from a built-in language to another language:
+    the site translator may have stored the built-in text as the original. */
+ var body=new URLSearchParams();
+ body.set('client','gtx');body.set('sl','en');body.set('tl',code);body.set('dt','t');
+ body.set('q',[T.en.t,T.en.b,T.en.c].join('\n'));
+ fetch('https://translate.googleapis.com/translate_a/single',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:body.toString()})
+ .then(function(r){if(!r.ok)throw new Error('translate');return r.json()})
+ .then(function(data){
+  if(cur!==code||builtIn)return;
+  var parts=[],cur2='';
+  (data&&data[0]||[]).forEach(function(p){
+   if(!p)return;
+   if(p[0])cur2+=p[0];
+   if(p[1]&&/\n$/.test(p[1])){parts.push(cur2.replace(/\n$/,''));cur2=''}
+  });
+  if(cur2)parts.push(cur2);
+  if(parts.length>=2)setText(code,{t:parts[0].trim(),b:parts[1].trim(),c:(parts[2]||T.en.c).trim()});
+ }).catch(function(){/* English notice stays if translation cannot load */});
+}
+function apply(code,fromUser){
+ code=String(code||'en');
+ var base=code.split('-')[0];
+ if(T[base]){
+  cur=base;builtIn=true;setText(base,T[base]);
+ }else{
+  var wasBuiltIn=builtIn;
+  cur=code;builtIn=false;setText('en',T.en);
+  if(fromUser&&wasBuiltIn)googleFallback(code);
+ }
+}
+window.applyGodQueueNoticeLanguage=apply;
+window.GOD_QUEUE_NOTICE_LANGUAGES=Object.keys(T);
+document.addEventListener('change',function(e){
+ if(e.target&&e.target.id==='siteLangSelect')apply(e.target.value,true);
+});
+document.addEventListener('click',function(e){
+ var b=e.target.closest?e.target.closest('.siteLangChip'):null;
+ if(b)apply(b.dataset.lang,true);
+});
+/* If the site translator overwrites a built-in translation, restore it. */
+var notice=document.getElementById('godQueueNotice');
+if(notice&&window.MutationObserver){
+ new MutationObserver(function(){
+  if(applying||!builtIn||!T[cur])return;
+  var e=els();
+  if(e.t&&e.b&&(e.t.textContent!==T[cur].t||e.b.textContent!==T[cur].b))setText(cur,T[cur]);
+ }).observe(notice,{childList:true,subtree:true,characterData:true});
+}
+var saved='en';
+try{saved=localStorage.getItem('god_site_language')||'en'}catch(e){}
+if(T[String(saved).split('-')[0]])apply(saved,false);
+else{cur=saved;builtIn=false}
+})();
+</script>
 <!-- GOD AI website language: full English source + major global languages -->
 <style>
 .siteLangBar{max-width:1120px;margin:14px auto 0;padding:14px 16px;border:1px solid #6b571f;border-radius:18px;background:linear-gradient(135deg,#1d170b,#12100c)}
@@ -2885,7 +2979,11 @@ var LANGS=[
 {code:'te',name:'Telugu',native:'తెలుగు'},
 {code:'mr',name:'Marathi',native:'मराठी'},
 {code:'as',name:'Assamese',native:'অসমীয়া'},
-{code:'pa',name:'Punjabi',native:'ਪੰਜਾਬੀ'}
+{code:'pa',name:'Punjabi',native:'ਪੰਜਾਬੀ'},
+{code:'gu',name:'Gujarati',native:'ગુજરાતી'},
+{code:'ml',name:'Malayalam',native:'മലയാളം'},
+{code:'kn',name:'Kannada',native:'ಕನ್ನಡ'},
+{code:'or',name:'Odia',native:'ଓଡ଼ିଆ'}
 ];
 var KEY='god_site_language',CACHE_KEY='god_site_i18n_cache_v1';
 var current='en',requestId=0,observer=null,applying=false,pendingRoots=new Set(),pendingTimer=null;
