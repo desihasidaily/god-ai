@@ -21,6 +21,18 @@ const payments = require('./payments');
 const mew = require('./mew');
 const editor = require('./editor');
 const verify = require('./verify'); // 5 verify agents gate
+const style3d = require('./style3d'); // apna 3D style engine
+const brandLib = require('./brand'); // fixed brand style per user
+const mechanism = require('./mechanism'); // auto mechanism/growth/safety/promo
+const world = require('./world'); // World Engine
+const director = require('./director'); // Clean Director training
+const voiceEngine = require('./voice'); // human-like neural voice
+const vgraphics = require('./vgraphics'); // free virtual graphics
+const storage = require('./storage'); // copy-first backup (Telegram/Supabase)
+const longform = require('./longform'); // long video chapter engine (3-15 min)
+const fresh = require('./fresh'); // fresh illustration (normal default)
+const civilization = require('./civilization'); // AI Civilization: 25 agents + memory, isi free server par
+const civilizationWorld = require('./civilization-world'); // 3D world sync (https, mixed-content fix)
 
 const hits = new Map(); // simple per-IP rate limit
 const reportHits = new Map(); // problem reports: max 5/hour/IP
@@ -34,9 +46,20 @@ function rateLimited(ip) {
   return list.length > 120; // 120 req/min/IP
 }
 
+/* Safety headers har response par: clickjacking, MIME-sniffing aur
+   referrer leak band; API jawab cache me nahi rakha jata. */
+function securityHeaders(res) {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  // Media website (dusri origin) se chalta hai, isliye CORP cross-origin.
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+}
 function send(res, status, body) {
   const data = JSON.stringify(body);
-  res.writeHead(status, { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) });
+  securityHeaders(res);
+  res.writeHead(status, { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data), 'Cache-Control': 'no-store' });
   res.end(data);
 }
 
@@ -60,21 +83,38 @@ function healthBody() {
     guardian: safeStatus(() => guardian.guardianStatus()),
     editor: safeStatus(() => editor.editorStatus()),
     verify: safeStatus(() => verify.verifyStatus()),
+    style3d: safeStatus(() => style3d.style3dStatus()),
+    brandStyle: safeStatus(() => brandLib.brandStatus()),
+    mechanism: safeStatus(() => mechanism.mechanismStatus()),
+    world: safeStatus(() => world.worldStatus()),
+    cleanDirector: safeStatus(() => director.directorStatus()),
+    voice: safeStatus(() => voiceEngine.voiceStatus()),
+    virtualGraphics: safeStatus(() => vgraphics.vgraphicsStatus()),
+    instagramTrends: safeStatus(() => trends.instagramTrendStatus()),
+    backup: safeStatus(() => storage.backupStatus()),
+    longform: safeStatus(() => longform.longformStatus()),
+    fresh: safeStatus(() => fresh.freshStatus()),
+    civilization: safeStatus(() => civilization.civilizationStatus()),
+    civilizationWorld: safeStatus(() => civilizationWorld.civilizationWorldStatus()),
     clones: safeStatus(() => clones.clonesStatus(lanes)) };
   healthCache = { at: now, body };
   return { ...body, time: new Date(now).toISOString() };
 }
 
-function readJson(req) {
+function readJson(req, limitBytes = 1024 * 1024) {
   return new Promise((resolve, reject) => {
     let size = 0;
+    let tooBig = false;
     const chunks = [];
     req.on('data', (c) => {
       size += c.length;
-      if (size > 1024 * 1024) { reject(new Error('body_too_large')); req.destroy(); }
-      else chunks.push(c);
+      // Limit se bada body drain karo (store nahi) taaki client ko
+      // saaf 413/400 jawab mile, kata huwa connection nahi.
+      if (size > limitBytes) { tooBig = true; return; }
+      chunks.push(c);
     });
     req.on('end', () => {
+      if (tooBig) return reject(new Error('body_too_large'));
       if (!chunks.length) return resolve({});
       try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); }
       catch { reject(new Error('invalid_json')); }
@@ -116,6 +156,17 @@ function publicReport(report) {
     confirmationUrl };
 }
 
+async function providersSafeInstagramTrends(ig, niche, hashtags) {
+  try {
+    const providers = require('./providers');
+    return await providers.instagramTrendSignals(ig, { niche, hashtags });
+  } catch {
+    return { status: 'instagram_trend_unavailable', mediaSeen: 0,
+      categories: [], formats: [], weights: {},
+      note: 'Instagram trend check could not run right now; reconnect Instagram and try again.' };
+  }
+}
+
 async function handler(req, res) {
   const url = new URL(req.url, config.publicBaseUrl);
   const path = url.pathname.replace(/\/$/, '') || '/';
@@ -127,6 +178,16 @@ async function handler(req, res) {
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-api-key, x-admin-key');
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
   }
+  // AI Civilization world sync: page https://desihasidaily.github.io se
+  // aata hai; is ek public route par CORS * hai (koi auth nahi, koi
+  // secret nahi — sirf world snapshot, clock-monotonic rule ke saath).
+  if (path === '/api/civilization-world') {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+    res.setHeader('Access-Control-Max-Age', '86400');
+  }
+  securityHeaders(res);
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   // Health/keepalive ping kabhi rate-limit ya bhaari kaam ke peeche nahi.
   if (req.method === 'GET' && (path === '/' || path === '/health' || path === '/api/health')) {
@@ -139,6 +200,49 @@ async function handler(req, res) {
   try {
     // Public (health upar fast-path me hai)
     if (req.method === 'GET' && path === '/api/status') return send(res, 200, publicStatus());
+    if (req.method === 'GET' && path === '/api/backup/status') {
+      return send(res, 200, { ok: true, backup: storage.backupStatus() });
+    }
+    // AI Civilization: 25 agents server par jeete hain, memory ke saath.
+    // Page sirf display hai; duniya server par non-stop chalti hai.
+    if (req.method === 'GET' && path === '/api/civilization') {
+      return send(res, 200, await civilization.getState());
+    }
+    if (req.method === 'GET' && path === '/api/civilization/agent') {
+      const mem = await civilization.getAgentMemory(url.searchParams.get('name') || '');
+      return mem ? send(res, 200, mem)
+        : send(res, 404, { error: 'agent_not_found', message: 'Ye agent nahi mila.' });
+    }
+    if (req.method === 'POST' && path === '/api/civilization/visit') {
+      const body = await readJson(req).catch(() => ({}));
+      return send(res, 200, await civilization.recordVisit(!!body.shared));
+    }
+    // AI Civilization 3D world sync (https): wahi ek world, hamesha
+    // aage badhta hai. GET snapshot ya 404, POST max 2MB, purana/reset
+    // clock 409. Koi delete/reset route hai hi nahi.
+    if (req.method === 'GET' && path === '/api/civilization-world') {
+      const r = await civilizationWorld.getWorld();
+      return send(res, r.status, r.body);
+    }
+    if (req.method === 'POST' && path === '/api/civilization-world') {
+      let body;
+      try {
+        body = await readJson(req, 2 * 1024 * 1024);
+      } catch (e) {
+        if (e.message === 'body_too_large') {
+          return send(res, 413, { ok: false, error: 'snapshot too large (max 2MB)' });
+        }
+        return send(res, 400, { ok: false, error: 'body is not valid JSON' });
+      }
+      const r = await civilizationWorld.saveWorld(body);
+      return send(res, r.status, r.body);
+    }
+    // Visitor agent ko asli chhota kaam de sakta hai (whitelist type hi).
+    if (req.method === 'POST' && path === '/api/civilization/task') {
+      const body = await readJson(req).catch(() => ({}));
+      const result = await civilization.doVisitorTask(body.type, body.topic);
+      return send(res, result.ok ? 200 : 400, result);
+    }
     // Guardian ka roz ka page update: website ye padh kar khud update
     // ho jata hai (trend topic, tip, feature note, system status).
     if (req.method === 'GET' && path === '/api/page-updates') {
@@ -161,6 +265,115 @@ async function handler(req, res) {
           qualityTier: url.searchParams.get('tier') === 'premium'
             ? 'premium' : 'normal' }) });
     }
+    // 3D Style Engine: story do, top-3 style suggestion + scene plan lo.
+    if (req.method === 'GET' && path === '/api/mechanism') {
+      return send(res, 200, { ok: true, ...mechanism.mechanismStatus() });
+    }
+    if (req.method === 'GET' && path === '/api/mechanism/plan') {
+      const plan = mechanism.mechanismPlan({
+        title: url.searchParams.get('title') || '',
+        lines: [url.searchParams.get('story') || ''].filter(Boolean),
+        niche: url.searchParams.get('niche') || '',
+        language: url.searchParams.get('language') || 'hi' });
+      return send(res, 200, { ok: true, plan });
+    }
+    if (req.method === 'GET' && path === '/api/world') {
+      const w = world.detectWorld(url.searchParams.get('story') || '',
+        url.searchParams.get('niche') || '');
+      return send(res, 200, { ok: true, ...world.worldStatus(), detected: w });
+    }
+    if (req.method === 'GET' && path === '/api/director') {
+      const story = url.searchParams.get('story') || '';
+      const plan = style3d.planStyle3d({ lines: [story].filter(Boolean),
+        realistic: true });
+      return send(res, 200, { ok: true, ...director.directorStatus(),
+        scenePlan: plan.scenes.map((sc) => ({
+          prop: sc.prop,
+          director: director.directScene(sc, { pro: true }) })) });
+    }
+    // Long video plan: title/story do, chapters + segments + timestamps lo.
+    if (req.method === 'GET' && path === '/api/longform/plan') {
+      const plan = longform.planLongVideo({
+        title: url.searchParams.get('title') || '',
+        topic: url.searchParams.get('topic') || '',
+        story: url.searchParams.get('story') || '',
+        niche: url.searchParams.get('niche') || '',
+        language: url.searchParams.get('language') === 'en' ? 'en' : 'hi',
+        targetMinutes: Number(url.searchParams.get('minutes')) || 8,
+        qualityTier: url.searchParams.get('tier') === 'premium'
+          ? 'premium' : 'normal' });
+      return send(res, 200, { ok: true, ...longform.longformStatus(), plan });
+    }
+    // Fresh illustration plan: script lines do, scene per line lo.
+    if (req.method === 'GET' && path === '/api/fresh/plan') {
+      const lines = String(url.searchParams.get('lines') || '')
+        .split('|').map((x) => x.trim()).filter(Boolean).slice(0, 6);
+      const plan = fresh.planFreshScenes({
+        title: url.searchParams.get('title') || '', lines });
+      return send(res, 200, { ok: true, ...fresh.freshStatus(), plan });
+    }
+    if (req.method === 'GET' && path === '/api/style3d/realistic') {
+      return send(res, 200, { ok: true, ...style3d.realisticStatus() });
+    }
+    if (req.method === 'GET' && path === '/api/style3d/suggest') {
+      const plan = style3d.planStyle3d({
+        topic: url.searchParams.get('topic') || '',
+        title: url.searchParams.get('title') || '',
+        realistic: url.searchParams.get('realistic') !== '0',
+        lines: [url.searchParams.get('story') || ''].filter(Boolean) });
+      return send(res, 200, { ok: true, ...style3d.style3dStatus(),
+        suggestions: plan.suggestions,
+        chosen: { id: plan.style.id, label: plan.style.label },
+        scenes: plan.scenes });
+    }
+    // Virtual Graphics: free layers ki list + tier plan.
+    if (req.method === 'GET' && path === '/api/vgraphics') {
+      return send(res, 200, { ok: true, ...vgraphics.vgraphicsStatus(),
+        plan: vgraphics.vgraphicsPlan({
+          premium: url.searchParams.get('tier') === 'premium' }) });
+    }
+    if (req.method === 'GET' && path === '/api/voice/choose') {
+      const profile = voiceEngine.chooseVoice({
+        language: url.searchParams.get('language') || 'hi',
+        niche: url.searchParams.get('niche') || '',
+        topic: url.searchParams.get('topic') || '',
+        title: url.searchParams.get('title') || '',
+        lines: [url.searchParams.get('story') || ''].filter(Boolean),
+        voiceSeed: url.searchParams.get('seed') || 'god-ai' });
+      return send(res, 200, { ok: true, ...voiceEngine.voiceStatus(),
+        chosen: profile });
+    }
+    // Recent Instagram trend check: GET = status/how, POST {email,niche,
+    // hashtags} = connected IG account se official Hashtag Search.
+    // Sirf format/category/velocity — caption/audio copy kabhi nahi.
+    if (req.method === 'GET' && path === '/api/trends/instagram') {
+      return send(res, 200, { ok: true, ...trends.instagramTrendStatus(),
+        how: 'POST {email, niche} with a connected Creator/Business Instagram account. GOD AI checks recent (24h) + top Reels by hashtag and uses only the format/category trend.' });
+    }
+    if (req.method === 'POST' && path === '/api/trends/instagram') {
+      const body = await readJson(req).catch(() => ({}));
+      const email = String(body.email || '').trim().toLowerCase();
+      const niche = String(body.niche || '').slice(0, 120);
+      const hashtags = Array.isArray(body.hashtags)
+        ? body.hashtags.slice(0, 4) : body.hashtags;
+      let instagram = null;
+      if (email) {
+        const accounts = await store.listAccounts(email).catch(() => []);
+        const ig = accounts.find((a) => a.provider === 'instagram' &&
+          a.status === 'connected');
+        if (ig) instagram = await providersSafeInstagramTrends(ig, niche, hashtags);
+      }
+      if (!instagram) {
+        instagram = await trends.fetchInstagramTrendSignals({ niche, hashtags });
+      }
+      const live = await trends.fetchLiveTrendSignals({}).catch(() => null);
+      const pick = trends.pickTopic({ topics: content.TOPICS,
+        seed: email || 'god-ai', niche: niche || undefined,
+        liveSignals: live,
+        instagramSignals: instagram.status === 'checked' ? instagram : null });
+      return send(res, 200, { ok: true, instagram, pick,
+        note: 'Instagram trend = format/category/engagement-velocity only. No caption, audio, creator or video is copied.' });
+    }
     if (req.method === 'GET' && path === '/api/trends/today') {
       const live = await trends.fetchLiveTrendSignals({}).catch(() => null);
       const pick = trends.pickTopic({ topics: content.TOPICS,
@@ -168,7 +381,7 @@ async function handler(req, res) {
         niche: url.searchParams.get('niche') || undefined,
         liveSignals: live });
       return send(res, 200, { ok: true, date: new Date().toISOString().slice(0, 10),
-        pick, note: 'Topic season/tyohar, weekday, niche, purane views aur live trend category signal se chuna jata hai. Headline kabhi copy nahi hoti.' });
+        pick, note: 'Topic season/tyohar, weekday, niche, purane views, live trend aur recent Instagram Reels format signal se chuna jata hai. Headline/caption/audio kabhi copy nahi hota.' });
     }
 
     // Legal pages (Meta publish/App Review + Google verification need these URLs)
@@ -365,7 +578,9 @@ async function handler(req, res) {
         recent.push(now); paymentHits.set(ip, recent);
         return send(res, 200, order);
       } catch (e) {
-        return send(res, e.status || 500, { error: e.message, message: e.message2 || e.message });
+        // Andar ka error (function naam wagera) user ki screen par kabhi nahi.
+        return send(res, e.status || 500, { error: e.status ? e.message : 'payment_failed',
+          message: e.message2 || 'Payment abhi start nahi ho paya. Paisa nahi kata hai — thodi der baad phir try karo.' });
       }
     }
     if (req.method === 'POST' && path === '/api/payments/verify') {
@@ -373,7 +588,8 @@ async function handler(req, res) {
       try {
         return send(res, 200, await payments.verifyPayment(body));
       } catch (e) {
-        return send(res, e.status || 500, { error: e.message, message: e.message2 || e.message });
+        return send(res, e.status || 500, { error: e.status ? e.message : 'payment_verify_failed',
+          message: e.message2 || 'Payment verify nahi ho paya. Paisa kata ho toh payment ID sambhal kar rakho aur report karo.' });
       }
     }
 
@@ -489,7 +705,7 @@ async function handler(req, res) {
       }
       const allowed = ['postTime', 'timezone', 'active', 'durationSeconds',
         'maxDurationSeconds', 'longVideoEveryDays', 'platforms', 'topics',
-        'language', 'commentReply'];
+        'language', 'commentReply', 'brandChangeRequest', 'channelName', 'niche'];
       const patch = {};
       for (const k of allowed) if (body[k] !== undefined) patch[k] = body[k];
       if (patch.postTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(patch.postTime)) {

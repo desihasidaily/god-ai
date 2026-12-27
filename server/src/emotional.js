@@ -50,8 +50,8 @@ const BEATS = [
 const MOTIF_RULES = [
   ['bird', /chidiya|bird|nest|ghonsla|pankh|feather/i],
   ['letter', /chitthi|letter|lifafa|message|note|kagaz/i],
-  ['rain', /baarish|rain|chhata|umbrella|bheeg/i],
-  ['train', /train|station|platform|rail/i],
+  ['rain', /baarish|\brain\b|chhata|umbrella|bheeg/i],
+  ['train', /\btrain\b|station|platform|\brail\b/i],
   ['phone', /phone|call|mobile|otp/i],
   ['cycle', /cycle|bicycle|tyre|puncture/i],
   ['food', /tiffin|khana|chai|roti|cake|paani|gud/i],
@@ -70,8 +70,11 @@ function detectMotif(text) {
 function isEmotionalStory({ topic, title, lines, backgroundStyle,
   emotionalStory } = {}) {
   if (emotionalStory === true) return true;
-  if (['emotional', 'emotional_pro', 'emotional_story']
-    .includes(String(backgroundStyle || '').toLowerCase())) return true;
+  const bg = String(backgroundStyle || '').toLowerCase();
+  if (['emotional', 'emotional_pro', 'emotional_story'].includes(bg)) return true;
+  // Explicit dusra style manga ho (cartoon/3d/stock/fresh) toh
+  // emotional auto-detection use override nahi karegi.
+  if (bg) return false;
   if (['heartwarming', 'mini_drama'].includes(String(topic || ''))) return true;
   const text = `${title || ''} ${(lines || []).join(' ')}`;
   return /emotional|heartwarming|dil chhu|aankhein bhar|aansu|judai|bichhad|pyaar|mohabbat|kahani|story|akela|tanha|yaad aa|miss you|intezaar|umeed|duaa|dua mili/i
@@ -171,13 +174,17 @@ function motifObject(cv, motif, x, y, t, beatKey) {
     return;
   }
   if (motif === 'food') {
-    cv.ellipse(x, y + 18, 42, 10, rgb('#ffffff'));
-    cv.polygon([[x - 28, y + 16], [x + 28, y + 16], [x + 18, y - 18],
-      [x - 18, y - 18]], rgb('#ffb347'));
-    cv.circle(x, y - 25, 9, rgb('#ff5d73'));
+    const cols = ['#f0825a', '#ffc35a', '#78c88c'];
+    cols.forEach((c, i) => {
+      cv.rect(x - 34, y + 26 - i * 27, 68, 25, rgb(c));
+      cv.rect(x - 34, y + 26 - i * 27, 68, 7, rgb('#ffffff'), 0.35);
+    });
+    cv.line(x - 24, y - 28, x - 12, y - 46, 4, rgb('#8a96a8'));
+    cv.line(x - 12, y - 46, x + 12, y - 46, 4, rgb('#8a96a8'));
+    cv.line(x + 12, y - 46, x + 24, y - 28, 4, rgb('#8a96a8'));
     for (let i = -1; i <= 1; i++) {
-      cv.line(x + i * 14, y - 34, x + i * 14 + 7 * Math.sin(t * 4 + i),
-        y - 58, 3, rgb('#ffffff'), 0.65);
+      cv.line(x + i * 16, y - 52, x + i * 16 + 6 * Math.sin(t * 4 + i),
+        y - 74, 3, rgb('#ffffff'), 0.65);
     }
     return;
   }

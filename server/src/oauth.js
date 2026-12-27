@@ -307,4 +307,31 @@ async function accessTokenFor(account) {
   throw new Error('no_token_stored_reconnect');
 }
 
-module.exports = { PROVIDERS, start, callback, accessTokenFor, _setFetch };
+/** Meta USER token (refreshTokenEncrypted me rakha hai) — Instagram
+ * Hashtag Search ko Page token nahi, user token chahiye. Token kabhi
+ * return ke alawa log/store-plain nahi hota. */
+async function metaUserTokenFor(account) {
+  if (!account || !['instagram', 'facebook'].includes(account.provider)) {
+    throw new Error('meta_account_required');
+  }
+  const expiresSoon = account.tokenExpiresAt &&
+    new Date(account.tokenExpiresAt).getTime() < Date.now() + 5 * 60 * 1000;
+  if (!expiresSoon && account.refreshTokenEncrypted) {
+    return vault.decrypt(account.refreshTokenEncrypted);
+  }
+  if (!account.refreshTokenEncrypted) throw new Error('meta_user_token_missing_reconnect');
+  const long = await jsonOrThrow(await fetchImpl(
+    'https://graph.facebook.com/v21.0/oauth/access_token?' + new URLSearchParams({
+      grant_type: 'fb_exchange_token', client_id: config.oauth.metaAppId,
+      client_secret: config.oauth.metaAppSecret,
+      fb_exchange_token: vault.decrypt(account.refreshTokenEncrypted),
+    })), 'meta_user_token_refresh');
+  await store.saveAccount({ ...account,
+    refreshTokenEncrypted: vault.encrypt(long.access_token),
+    tokenExpiresAt: long.expires_in
+      ? new Date(Date.now() + long.expires_in * 1000).toISOString() : null });
+  return long.access_token;
+}
+
+module.exports = { PROVIDERS, start, callback, accessTokenFor,
+  metaUserTokenFor, _setFetch };

@@ -28,6 +28,11 @@
  * hai, khud nahi karta.
  */
 const store = require('./store');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const storage = require('./storage');
+const { config } = require('./config');
 
 const STUCK_MS = 45 * 60 * 1000;      // render premium ~140s; 45min = sach me atka
 const MAX_GUARDIAN_RETRIES = 2;
@@ -305,6 +310,27 @@ async function runGuardian(deps = {}) {
           }
         } catch { /* ek user fail ho toh baki chalte rahen */ }
       }
+    }
+
+    // COPY-FIRST MEDIA SWEEP: 36h se purani server media pehle private
+    // Telegram channel me copy+verify, fir hi server se delete.
+    // Transfer fail = file wahi rehti hai. User data kabhi nahi chhuta.
+    if (deps.enableTransferSweep) {
+      try {
+        const dir = config.mediaDir || path.join(os.tmpdir(), 'god-ai-media');
+        if (fs.existsSync(dir)) {
+          const sweep = await storage.transferDirectory(dir,
+            { olderThanMs: 36 * 3600 * 1000, maxFiles: 10,
+              caption: 'GOD AI guardian media transfer (copy-first)' },
+            deps.storageDeps || {});
+          if (sweep.transferred || sweep.failed) {
+            actions.push({ kind: 'telegram_transfer_sweep',
+              done: sweep.failed ? 'report_only' : 'media_telegram_transfer',
+              detail: `${sweep.transferred} file Telegram copy+verify ke baad server se delete, ` +
+                `${sweep.bytesFreed} bytes free; ${sweep.failed} fail — woh files server par safe rakhi hain` });
+          }
+        }
+      } catch { /* sweep fail ho toh bhi guardian round chalta rahe */ }
     }
 
     lastRun = { at: new Date(nowMs).toISOString(), atMs: nowMs,

@@ -10,9 +10,17 @@ const fs = require('node:fs');
 const { config } = require('./config');
 const store = require('./store');
 const content = require('./content');
+const trends = require('./trends');
 const render = require('./render');
 const providers = require('./providers');
+const storage = require('./storage');
 const { keysFor } = require('./keys');
+const agents = require('./agents');
+const plans = require('./plans');
+const guardian = require('./guardian');
+const editor = require('./editor'); // in-built pro editor QC gate
+const verify = require('./verify');
+const brandLib = require('./brand'); // fixed brand style per user // 5 verify agents: approve bina distribution nahi
 
 const JOB_TYPES = ['make_video', 'edit_video', 'analyse_video', 'seo',
   'upload_post', 'reply_comments', 'problem_solver', 'daily_autopilot', 'premake_video', 'raw_footage'];
@@ -24,12 +32,28 @@ async function accountsFor(email, platforms) {
 }
 
 async function publishToAll(email, pack, video, platforms, opts = {}) {
-  const accounts = await accountsFor(email, platforms);
-  const results = [];
-  if (!accounts.length) {
-    return { results, blocker: 'no_connected_account_oauth_connect_first' };
+  // 5 VERIFY AGENTS GATE (owner rule): Maker ke baad sound/voice/
+  // visual/editing/audience verify hoga, panel approve kare tabhi
+  // Distributor upload karega. Purana premade bina verify ke aaye
+  // toh yahi pehle verify hoga — bina check upload kabhi nahi.
+  if (!video.verify && video.filePath && fs.existsSync(video.filePath)) {
+    const plan = await planForEmail(email, await store.getSchedule(email).catch(() => null));
+    const r = await verify.verifyVideoFile(video.filePath,
+      { pack, qualityTier: plan.qualityTier, seconds: video.seconds, videoMeta: video });
+    video.editorQc = video.editorQc || r.qc;
+    video.verify = r.verify;
   }
-  for (const account of accounts) {
+  if (video.verify && !video.verify.approved) {
+    return { results: [], verify: video.verify,
+      blocker: `verify_panel_blocked_${video.verify.verdict}` };
+  }
+  const accounts = await accountsFor(email, platforms);
+  if (!accounts.length) {
+    return { results: [], blocker: 'no_connected_account_oauth_connect_first' };
+  }
+  // DISTRIBUTOR assistant: saare platform ek saath upload — pehle
+  // YouTube khatam, fir Facebook, fir Instagram hota tha.
+  const results = (await agents.runParallel(accounts, async (account) => {
     try {
       let posted;
       if (account.provider === 'youtube') {
@@ -46,68 +70,194 @@ async function publishToAll(email, pack, video, platforms, opts = {}) {
       } else if (account.provider === 'instagram') {
         posted = await providers.instagramUpload(account, {
           videoUrl: render.publicMediaUrl(video.fileName), caption: pack.caption });
-      } else continue;
-      results.push({ ...posted, accountId: account.accountId, ok: true });
+      } else return null;
+      return { ...posted, accountId: account.accountId, ok: true };
     } catch (err) {
-      results.push({ platform: account.provider, accountId: account.accountId,
-        ok: false, error: String(err.message || err).slice(0, 300) });
+      return { platform: account.provider, accountId: account.accountId,
+        ok: false, error: String(err.message || err).slice(0, 300) };
     }
-  }
+  })).filter(Boolean);
   return { results, blocker: results.some((r) => r.ok) ? null : 'all_platform_uploads_failed' };
 }
 
 async function commentSweep(email, postIdsByPlatform = {}) {
   const accounts = await accountsFor(email, ['youtube', 'facebook', 'instagram']);
-  const out = [];
-  for (const account of accounts) {
+  // Distributor: teeno platform ke comments ek saath check/reply.
+  return agents.runParallel(accounts, async (account) => {
     try {
       const r = await providers.replyToComments(account,
         { postIds: postIdsByPlatform[account.provider] || [] });
       await store.saveAccount({ ...account,
         meta: { ...(account.meta || {}), repliedIds: r.repliedIds } });
-      out.push({ platform: account.provider, replied: r.replied.length,
-        skipped: r.skipped, flaggedOffers: r.flaggedOffers });
+      return { platform: account.provider, replied: r.replied.length,
+        skipped: r.skipped, flaggedOffers: r.flaggedOffers };
     } catch (err) {
-      out.push({ platform: account.provider, error: String(err.message || err).slice(0, 250) });
+      return { platform: account.provider, error: String(err.message || err).slice(0, 250) };
     }
-  }
-  return out;
+  });
 }
 
 function istDate(now = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata',
     year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
+/** Plan sirf server record se (user.settings / schedule) — payload se
+ * kabhi nahi, warna koi bhi khud ko premium bol dega. Dono plan roz
+ * 1 video; premium = better quality (plans.js). */
+async function planForEmail(email, schedule) {
+  const user = await store.getUser(email).catch(() => null);
+  return plans.planFor(user, schedule);
+}
 async function buildPack(email, schedule, date, topicKey) {
+  const plan = await planForEmail(email, schedule);
   const dayNumber = Math.floor(Date.parse(`${date}T12:00:00Z`) / 86400000);
   const long = schedule.longVideoEveryDays > 0 &&
     dayNumber % schedule.longVideoEveryDays === 0;
   const seconds = Math.min(schedule.maxDurationSeconds || 180,
     long ? 150 : (schedule.durationSeconds || 45));
   const keys = await keysFor(email);
+  // Trend system ke liye: user ke purane topic (repeat rokne + views
+  // se seekhne ke liye) aur live category signal (fail ho toh null).
+  let topicHistory = [];
+  if (!topicKey) {
+    const jobs = await store.listJobs({ limit: 200 }).catch(() => []);
+    topicHistory = jobs
+      .filter((j) => j.status === 'done' &&
+        String((j.payload || {}).email || '').toLowerCase() === email &&
+        (j.result || {}).topic)
+      .slice(0, 14)
+      .map((j) => ({ topic: j.result.topic,
+        views: j.result.views || j.result.viewCount || 0,
+        likes: j.result.likes || j.result.likeCount || 0,
+        comments: j.result.comments || j.result.commentCount || 0 }));
+  }
+  const liveTrendSignals = (!topicKey && schedule.trendAuto !== false)
+    ? await trends.fetchLiveTrendSignals({}).catch(() => null) : null;
+  // Recent Instagram trend: connected IG account ho toh official
+  // Hashtag Search se format/category signal (6h cache). Na ho / Meta
+  // approval pending ho toh null — video kabhi rukta nahi.
+  let instagramTrendSignals = null;
+  if (!topicKey && schedule.trendAuto !== false &&
+      schedule.instagramTrendAuto !== false) {
+    const ig = (await accountsFor(email, ['instagram']).catch(() => []))[0];
+    if (ig) {
+      instagramTrendSignals = await providers.instagramTrendSignals(ig,
+        { niche: schedule.niche || '' }).catch(() => null);
+      if (instagramTrendSignals &&
+          instagramTrendSignals.status !== 'checked') instagramTrendSignals = null;
+    }
+  }
   // Seed = email, date = target date: different video per user per day.
   const pack = await content.makePack({ topicKey,
     language: schedule.language || 'hi', long, seconds, allowedTopics: schedule.topics,
-    seed: email, date, ...aiKeys(keys) });
-  return { pack, long, seconds, keys };
+    niche: schedule.niche, topicHistory, liveTrendSignals, instagramTrendSignals,
+    seed: email, date, qualityTier: plan.qualityTier, ...aiKeys(keys) });
+  return { pack, long, seconds, keys, plan };
 }
 /** Every AI key the user connected — content tries them in order. */
 const aiKeys = (keys) => ({ geminiKey: keys.gemini, claudeKey: keys.claude,
   grokKey: keys.grok, openaiKey: keys.openai, hfToken: keys.huggingface });
 
-async function renderPack(email, schedule, pack, seconds, keys) {
-  const once = () => render.renderVideo({ seconds, width: schedule.renderWidth,
-    height: schedule.renderHeight, title: pack.title, scriptLines: pack.scriptLines,
+async function renderPack(email, schedule, pack, seconds, keys, date) {
+  const plan = await planForEmail(email, schedule);
+  // Fixed brand style: pehli baar banta hai aur schedule me save ho
+  // jata hai; phir roz wohi. User schedule.brandChangeRequest bheje
+  // tabhi badalta hai, aur change save karke request saaf ho jati hai.
+  const brandRes = brandLib.resolveBrand({ email,
+    channelName: schedule.channelName, niche: schedule.niche,
+    saved: schedule.brand, changeRequest: schedule.brandChangeRequest });
+  if (brandRes.isNew || brandRes.changed || schedule.brandChangeRequest) {
+    await store.saveSchedule(email, { brand: brandRes.brand,
+      brandChangeRequest: null }).catch(() => null);
+    schedule.brand = brandRes.brand; schedule.brandChangeRequest = null;
+  }
+  const once = (extra = {}) => render.renderVideo({ seconds,
+    qualityTier: plan.qualityTier,
+    // Premium size plan se (1080x1920); schedule me purana size ho toh
+    // premium me use ignore karo, warna quality badhegi hi nahi.
+    width: plan.qualityTier === 'premium' ? plan.width : schedule.renderWidth,
+    height: plan.qualityTier === 'premium' ? plan.height : schedule.renderHeight, title: pack.title, scriptLines: pack.scriptLines,
     stockQuery: pack.stockQuery, stockQueries: pack.stockQueries,
     hook: pack.hook, thumbnailText: pack.thumbnailText, topic: pack.topic,
-    language: schedule.language || 'hi', elevenLabsKey: keys.elevenlabs,
-    elevenVoiceId: keys.elevenVoiceId, stockKeys: keys });
+    backgroundStyle: pack.animationStyle || undefined,
+    emotionalStory: pack.animationStyle === 'emotional',
+    language: schedule.language || 'hi', niche: schedule.niche,
+    voiceSeed: email, channelName: schedule.channelName,
+    voiceGender: schedule.voiceGender, email, brand: schedule.brand,
+    elevenLabsKey: keys.elevenlabs,
+    elevenVoiceId: keys.elevenVoiceId, stockKeys: keys, ...extra });
   let video = await once();
+  // Premium background guarantee koshish: gradient fallback aaya toh ek
+  // baar broader cinematic search se dobara — premium user ko plain
+  // gradient na mile. Phir bhi na mile toh honest fallback hi jayega.
+  if (plan.backgroundRetry && video.source === 'code_animation') {
+    const retry = await once({ stockQueries: [...(pack.stockQueries || []),
+      'cinematic city street', 'beautiful nature landscape', 'people daily life'] })
+      .catch(() => null);
+    if (retry && retry.source !== 'code_animation') video = retry;
+  }
+  video.plan = plans.planSummary(plan);
+  // QUALITY Assistant (premium): video check karo; background/music
+  // kamzor ho toh ek baar broader search se dobara banao.
+  video.qualityCheck = agents.qualityCheck({ pack, video, qualityTier: plan.qualityTier });
+  video.sound = agents.soundPlan(plan.qualityTier);
+  video.assistantsUsed = plan.qualityTier === 'premium'
+    ? ['planner', 'maker', 'sound', 'quality', ...verify.VERIFY_IDS, 'distributor', 'guardian']
+    : ['planner', 'maker', ...verify.VERIFY_IDS, 'distributor', 'guardian'];
+  if (video.qualityCheck.retryable) {
+    const retry = await once({ stockQueries: [...(pack.stockQueries || []),
+      'cinematic people daily life', 'beautiful city morning', 'nature golden hour'],
+      musicQueries: ['cinematic piano instrumental', 'emotional ambient instrumental'] })
+      .catch(() => null);
+    if (retry) {
+      const retryCheck = agents.qualityCheck({ pack, video: retry, qualityTier: plan.qualityTier });
+      if (retryCheck.score > video.qualityCheck.score) {
+        video = retry; video.plan = plans.planSummary(plan);
+        video.qualityCheck = retryCheck;
+        video.sound = agents.soundPlan(plan.qualityTier);
+        video.assistantsUsed = ['planner', 'maker', 'sound', 'quality', ...verify.VERIFY_IDS, 'distributor', 'guardian'];
+      }
+    }
+  }
   // Voice is mandatory (owner rule): a voiceless render is retried once
   // before it can ever be uploaded/scheduled.
   if (!video.voiceSource || video.voiceSource === 'none') {
     const retry = await once().catch(() => null);
-    if (retry && retry.voiceSource && retry.voiceSource !== 'none') video = retry;
+    if (retry && retry.voiceSource && retry.voiceSource !== 'none') { video = retry; video.plan = plans.planSummary(plan); }
+  }
+  // PRO EDITOR QC GATE (complaint-proof): upload se pehle video
+  // decode karke black/freeze/silence/volume/duration check. Critical
+  // problem ho toh ek baar dobara banao, behtar score wala rakho —
+  // kharab video user tak pahunche hi nahi.
+  const attachMeta = (v) => { v.plan = plans.planSummary(plan);
+    v.qualityCheck = agents.qualityCheck({ pack, video: v, qualityTier: plan.qualityTier });
+    v.sound = agents.soundPlan(plan.qualityTier);
+    v.assistantsUsed = plan.qualityTier === 'premium'
+      ? ['planner', 'maker', 'sound', 'quality', ...verify.VERIFY_IDS, 'distributor', 'guardian']
+      : ['planner', 'maker', ...verify.VERIFY_IDS, 'distributor', 'guardian'];
+    return v; };
+  video.editorQc = await editor.qcGate({ video, pack, qualityTier: plan.qualityTier })
+    .catch((e) => ({ editor: 'god_ai_pro_editor', ok: false, pass: false,
+      score: 0, issues: [], retryable: false, skipped: String(e.message || e).slice(0, 160) }));
+  // 5 VERIFY AGENTS: sound, voice, visual, editing, audience —
+  // paancho analysis ke baad hi Distributor ko video milega.
+  video.verify = verify.verifyPanel({ video, pack, qc: video.editorQc,
+    qualityTier: plan.qualityTier });
+  if (!video.verify.approved && video.verify.retryable) {
+    const retry = await once({ stockQueries: [...(pack.stockQueries || []),
+      'cinematic people daily life', 'beautiful nature morning'],
+      musicQueries: ['calm piano instrumental', 'emotional ambient instrumental'] })
+      .catch(() => null);
+    if (retry) {
+      attachMeta(retry);
+      retry.editorQc = await editor.qcGate({ video: retry, pack,
+        qualityTier: plan.qualityTier }).catch(() => null);
+      retry.verify = verify.verifyPanel({ video: retry, pack,
+        qc: retry.editorQc, qualityTier: plan.qualityTier });
+      if (retry.verify.approved || retry.verify.score > video.verify.score) {
+        video = retry;
+      }
+    }
   }
   // Honest attribution for the real stock background (CC BY needs it).
   if (video.source !== 'code_animation' && pack.description &&
@@ -127,9 +277,20 @@ async function renderPack(email, schedule, pack, seconds, keys) {
       video.music.licenseUrl].filter(Boolean).join(' · ');
     pack.description = `${pack.description}\nMusic: ${credit}`.slice(0, 4500);
   }
+  // Private backup of every freshly rendered video: Telegram private
+  // channel first, Supabase bucket fallback (storage.js). Best effort —
+  // a storage failure is recorded honestly, never blocks posting, and
+  // reused premade files are not backed up twice (only fresh renders
+  // pass through here).
+  video.storage = await storage.backupVideo(video,
+    { title: pack.title, email, date: date || istDate() });
   return video;
 }
-const videoMeta = (video) => ({ fileName: video.fileName,
+const videoMeta = (video) => ({ fileName: video.fileName, plan: video.plan || null,
+  qualityCheck: video.qualityCheck || null, sound: video.sound || null,
+  editorQc: video.editorQc || null,
+  verify: video.verify || null,
+  assistantsUsed: video.assistantsUsed || null,
   url: render.publicMediaUrl(video.fileName), source: video.source,
   background: video.background || null, editing: video.editing || null,
   credit: video.credit || null, license: video.license || null,
@@ -137,7 +298,8 @@ const videoMeta = (video) => ({ fileName: video.fileName,
   music: video.music || null,
   thumbnail: video.thumbnail ? { fileName: video.thumbnail.fileName,
     url: render.publicMediaUrl(video.thumbnail.fileName) } : null,
-  sourcePage: video.sourcePage || null, bytes: video.bytes || null });
+  sourcePage: video.sourcePage || null, bytes: video.bytes || null,
+  storage: video.storage || null });
 
 async function findJob(type, email, date, excludeId) {
   const jobs = await store.listJobs({ limit: 200 }).catch(() => []);
@@ -187,7 +349,7 @@ async function premakeVideo(payload, jobId) {
     const oldVoice = existing.result.video?.voiceSource;
     const video = !weakScript && filePath && fs.existsSync(filePath) && oldVoice && oldVoice !== 'none'
       ? { ...existing.result.video, filePath }
-      : await renderPack(email, schedule, pack, seconds, await keysFor(email));
+      : await renderPack(email, schedule, pack, seconds, await keysFor(email), date);
     const publishAt = publishAtFor(date, schedule);
     if (Date.parse(publishAt) <= Date.now() + 5*60000) {
       return { ...existing.result, duplicatePrevented: true, premakeJobId: existing.id,
@@ -197,14 +359,14 @@ async function premakeVideo(payload, jobId) {
     const scheduled = r.results.some((u) => u.ok && u.scheduled);
     return { ...existing.result, duplicatePrevented: true, premakeJobId: existing.id,
       pack, title: pack.title, topic: pack.topic, contentSource: pack.source,
-      scriptQuality: pack.quality || null,
+      scriptQuality: pack.quality || null, plan: video.plan || null,
       uploaded: scheduled, scheduled, publishAt: scheduled ? publishAt : null,
       scheduledUploads: r.results,
       scheduledError: scheduled ? null : (r.blocker || 'youtube_schedule_failed'),
       video: videoMeta(video) };
   }
   const { pack, long, seconds, keys } = await buildPack(email, schedule, date, payload.topicKey);
-  const video = await renderPack(email, schedule, pack, seconds, keys);
+  const video = await renderPack(email, schedule, pack, seconds, keys, date);
   const publishAt = publishAtFor(date, schedule);
   let scheduledUploads = []; let scheduledError = null;
   const platforms = schedule.platforms || ['youtube'];
@@ -219,7 +381,7 @@ async function premakeVideo(payload, jobId) {
   return { email, date, premakeFor: date, uploaded: scheduled, scheduled,
     publishAt: scheduled ? publishAt : null, scheduledUploads, scheduledError,
     long, seconds, topic: pack.topic, title: pack.title, contentSource: pack.source,
-    scriptQuality: pack.quality || null, pack, video: videoMeta(video) };
+    scriptQuality: pack.quality || null, plan: video.plan || null, pack, video: videoMeta(video) };
 }
 
 async function dailyAutopilot(payload, jobId) {
@@ -249,7 +411,7 @@ async function dailyAutopilot(payload, jobId) {
       const built = await buildPack(email, schedule, date, pack.topic);
       pack = built.pack;
       const keys = await keysFor(email);
-      video = await renderPack(email, schedule, pack, seconds, keys);
+      video = await renderPack(email, schedule, pack, seconds, keys, date);
     } else if (filePath && fs.existsSync(filePath) &&
         (alreadyScheduled || (premadeVoice && premadeVoice !== 'none'))) {
       video = { ...premade.result.video, filePath };
@@ -257,12 +419,12 @@ async function dailyAutopilot(payload, jobId) {
       // Ephemeral disk lost the file, or old premake has no voiceover:
       // re-render the SAME ready pack (voice mandatory).
       const keys = await keysFor(email);
-      video = await renderPack(email, schedule, pack, seconds, keys);
+      video = await renderPack(email, schedule, pack, seconds, keys, date);
     }
   } else {
     const built = await buildPack(email, schedule, date, payload.topicKey);
     pack = built.pack; long = built.long; seconds = built.seconds;
-    video = await renderPack(email, schedule, pack, seconds, built.keys);
+    video = await renderPack(email, schedule, pack, seconds, built.keys, date);
   }
   const scheduledUploads = (premade?.result?.scheduledUploads || []).filter((u) => u.ok && u.scheduled);
   let platforms = schedule.platforms || ['youtube', 'instagram', 'facebook'];
@@ -273,11 +435,24 @@ async function dailyAutopilot(payload, jobId) {
   const blocker = results.some((u) => u.ok) ? null : pub.blocker;
   const postIds = {};
   for (const r of results) if (r.ok) (postIds[r.platform] = postIds[r.platform] || []).push(r.id);
-  const comments = schedule.commentReply === false ? [] : await commentSweep(email, postIds);
+  // DISTRIBUTOR ko comments de do, Maker turant agle user ka video
+  // shuru karega — pehle comment sweep khatam hone tak Maker rukta tha.
+  let commentsJobId = null;
+  if (schedule.commentReply !== false && results.some((r) => r.ok)) {
+    try {
+      const cj = await store.createJob({ type: 'reply_comments',
+        payload: { email, date, postIds, plannedBy: 'distributor' } });
+      commentsJobId = cj.id;
+      require('./queue').enqueue(cj.id, 'reply_comments'); // lazy: circular-safe
+    } catch { commentsJobId = null; }
+  }
   return { email, date, long, seconds, usedPremake,
     topic: pack.topic, title: pack.title, contentSource: pack.source,
-    scriptQuality: pack.quality || null,
-    video: videoMeta(video), uploads: results, blocker, comments };
+    scriptQuality: pack.quality || null, plan: video.plan || null,
+    video: videoMeta(video), uploads: results, blocker,
+    comments: commentsJobId ? 'distributor_background' : [], commentsJobId,
+    agents: { plannedBy: payload.plannedBy || 'planner', madeBy: 'maker',
+      verifiedBy: verify.VERIFY_IDS, distributedBy: 'distributor' } };
 }
 
 async function runJob(job) {
@@ -285,25 +460,39 @@ async function runJob(job) {
   switch (job.type) {
     case 'seo': {
       const keys = await keysFor(String(p.email || '').toLowerCase());
+      const plan = await planForEmail(String(p.email || '').toLowerCase(),
+        await store.getSchedule(String(p.email || '').toLowerCase()).catch(() => null));
       const pack = await content.makePack({ topicKey: p.topicKey, language: p.language || 'hi',
-        seed: p.email || '', ...aiKeys(keys) });
+        seed: p.email || '', qualityTier: plan.qualityTier, ...aiKeys(keys) });
       return { placeholder: false, pack };
     }
     case 'make_video': {
       const keys = await keysFor(String(p.email || '').toLowerCase());
+      const plan = await planForEmail(String(p.email || '').toLowerCase(),
+        await store.getSchedule(String(p.email || '').toLowerCase()).catch(() => null));
       const pack = await content.makePack({ topicKey: p.topicKey, language: p.language || 'hi',
-        seconds: p.seconds || 45, seed: p.email || '', ...aiKeys(keys) });
+        seconds: p.seconds || 45, seed: p.email || '', qualityTier: plan.qualityTier, ...aiKeys(keys) });
       const video = await render.renderVideo({ seconds: p.seconds || 45, title: pack.title,
+        qualityTier: plan.qualityTier,
         scriptLines: pack.scriptLines, stockQuery: p.stockQuery || pack.stockQuery,
         stockQueries: p.stockQuery ? [p.stockQuery] : pack.stockQueries,
         stockUrl: p.stockUrl, hook: pack.hook, thumbnailText: pack.thumbnailText,
-        language: p.language || 'hi',
+        language: p.language || 'hi', niche: p.niche, topic: pack.topic,
+        voiceSeed: p.email || '', voiceGender: p.voiceGender,
         elevenLabsKey: keys.elevenlabs, elevenVoiceId: keys.elevenVoiceId, stockKeys: keys });
-      return { placeholder: false, pack, video: { fileName: video.fileName,
+      video.plan = plans.planSummary(plan);
+      video.editorQc = await editor.qcGate({ video, pack,
+        qualityTier: plan.qualityTier }).catch(() => null);
+      video.verify = verify.verifyPanel({ video, pack, qc: video.editorQc,
+        qualityTier: plan.qualityTier });
+      video.storage = await storage.backupVideo(video,
+        { title: pack.title, email: String(p.email || '').toLowerCase() });
+      return { placeholder: false, pack, plan: video.plan, video: { fileName: video.fileName, plan: video.plan,
         url: render.publicMediaUrl(video.fileName), source: video.source,
-        background: video.background || null, editing: video.editing || null, voiceSource: video.voiceSource || null, credit: video.credit || null,
+        background: video.background || null, editing: video.editing || null,
+        editorQc: video.editorQc || null, verify: video.verify || null, voiceSource: video.voiceSource || null, voiceProfile: video.voiceProfile || null, credit: video.credit || null,
         license: video.license || null, sourcePage: video.sourcePage || null,
-        bytes: video.bytes } };
+        bytes: video.bytes, storage: video.storage || null } };
     }
     case 'upload_post': {
       const email = String(p.email || '').toLowerCase();
@@ -317,12 +506,16 @@ async function runJob(job) {
       } else {
         video = await render.renderVideo({ seconds: p.seconds || 45, title: pack.title,
           scriptLines: pack.scriptLines, stockQuery: pack.stockQuery,
-          stockQueries: pack.stockQueries, language: p.language || 'hi', elevenLabsKey: keys.elevenlabs,
+          stockQueries: pack.stockQueries, language: p.language || 'hi',
+          niche: p.niche, topic: pack.topic, voiceSeed: email,
+          voiceGender: p.voiceGender, elevenLabsKey: keys.elevenlabs,
           elevenVoiceId: keys.elevenVoiceId, stockKeys: keys });
+        video.storage = await storage.backupVideo(video, { title: pack.title, email });
       }
       const { results, blocker } = await publishToAll(email, pack, video, p.platforms);
       if (blocker && !results.length) throw new Error(blocker);
-      return { placeholder: false, uploads: results, blocker };
+      return { placeholder: false, uploads: results, blocker,
+        storage: video.storage || null };
     }
     case 'premake_video':
       return { placeholder: false, ...(await premakeVideo(p, job.id)) };
@@ -336,12 +529,49 @@ async function runJob(job) {
       return { placeholder: false, comments: await commentSweep(email, p.postIds || {}) };
     }
     case 'edit_video':
-    case 'raw_footage':
-      throw new Error('needs_uploaded_file_in_media_storage_first');
-    case 'analyse_video':
-      throw new Error('needs_video_file_or_url_and_ai_key');
-    case 'problem_solver':
-      throw new Error('support_email_needs_gmail_oauth_and_owner_approval');
+    case 'raw_footage': {
+      // Khud ka pro editor: media storage wali raw video ko grade +
+      // sharpen + vignette + loudnorm se polish karke QC report do.
+      const name = require('node:path').basename(String(p.fileName || ''));
+      const src = name && `${render.mediaDir()}/${name}`;
+      if (!src || !fs.existsSync(src)) {
+        throw new Error('needs_uploaded_file_in_media_storage_first');
+      }
+      const plan = await planForEmail(String(p.email || '').toLowerCase(),
+        await store.getSchedule(String(p.email || '').toLowerCase()).catch(() => null));
+      const edited = await editor.polishVideo(src, { topic: p.topic,
+        title: p.title, qualityTier: plan.qualityTier });
+      return { placeholder: false, editor: edited.editor,
+        video: { fileName: edited.fileName,
+          url: render.publicMediaUrl(edited.fileName),
+          seconds: edited.seconds, bytes: edited.bytes },
+        editorQc: edited.qc };
+    }
+    case 'analyse_video': {
+      const name = require('node:path').basename(String(p.fileName || ''));
+      const src = name && `${render.mediaDir()}/${name}`;
+      if (!src || !fs.existsSync(src)) {
+        throw new Error('needs_video_file_in_media_storage_first');
+      }
+      const r = await verify.verifyVideoFile(src, { seconds: p.seconds,
+        qualityTier: p.qualityTier });
+      return { placeholder: false, editorQc: r.qc, verify: r.verify };
+    }
+    case 'problem_solver': {
+      // GUARDIAN Assistant: report par khud action (saboot par resolved,
+      // warna working + sahi next step). Paisa/deal owner approval par
+      // hi rehta hai — guardian fake solve nahi karta.
+      if (p.reportId) {
+        const report = await store.getProblemReport(p.reportId);
+        if (!report) throw new Error('report_not_found');
+        return { placeholder: false, guardian: await guardian.handleReport(report) };
+      }
+      const r = await guardian.runGuardian({ force: true,
+        enqueue: (id, type) => require('./queue').enqueue(id, type),
+        scheduler: require('./scheduler') });
+      return { placeholder: false, guardian: { issues: r.issues, fixed: r.fixed,
+        queued: r.queued, actions: r.actions } };
+    }
     default:
       throw new Error(`unknown_job_type_${job.type}`);
   }

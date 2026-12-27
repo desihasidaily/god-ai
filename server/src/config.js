@@ -117,6 +117,10 @@ function publicStatus() {
     telegramStorageConfigured: config.telegramStorage.configured,
     fileStorage: config.telegramStorage.configured ? 'telegram-private-channel'
       : (config.supabase.configured ? 'supabase-bucket-fallback' : 'none'),
+    // Copy-first rule: Telegram copy+verify ke baad hi server delete.
+    telegramTransfer: config.telegramStorage.configured
+      ? 'copy-first-verify-then-server-delete'
+      : 'waiting-telegram-env-source-kept-never-deleted',
     oauth: {
       google: bool(config.oauth.googleClientId && config.oauth.googleClientSecret),
       meta: bool(config.oauth.metaAppId && config.oauth.metaAppSecret),
@@ -132,7 +136,7 @@ function publicStatus() {
       // Mode only (live/test) — key id/secret value kabhi bahar nahi.
       keyMode: config.razorpay.keyId.startsWith('rzp_live_') ? 'live'
         : (config.razorpay.keyId.startsWith('rzp_test_') ? 'test' : 'unknown'),
-      secretPresent: bool(config.razorpay.keySecret),
+      keyConfigured: bool(config.razorpay.keySecret),
       // Key ID public hoti hai (website checkout me dikhti hai) — sirf last 4,
       // taaki env me galat Key ID ho toh bina secret dikhaye pakda ja sake.
       keyIdLast4: config.razorpay.keyId.slice(-4),

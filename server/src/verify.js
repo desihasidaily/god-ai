@@ -198,6 +198,28 @@ function verifyVisual({ video, qc, qualityTier } = {}) {
   }
   c.check('thumbnail', !!video?.thumbnail, 10);
   if (!video?.thumbnail) c.issue('no_thumbnail', 'warn', 'Thumbnail nahi bana', 'make_thumbnail');
+  // SCRIPT-MATCH (owner complaint: video script se match nahi, dono
+  // user ka ek jaisa): har scene ka prop script line se aana chahiye
+  // aur props alag-alag hone chahiye, ek hi world repeat nahi.
+  const bgScenes = video?.background?.scenes || [];
+  const propScenes = bgScenes.filter((sc) => sc.prop);
+  if (propScenes.length) {
+    const matched = propScenes.filter((sc) => sc.scriptMatched).length;
+    const distinct = new Set(propScenes.map((sc) => sc.prop)).size;
+    const ratio = matched / propScenes.length;
+    c.check('script_match_props', ratio >= 0.5 && distinct >= Math.min(3, propScenes.length),
+      15, `${matched}/${propScenes.length} scene script se matched, ${distinct} alag props: ${[...new Set(propScenes.map((sc) => sc.prop))].join(', ')}`);
+    if (ratio < 0.5) {
+      c.issue('script_visual_mismatch', 'warn',
+        'Video script se match nahi ho raha — scene props script line se nahi aaye',
+        'remake_script_matched_scenes');
+    }
+    if (propScenes.length >= 3 && distinct < 3) {
+      c.issue('same_visual_repeat', 'warn',
+        'Saare scene ek jaise lag rahe hain — props repeat ho rahe hain',
+        'remake_varied_scenes');
+    }
+  }
   return c.result(VERIFY_AGENTS[2]);
 }
 

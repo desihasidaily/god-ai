@@ -64,6 +64,14 @@ const PRODUCTS = {
     label: 'MEW LIVE Support Donation', amountPaise: null,
     source: 'mew-live', appName: 'MEW LIVE', receiptPrefix: 'mew',
     minAmountPaise: 1000, maxAmountPaise: 10000000 },
+  /* AI Civilization voluntary support — insaan Razorpay se support karta
+     hai, paisa owner ke Razorpay account me jata hai. Agents asli paisa
+     kabhi chhoo/kharch nahi sakte; unhe sirf khabar + coins (points)
+     milte hain (civilization.recordSupport, verify ke baad). */
+  civ_donation: { id: 'civ_donation', kind: 'donation',
+    label: 'AI Civilization Support', amountPaise: null,
+    source: 'ai-civilization', appName: 'AI Civilization', receiptPrefix: 'civ',
+    minAmountPaise: 1000, maxAmountPaise: 10000000 },
 };
 const DONATION_MIN_RUPEES = 10;
 const DONATION_MAX_RUPEES = 100000;
@@ -371,6 +379,11 @@ async function verifyPayment(input = {}, deps) {
       status: 'verified', paymentId, verifiedAt: now.toISOString(),
       premiumUntil, activePlan, paymentFetch,
     });
+    if (product.id === 'civ_donation') {
+      // Paisa owner ke Razorpay me gaya; civilization ko khabar + coins.
+      try { await require('./civilization').recordSupport(product.amountPaise / 100); }
+      catch { /* support record fail ho toh payment phir bhi verified hai */ }
+    }
     const resp = verifiedResponse(saved || { ...record, paymentId, premiumUntil, activePlan },
       product, false);
     if (mewBalance) resp.paidCoinBalance = mewBalance.paidCoins;

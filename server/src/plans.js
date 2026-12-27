@@ -33,9 +33,9 @@ const PLANS = {
     audioBitrate: '128k', scriptGate: 75, tryAllAiProviders: false,
     stockCandidates: 14, stockQueries: 4, musicQueries: 3,
     hdStockFirst: false, loudnorm: false, backgroundRetry: false,
-    backgroundStyle: 'cartoon', emotionalStory: true, watermark: false,
+    backgroundStyle: 'fresh', emotionalStory: true, watermark: false, // saaf fresh illustration (27 Dec)
     longWidth: 540, longFps: 20, longCrf: 26, longPreset: 'ultrafast',
-    maxScenes: 3, transitionSeconds: 0.45, captionMaxWords: 4, captionMaxChars: 24,
+    maxScenes: 10, transitionSeconds: 0.3, captionMaxWords: 4, captionMaxChars: 24,
   },
   premium: {
     id: 'premium', label: 'Premium', videosPerDay: 1, qualityTier: 'premium',
@@ -45,9 +45,9 @@ const PLANS = {
     hdStockFirst: true, loudnorm: true, backgroundRetry: true,
     backgroundStyle: 'cartoon_pro', emotionalStory: true, watermark: false,
     longWidth: 720, longFps: 25, longCrf: 20, longPreset: 'veryfast',
-    // Premium editing: 4 scenes, lambe smooth transitions, tez karaoke
+    // Premium editing: 14 tak scenes (multiple videos, har ~2s cut, owner 27 Dec zyada cuts), smooth transitions, tez karaoke
     // captions (3 shabd), cinematic teal-warm grade, slow zoom.
-    maxScenes: 4, transitionSeconds: 0.65, captionMaxWords: 3, captionMaxChars: 18,
+    maxScenes: 14, transitionSeconds: 0.45, captionMaxWords: 3, captionMaxChars: 18,
   },
 };
 const PREMIUM_NAMES = new Set(['pro', 'premium', 'team', 'paid', 'manager']);

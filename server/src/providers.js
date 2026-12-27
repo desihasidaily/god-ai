@@ -11,6 +11,7 @@
  */
 const fs = require('node:fs');
 const oauth = require('./oauth');
+const trends = require('./trends');
 const { replyFor } = require('./content');
 
 let fetchImpl = (...a) => fetch(...a);
@@ -220,5 +221,17 @@ async function replyToComments(account, { postIds = [], maxReplies = 10 } = {}) 
   return { ...results, repliedIds: [...done].slice(-500) };
 }
 
+/** Recent Instagram trend check (official Hashtag Search). Sirf format/
+ * category/velocity signal milta hai — caption/audio copy nahi. */
+async function instagramTrendSignals(account, { niche = '', hashtags } = {}) {
+  if (!account || account.provider !== 'instagram') {
+    return trends.fetchInstagramTrendSignals({ niche, hashtags });
+  }
+  const token = await oauth.metaUserTokenFor(account);
+  return trends.fetchInstagramTrendSignals({
+    igUserId: account.accountId, accessToken: token, niche, hashtags });
+}
+
 module.exports = { youtubeUpload, facebookUpload, instagramUpload,
-  youtubeComments, facebookComments, instagramComments, replyToComments, _setFetch };
+  youtubeComments, facebookComments, instagramComments, instagramTrendSignals,
+  replyToComments, _setFetch };

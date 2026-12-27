@@ -17,6 +17,12 @@
  *     headline/title kabhi copy, store ya script me use NAHI hota.
  *     Politics/crime/death/celebrity-gossip signals ignore hote hain.
  *     Fetch fail ho toh seasonal+performance se kaam chalta hai.
+ *  7. Recent Instagram trend signal (official Hashtag Search API,
+ *     connected Creator/Business account se): pichhle 24 ghante ke
+ *     recent_media + top_media ke sirf FORMAT/category/engagement-
+ *     velocity signals. Caption, audio, creator ya video copy/store
+ *     NAHI hota. Meta App Review (Instagram Public Content Access)
+ *     pending ho toh honest waiting status, baaki system chalta hai.
  *
  * Har choice ke saath reasons milte hain (kyu ye topic chuna), taaki
  * user ko dikhe system andhere me teer nahi maar raha. Same user +
@@ -137,6 +143,182 @@ async function fetchLiveTrendSignals({ fetchImpl = fetch, geo = 'IN',
 }
 function _resetLiveCache() { liveCache = { at: 0, value: null }; }
 
+
+/* ---------------- Recent Instagram trend check ----------------
+ * Official Instagram Graph API Hashtag Search only — scraping nahi.
+ * recent_media = pichhle 24 ghante, top_media = popular. Ek check me
+ * max 4 hashtag seeds (Meta limit: 30 unique hashtags / rolling 7 din
+ * per professional account), 6 ghante cache, taaki quota bache.
+ * Output me caption/permalink/username/audio kabhi nahi — sirf format,
+ * category aur engagement-velocity ka aggregate signal. */
+const INSTAGRAM_FORMATS = [
+  ['tutorial_howto', /tutorial|how to|kaise|step by step|guide|seekho|trick|tips/i,
+    { facts_tech: 16, quick_hacks: 14 }, 'Start with a clear how-to hook and show the result first'],
+  ['ai_animation', /\bai\b|animation|animated|cartoon|anime|3d|motion graphics/i,
+    { satisfying: 16, mini_drama: 10, heartwarming: 8 }, 'Use original AI/code animation with a strong first frame'],
+  ['blocky_game_animation', /minecraft|blocky|voxel|game animation|gaming/i,
+    { satisfying: 14, mini_drama: 10, relatable_comedy: 8 }, 'Blocky game-style original animation is getting attention'],
+  ['song_music', /song|music|gaana|lyrics|singing|cover|audio/i,
+    { heartwarming: 14, satisfying: 12, mini_drama: 8 }, 'Music-led short story with captions on the beat'],
+  ['comedy_pov', /comedy|funny|pov|meme|hasi|joke/i,
+    { relatable_comedy: 18, mini_drama: 6 }, 'Relatable POV comedy with the punchline early'],
+  ['emotional_story', /emotional|heart|dil|love|maa|papa|family|story|kahani/i,
+    { heartwarming: 18, mini_drama: 12 }, 'Short emotional story with a hopeful ending'],
+  ['devotional', /bhakti|devotional|mandir|shiv|krishna|ram|hanuman|mahadev|aarti/i,
+    { heartwarming: 16, satisfying: 12 }, 'Calm devotional visual with a clear blessing line'],
+  ['facts', /fact|facts|did you know|kya aapko pata|gyan|information/i,
+    { facts_tech: 18, quick_hacks: 8 }, 'One surprising fact, explained simply'],
+  ['transformation', /before|after|transformation|makeover|glow up|change/i,
+    { satisfying: 16, quick_hacks: 10 }, 'Before-to-after change shown in the first seconds'],
+  ['challenge', /challenge|try this|wait for end|end tak|guess/i,
+    { mini_drama: 14, relatable_comedy: 10 }, 'Curiosity hook with a payoff at the end'],
+  ['food', /recipe|food|khana|chai|biryani|street food|kitchen/i,
+    { quick_hacks: 16, satisfying: 10 }, 'Food close-up first, simple steps after'],
+];
+const INSTAGRAM_SEED_RULES = [
+  [/minecraft|game|gaming|animation|anime|cartoon|\bai\b/i,
+    ['aianimation', 'animationreels', 'minecraftreels', 'trendingreels']],
+  [/comedy|funny|hasi|meme/i, ['comedyreels', 'funnyreelsindia', 'hindireels', 'trendingreels']],
+  [/bhakti|devotional|mandir|shiv|krishna|ram/i, ['bhaktireels', 'devotionalreels', 'hindireels', 'trendingreels']],
+  [/story|kahani|emotional|dil|love/i, ['emotionalreels', 'hindistoryreels', 'hearttouchingreels', 'trendingreels']],
+  [/tech|fact|phone|study|exam/i, ['techreels', 'factsreels', 'hindireels', 'trendingreels']],
+  [/recipe|food|khana|kitchen/i, ['foodreelsindia', 'recipereels', 'hindireels', 'trendingreels']],
+];
+function cleanHashtag(tag) {
+  return String(tag || '').replace(/^#+/, '').trim().toLowerCase()
+    .replace(/[^\p{L}\p{N}_]/gu, '').slice(0, 50);
+}
+function instagramHashtagSeeds({ niche = '', hashtags } = {}) {
+  const asked = (Array.isArray(hashtags) ? hashtags : String(hashtags || '').split(','))
+    .map(cleanHashtag).filter(Boolean);
+  let seeds = asked;
+  if (!seeds.length) {
+    const rule = INSTAGRAM_SEED_RULES.find(([re]) => re.test(String(niche || '')));
+    seeds = rule ? rule[1] : ['trendingreels', 'viralreels', 'hindireels', 'reelsindia'];
+  }
+  return [...new Set(seeds)].slice(0, 4);
+}
+function instagramSignalsFromMedia(media, { now = Date.now(), hashtagSeeds = [] } = {}) {
+  const weights = {}; const categories = new Set(); const formatScore = {};
+  const seen = new Set(); let ignored = 0; let videos = 0; let recent24h = 0;
+  for (const item of media || []) {
+    if (!item || (item.id && seen.has(item.id))) continue;
+    if (item.id) seen.add(item.id);
+    const caption = String(item.caption || '');
+    if (LIVE_BLOCK.test(caption)) { ignored++; continue; }
+    const ts = Date.parse(item.timestamp || '');
+    const ageHours = Number.isFinite(ts) ? Math.max(0, (now - ts) / 3600000) : 72;
+    if (ageHours <= 24) recent24h++;
+    if (/video/i.test(String(item.media_type || ''))) videos++;
+    const engagement = (Number(item.like_count) || 0) + 8 * (Number(item.comments_count) || 0);
+    // Velocity: naya + zyada engagement = strong recent trend. Log scale
+    // taaki ek mega-viral reel poora signal kabza na kar le.
+    const velocity = Math.log10(1 + engagement / (ageHours + 2));
+    const strength = 0.35 + Math.min(1.65, velocity) + (ageHours <= 24 ? 0.35 : 0);
+    const text = `${caption} ${(caption.match(/#[\p{L}\p{N}_]+/gu) || []).join(' ')}`;
+    for (const [name, re, w] of LIVE_CATEGORIES) {
+      if (re.test(text)) {
+        categories.add(name);
+        for (const [k, v] of Object.entries(w)) {
+          weights[k] = Math.min(24, (weights[k] || 0) + (v / 4) * strength);
+        }
+      }
+    }
+    for (const [name, re, w, advice] of INSTAGRAM_FORMATS) {
+      if (re.test(text)) {
+        const cur = formatScore[name] || (formatScore[name] = { format: name, score: 0, count: 0, advice });
+        cur.score += strength; cur.count++;
+        for (const [k, v] of Object.entries(w)) {
+          weights[k] = Math.min(24, (weights[k] || 0) + (v / 5) * strength);
+        }
+      }
+    }
+  }
+  const formats = Object.values(formatScore)
+    .map((f) => ({ ...f, score: Math.round(f.score * 10) / 10 }))
+    .sort((a, b) => b.score - a.score).slice(0, 5);
+  return {
+    status: seen.size ? 'checked' : 'no_recent_media_found',
+    source: 'instagram_hashtag_search_recent_and_top_media',
+    checkedAt: new Date(now).toISOString(),
+    hashtagSeeds, mediaSeen: seen.size, videosSeen: videos, recent24h,
+    ignored, categories: [...categories], formats,
+    recommendations: formats.slice(0, 3).map((f) => f.advice),
+    weights: Object.fromEntries(Object.entries(weights)
+      .map(([k, v]) => [k, Math.round(v * 10) / 10])),
+    copyPolicy: 'format_and_category_only_no_caption_audio_creator_or_video_copy',
+  };
+}
+const instagramCache = new Map();
+async function graphJson(fetchImpl, url, timeoutMs) {
+  const res = await fetchImpl(url, {
+    signal: AbortSignal.timeout ? AbortSignal.timeout(timeoutMs) : undefined,
+    headers: { 'User-Agent': 'GOD-AI/1.0 (Instagram trend category signal)' } });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.error) {
+    const err = new Error('instagram_graph_error');
+    err.code = data.error?.code || res.status;
+    err.subcode = data.error?.error_subcode || null;
+    throw err;
+  }
+  return data;
+}
+/** Connected IG professional account se recent trend check. Token caller
+ * deta hai (encrypted store se); yahan kabhi return/log nahi hota. */
+async function fetchInstagramTrendSignals({ igUserId, accessToken, niche = '',
+  hashtags, fetchImpl = fetch, timeoutMs = 6000, now = Date.now(),
+  graphVersion = 'v21.0' } = {}) {
+  const hashtagSeeds = instagramHashtagSeeds({ niche, hashtags });
+  if (!igUserId || !accessToken) {
+    return { status: 'waiting_connected_instagram', source: 'instagram_hashtag_search',
+      hashtagSeeds, mediaSeen: 0, categories: [], formats: [], weights: {},
+      note: 'Connect a Creator/Business Instagram account first. Meta App Review for Instagram Public Content Access is also required.' };
+  }
+  const cacheKey = `${igUserId}|${hashtagSeeds.join(',')}`;
+  const cached = instagramCache.get(cacheKey);
+  if (cached && now - cached.at < 6 * 3600 * 1000) return cached.value;
+  const media = []; const failedSeeds = [];
+  for (const seed of hashtagSeeds) {
+    try {
+      const found = await graphJson(fetchImpl,
+        `https://graph.facebook.com/${graphVersion}/ig_hashtag_search?` +
+        new URLSearchParams({ user_id: igUserId, q: seed, access_token: accessToken }), timeoutMs);
+      const hashtagId = found.data?.[0]?.id;
+      if (!hashtagId) { failedSeeds.push(seed); continue; }
+      for (const edge of ['recent_media', 'top_media']) {
+        const data = await graphJson(fetchImpl,
+          `https://graph.facebook.com/${graphVersion}/${encodeURIComponent(hashtagId)}/${edge}?` +
+          new URLSearchParams({ user_id: igUserId,
+            fields: 'id,caption,media_type,permalink,timestamp,like_count,comments_count',
+            limit: edge === 'recent_media' ? '50' : '25', access_token: accessToken }), timeoutMs);
+        media.push(...(data.data || []));
+      }
+    } catch (err) {
+      failedSeeds.push(seed);
+      if (!media.length && [10, 190, 200, 613].includes(Number(err.code))) {
+        return { status: 'waiting_meta_permission_or_app_review',
+          source: 'instagram_hashtag_search', hashtagSeeds, failedSeeds,
+          mediaSeen: 0, categories: [], formats: [], weights: {},
+          graphErrorCode: Number(err.code) || null,
+          note: 'Instagram is connected, but Meta has not approved Instagram Public Content Access / instagram_basic for this app yet, or the token needs reconnect.' };
+      }
+    }
+  }
+  const value = { ...instagramSignalsFromMedia(media, { now, hashtagSeeds }),
+    failedSeeds };
+  if (value.mediaSeen) instagramCache.set(cacheKey, { at: now, value });
+  return value;
+}
+function instagramTrendStatus() {
+  return { engine: 'instagram_recent_trend_check', ok: true,
+    source: 'official_instagram_hashtag_search_api',
+    checks: ['recent_media_last_24_hours', 'top_media', 'format', 'category', 'engagement_velocity'],
+    maxHashtagsPerCheck: 4, cacheHours: 6,
+    requires: 'connected Creator/Business Instagram + Meta Instagram Public Content Access approval',
+    copyPolicy: 'format_and_category_only_no_caption_audio_creator_or_video_copy' };
+}
+function _resetInstagramCache() { instagramCache.clear(); }
+
 const NICHE_MAP = [
   [/comedy|funny|hasi|meme/i, 'relatable_comedy'],
   [/hack|diy|kitchen|recipe|khana|tips/i, 'quick_hacks'],
@@ -183,7 +365,7 @@ function performanceByTopic(performance, history) {
  * history = recent topic keys (sabse recent pehle) ya objects.
  */
 function scoreTopics({ topics, date = new Date(), seed = '', allowedTopics,
-  niche, history = [], performance, liveSignals } = {}) {
+  niche, history = [], performance, liveSignals, instagramSignals } = {}) {
   const list = (allowedTopics && allowedTopics.length
     ? topics.filter((t) => allowedTopics.includes(t.key)) : topics);
   const use = list.length ? list : topics;
@@ -220,6 +402,15 @@ function scoreTopics({ topics, date = new Date(), seed = '', allowedTopics,
     if (liveSignals && liveSignals.weights && liveSignals.weights[topic.key]) {
       const w = Math.round(liveSignals.weights[topic.key]);
       score += w; reasons.push(`Matches today\'s trend signal (+${w})`);
+    }
+    if (instagramSignals && instagramSignals.weights &&
+        instagramSignals.weights[topic.key]) {
+      const w = Math.round(instagramSignals.weights[topic.key]);
+      if (w) {
+        score += w;
+        const fmt = instagramSignals.formats?.[0]?.format?.replaceAll('_', ' ');
+        reasons.push(`Recent Instagram Reels trend${fmt ? ` (${fmt})` : ''} (+${w})`);
+      }
     }
     const p = perf[topic.key];
     if (p && p.videos > 0) {
@@ -266,10 +457,22 @@ function pickTopic(opts = {}) {
       live: !!(opts.liveSignals && opts.liveSignals.categories &&
         opts.liveSignals.categories.length),
       liveCategories: (opts.liveSignals && opts.liveSignals.categories) || [],
+      instagram: opts.instagramSignals ? {
+        status: opts.instagramSignals.status || 'unknown',
+        checked: opts.instagramSignals.status === 'checked',
+        mediaSeen: opts.instagramSignals.mediaSeen || 0,
+        recent24h: opts.instagramSignals.recent24h || 0,
+        categories: opts.instagramSignals.categories || [],
+        formats: (opts.instagramSignals.formats || []).map((f) => f.format),
+        recommendations: opts.instagramSignals.recommendations || [],
+      } : { status: 'not_checked', checked: false, mediaSeen: 0,
+        categories: [], formats: [], recommendations: [] },
       performanceUsed: !!(opts.performance || (opts.history || [])
         .some((h) => h && typeof h === 'object' && (h.views || h.likes))) },
   };
 }
 
 module.exports = { seasonalSignals, seasonalAngle, liveSignalsFromTitles,
-  fetchLiveTrendSignals, scoreTopics, pickTopic, _resetLiveCache };
+  fetchLiveTrendSignals, instagramHashtagSeeds, instagramSignalsFromMedia,
+  fetchInstagramTrendSignals, instagramTrendStatus, scoreTopics, pickTopic,
+  _resetLiveCache, _resetInstagramCache };

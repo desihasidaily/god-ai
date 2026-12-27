@@ -120,9 +120,13 @@ async function runParallel(items, fn) {
 function agentsStatus(laneStats = {}) {
   const clones = require('./clones');
   const { MANAGER_AGENTS } = require('./manager');
-  return [...AGENTS, ...PREMIUM_AGENTS, ...MANAGER_AGENTS].map((a) => ({ id: a.id, name: a.name,
+  const { VERIFY_AGENTS } = require('./verify');
+  // 5 Verify agents sabke liye (Normal 9, Premium 11, Manager kul 17):
+  // Maker ke baad, Distributor se pehle — approve bina upload nahi.
+  return [...AGENTS, ...VERIFY_AGENTS, ...PREMIUM_AGENTS, ...MANAGER_AGENTS].map((a) => ({ id: a.id, name: a.name,
     emoji: a.emoji, role: a.role, concurrency: a.concurrency,
     premiumOnly: !!a.premiumOnly, managerOnly: !!a.managerOnly,
+    verifyAgent: !!a.verifyAgent,
     cloneLimit: clones.cloneLimit(a.lane),
     maxWorkers: clones.maxWorkers(a.lane),
     ...(laneStats[a.lane] || { active: 0, waiting: 0, clonesActive: 0 }) }));

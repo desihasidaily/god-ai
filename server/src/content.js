@@ -19,6 +19,7 @@
  * pack.quality = {score, issues[], repaired, structure} is recorded
  * in the job result so quality is visible, not assumed. */
 const { config } = require('./config');
+const trends = require('./trends');
 
 const TOPICS = [
   { key: 'relatable_comedy', label: 'Relatable Comedy & Skits', hook: 'Har ghar ki kahani 😂', query: 'funny family home', queries: ['funny family home', 'family laughing home', 'indian family home'], tags: ['comedy', 'relatable', 'funny', 'family'] },
@@ -80,20 +81,20 @@ const STORIES = {
   ],
 };
 const HOOKS = Object.fromEntries(Object.entries(STORIES).map(([k, v]) => [k, v.map((s) => s.h)]));
+/** Emotional code-animation mode: heartwarming/mini-drama topics and
+ * strong emotional scripts get the 5-beat character story renderer
+ * (emotional.js); baaki sab saaf fresh illustration (fresh.js,
+ * owner 27 Dec — normal user ke liye yahi default hai). */
+const animationStyleFor = (topic, lines) =>
+  (['heartwarming', 'mini_drama'].includes(topic && topic.key) ||
+   /emotional|dil chhu|aankhein bhar|aansu|judai|bichhad|pyaar|akela|tanha|intezaar|umeed/i
+     .test((lines || []).join(' ')))
+    ? 'emotional' : 'fresh';
 
-/** Seasonal + weekday trend angle (original, safe). Live Google Trends
- * RSS headlines are NOT copied: they are mostly news/celebrity, and
- * copying them risks copyright + wrong claims. Season is the trend. */
+/** Seasonal trend angle — ab trends.js ke calendar se (ek hi jagah
+ * season/tyohar windows rehte hain). Live headline kabhi copy nahi. */
 function trendAngle(date = new Date()) {
-  const m = date.getUTCMonth() + 1; const d = date.getUTCDate(); const dow = date.getUTCDay();
-  if (m === 12 && d >= 20) return 'Christmas aur sardi ka season';
-  if (m === 12) return 'sardi aur saal ke aakhri din';
-  if (m === 1 && d <= 10) return 'naya saal, nayi aadat';
-  if (m === 1) return 'sardi aur nayi shuruaat';
-  if (m >= 6 && m <= 9) return 'baarish ka season';
-  if (m === 10 || m === 11) return 'tyohar ka season';
-  if (m >= 3 && m <= 5) return 'garmi ka season';
-  return dow === 0 || dow === 6 ? 'weekend wala mood' : 'roz ki busy zindagi';
+  return trends.seasonalAngle(date);
 }
 const seedNum = (seed, date) => Math.abs([...String(seed || '')]
   .reduce((a, c) => a + c.charCodeAt(0), 0) +
@@ -187,11 +188,14 @@ function expandScript(lines, topic, opts = {}) {
   const target = targetWords(opts.seconds || (opts.long ? 75 : 40));
   const out = [...lines];
   let added = 0;
-  if (scriptWords(out) >= target * 0.92) return { lines: out, added };
+  if (scriptWords(out) >= target * 0.8) return { lines: out, added };
   const pool = [...(EXPANDERS[topic?.key] || EXPANDERS.relatable_comedy)];
   const rot = seedNum(opts.seed, opts.date) % pool.length;
   const ordered = [...pool.slice(rot), ...pool.slice(0, rot)];
-  const angleLine = `${trendAngle(opts.date)} me ye pal aur bhi khaas lagta hai.`;
+  // Season wali ek hi filler line har user ke script me jaati thi
+  // (owner: "ek jaisa video") — hata di. Expansion sirf topic ke
+  // apne scene-detail lines se hoga, har niche ka alag.
+  const angleLine = null;
   const generic = [
     'Chhoti si baat hai, lekin asar bada hota hai.',
     'Us din ke baad sab kuch thoda badal gaya.',
@@ -199,8 +203,8 @@ function expandScript(lines, topic, opts = {}) {
     'Kuch pal bina bole hi sab keh jate hain.',
     'Ye kahani yahi khatam nahi hoti, doston.',
     'Kal ka din ek nayi umeed lekar aayega.'];
-  for (const extra of [angleLine, ...ordered, ...generic]) {
-    if (scriptWords(out) >= target * 0.92) break;
+  for (const extra of [...ordered, ...generic]) {
+    if (scriptWords(out) >= target * 0.8) break;
     if (out.includes(extra)) continue;
     out.splice(Math.max(1, out.length - 2), 0, extra);
     added++;
@@ -276,7 +280,8 @@ function improvePack(pack, topic, opts = {}) {
   const out = { ...pack, hook, punchline: punch, scriptLines: lines,
     title: clean(pack.title).slice(0, 100) || `${hook} | ${topic.label} #shorts`,
     thumbnailText: (clean(pack.thumbnailText) || story.t).split(/\s+/).slice(0, 5).join(' ').slice(0, 42),
-    pinnedComment: isCta(pack.pinnedComment) ? pack.pinnedComment : cta };
+    pinnedComment: isCta(pack.pinnedComment) ? pack.pinnedComment : cta,
+    animationStyle: animationStyleFor(topic, lines) };
   out.quality = { ...scorePack(out), repaired };
   return out;
 }
@@ -294,12 +299,32 @@ function templatePack(topic, { language = 'hi', long = false, seed, date, second
     caption: `${story.h}\n${story.c}\n${hashtags}`,
     hashtags, tags: [...topic.tags, 'shorts'], categoryId: '24', // Entertainment
     scriptLines: lines, stockQuery: story.q[0], stockQueries: story.q,
+    visualPrompt: cinematicVisualPrompt(story.q[0]),
     pinnedComment: story.c, hook: story.h, punchline: story.p,
     thumbnailText: story.t, trendAngle: angle,
+    animationStyle: animationStyleFor(topic, lines),
   };
   pack.quality = { ...scorePack(pack), repaired: false };
   return pack;
 }
+
+/* ---- 3D cinematic visual prompt (original keyword set, 26 Dec) ----
+ * Plain words like "beautiful, be creative" tell a video/image model
+ * nothing. These concrete camera/light/depth keywords are what make a
+ * scene look 3D and cinematic instead of flat. Wording is our own. */
+const CINEMATIC_3D_KEYWORDS = [
+  'layered depth: foreground, midground and background',
+  'slow orbital camera move with gentle parallax',
+  'soft volumetric light rays through light haze',
+  'warm key light with a cool rim light on the subject',
+  'rich surface detail on wood, cloth and stone',
+  'shallow depth of field, subject in sharp focus',
+  'cinematic warm-and-teal colour grade',
+  'soft shadows with glowing practical lights',
+];
+const cinematicVisualPrompt = (scene) =>
+  `${String(scene || 'a warm Indian home scene').trim()}, ` +
+  `${CINEMATIC_3D_KEYWORDS.join(', ')}, vertical 9:16, no text, no watermark`;
 
 const packPrompt = (topic, opts) =>
   `Write ONE original short-video script in ${opts.language === 'hi' ? 'simple Hindi (Roman script, spoken style)' : opts.language} ` +
@@ -311,9 +336,13 @@ const packPrompt = (topic, opts) =>
   'Every line maximum 12 words, speakable in one breath. BANNED filler: "end tak dekho", "best part last me", ' +
   '"aaj ke video me", "like karo", "subscribe karo", percentages, guarantees, viral claims. ' +
   'The story must be specific enough to picture: names/relations, objects, one small dialogue. ' +
+  'Also write "visualPrompt": one English 3D cinematic scene prompt for the setup scene. Never use empty words ' +
+  'like "beautiful" or "be creative"; instead name concrete camera, light and depth details, for example: ' +
+  CINEMATIC_3D_KEYWORDS.join('; ') + '. End it with "vertical 9:16, no text, no watermark". ' +
   'Return ONLY JSON: {"title":"<=90 chars with hook","hook":"line0","punchline":"twist line","thumbnailText":"3-5 big words",' +
   '"description":"story in 3-4 lines","caption":"hook + question","hashtags":"#a #b #c #d #e","tags":["a","b"],' +
-  '"scriptLines":["hook","setup","build","punchline","cta"],"stockQuery":"english stock search matching setup scene",' +
+  '"scriptLines":["hook","setup","build","punchline","cta"],"visualPrompt":"3D cinematic scene prompt as instructed",' +
+  '"stockQuery":"english stock search matching setup scene",' +
   '"stockQueries":["setup scene","build scene","punchline scene"],"pinnedComment":"same question as CTA"}. ' +
   'No copyrighted text, no copied creator dialogue, no false claims, no engagement bait.';
 let fetchImpl = (...a) => fetch(...a);
@@ -338,6 +367,7 @@ function parsePack(topic, opts, source, text) {
       ? raw.tags.filter((x) => typeof x === 'string').slice(0, 12) : base.tags,
     scriptLines: lines.length >= 2 ? lines : base.scriptLines,
     stockQuery: queries[0], stockQueries: [...new Set(queries)].slice(0, 4),
+    visualPrompt: str(raw.visualPrompt, cinematicVisualPrompt(queries[0]), 600),
     pinnedComment: str(raw.pinnedComment, base.pinnedComment, 200),
     hook: str(raw.hook, lines[0] || base.hook, 90),
     punchline: str(raw.punchline, '', 140) || undefined,
@@ -399,9 +429,25 @@ const huggingFacePack = (topic, opts) => chatPack(topic, opts, { source: 'huggin
 
 const QUALITY_PASS = 75;
 async function makePack({ topicKey, language = 'hi', long = false, seconds, allowedTopics,
-  seed, geminiKey, claudeKey, grokKey, openaiKey, hfToken, date } = {}) {
+  seed, geminiKey, claudeKey, grokKey, openaiKey, hfToken, date, qualityTier,
+  niche, topicHistory, topicPerformance, liveTrendSignals,
+  instagramTrendSignals } = {}) {
+  // Premium: script gate 90 aur saare connected AI try karke BEST script
+  // (Normal: gate 75, pehla pass chal jata hai — fast). Dono roz 1 video.
+  const premium = qualityTier === 'premium';
+  const gate = premium ? 90 : QUALITY_PASS;
+  // Trend system: topicKey na diya ho toh GOD AI khud topic chunta hai
+  // (season/tyohar + weekday + niche + purane views + live category
+  // signal - repeat penalty). Reasons pack.trend me milte hain.
+  const packDate = date ? new Date(`${date}T12:00:00Z`) : new Date();
+  const trendPick = topicKey ? null : trends.pickTopic({ topics: TOPICS,
+    date: packDate, seed, allowedTopics, niche,
+    history: topicHistory || [], performance: topicPerformance,
+    liveSignals: liveTrendSignals || null,
+    instagramSignals: instagramTrendSignals || null });
   const topic = TOPICS.find((t) => t.key === topicKey) ||
-    topicForDate(date ? new Date(`${date}T12:00:00Z`) : new Date(), allowedTopics, seed);
+    TOPICS.find((t) => t.key === trendPick.topicKey) ||
+    topicForDate(packDate, allowedTopics, seed);
   const opts = { language, long, seconds, seed, date: date ? new Date(`${date}T12:00:00Z`) : new Date(),
     geminiKey: geminiKey || config.keys.gemini,
     claudeKey: claudeKey || config.keys.claude,
@@ -425,11 +471,18 @@ async function makePack({ topicKey, language = 'hi', long = false, seconds, allo
     try {
       const pack = await attempt();
       if (!best || pack.quality.score > best.quality.score) best = pack;
-      if (pack.quality.score >= QUALITY_PASS) return pack;
+      if (!premium && pack.quality.score >= gate) { if (trendPick) { pack.trend = trendPick; pack.trendAngle = trendPick.angle; } return pack; }
+      if (premium && pack.quality.score >= gate && attempts.length === 1) { if (trendPick) { pack.trend = trendPick; pack.trendAngle = trendPick.angle; } return pack; }
     } catch { /* try next connected AI */ }
   }
   const template = templatePack(topic, { language, long, seconds, seed, date: opts.date });
-  return best && best.quality.score >= template.quality.score ? best : template;
+  const winner = best && best.quality.score >= template.quality.score ? best : template;
+  winner.quality = { ...winner.quality, gate, qualityTier: premium ? 'premium' : 'normal' };
+  if (trendPick) {
+    winner.trend = trendPick;
+    winner.trendAngle = trendPick.angle;
+  }
+  return winner;
 }
 
 const REPLIES = [
@@ -448,6 +501,7 @@ function replyFor(commentText, seed = 0) {
 }
 
 module.exports = { TOPICS, STORIES, topicForDate, templatePack, makePack, hookFor,
+  CINEMATIC_3D_KEYWORDS, cinematicVisualPrompt, packPrompt,
   WORDS_PER_SEC, OUTRO_SECONDS, targetWords, scriptWords, estVoiceSeconds, expandScript,
   trendAngle, scorePack, improvePack, QUALITY_PASS,
   claudePack, grokPack, openaiPack, huggingFacePack, replyFor, _setFetch };

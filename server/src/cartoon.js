@@ -19,16 +19,26 @@ const zlib = require('node:zlib');
 const CW = 360; const CH = 640;
 const LOOP_SECONDS = 6; const LOOP_FPS = 12;
 
+// Theme scoring (owner review 27 Dec: "araam diya" ke "diya" shabd
+// se chidiya kahani me mandir aa gaya tha). Ab: shabd-ginti se score,
+// mandir sirf asli bhakti shabdon par (diya = jalaya hua deepak hi,
+// verb "diya" nahi; "ram" sirf poora shabd, "araam" nahi), aur
+// nature/home/city ke zyada shabd mandir ko hara sakte hain.
 const THEME_RULES = [
-  ['mandir', /mandir|temple|bhagwan|bhakti|devotional|aarti|diya|shiva|krishna|ram\b|hanuman|durga|ganesh|puja|prarthana|subah ki kiran|ghanti/i],
-  ['city', /city|sheher|traffic|auto|rickshaw|road|market|bazaar|office|phone|mobile|tech|app\b|gadget|charging/i],
-  ['home', /ghar|home|family|parivar|mummy|papa|maa\b|kitchen|khana|recipe|bachcha|child|school/i],
-  ['nature', /nature|ped|tree|gaon|village|khet|farm|baarish|rain|nadi|river|pahad|mountain|garden|phool|flower|janwar|animal|kuttta|dog|cat|billi/i],
+  ['mandir', /\b(mandir|temple|bhagwan|bhakti|devotional|aarti|shiva|krishna|ram|hanuman|durga|ganesh|puja|prarthana|ghanti|bhajan|kirtan)\b|diya jal|deepak|दिया जल|दीपक|मंदिर|आरती|भक्ति/gi, 3],
+  ['city', /\b(city|sheher|traffic|auto|rickshaw|road|sadak|market|bazaar|office|phone|mobile|tech|app|gadget|charging)\b/gi, 2],
+  ['home', /\b(ghar|home|family|parivar|mummy|papa|maa|kitchen|khana|recipe|bachcha|child|school|fridge|cake|chai)\b/gi, 2],
+  ['nature', /\b(nature|ped|tree|gaon|village|khet|farm|baarish|rain|nadi|river|pahad|mountain|garden|phool|flower|janwar|animal|kutta|dog|cat|billi|chidiya|pakshi|bird|titli|subah|dhoop|suraj)\b/gi, 2],
 ];
 function detectTheme(text) {
   const s = String(text || '');
-  for (const [theme, re] of THEME_RULES) if (re.test(s)) return theme;
-  return 'generic';
+  let best = 'generic'; let bestScore = 0;
+  for (const [theme, re, weight] of THEME_RULES) {
+    const hits = (s.match(re) || []).length;
+    const score = hits * weight;
+    if (score > bestScore) { bestScore = score; best = theme; }
+  }
+  return best;
 }
 
 /* ---------------- chhota rasterizer (RGB buffer) ---------------- */
@@ -39,8 +49,9 @@ const lerpC = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
 class Canvas {
   // k = scale: design coords hamesha 360x640, Pro k=1.5 (540x960) par
   // wahi scene zyada saaf banta hai.
-  constructor(k = 1) {
-    this.k = k; this.W = Math.round(CW * k); this.H = Math.round(CH * k);
+  constructor(k = 1, designW = CW, designH = CH) {
+    this.k = k; this.designW = designW; this.designH = designH;
+    this.W = Math.round(designW * k); this.H = Math.round(designH * k);
     this.buf = new Uint8Array(this.W * this.H * 3);
   }
   px(x, y, c, alpha = 1) {
@@ -184,11 +195,13 @@ function sun(cv, x, y, r, t, face = false) {
   }
 }
 function cloud(cv, x, y, s, alpha = 0.92) {
+  // Gole puffy badal — chapta disc nahi (owner review 27 Dec).
   const c = rgb('#ffffff');
-  cv.ellipse(x, y, 42 * s, 17 * s, c, alpha);
-  cv.ellipse(x - 26 * s, y + 5 * s, 28 * s, 13 * s, c, alpha);
-  cv.ellipse(x + 28 * s, y + 5 * s, 30 * s, 14 * s, c, alpha);
-  cv.ellipse(x + 2 * s, y - 12 * s, 26 * s, 16 * s, c, alpha);
+  cv.circle(x - 30 * s, y + 4 * s, 17 * s, c, alpha);
+  cv.circle(x - 12 * s, y - 8 * s, 23 * s, c, alpha);
+  cv.circle(x + 10 * s, y - 12 * s, 26 * s, c, alpha);
+  cv.circle(x + 30 * s, y + 3 * s, 18 * s, c, alpha);
+  cv.ellipse(x, y + 10 * s, 42 * s, 13 * s, c, alpha);
 }
 function clouds(cv, t, seedItems) {
   for (const [x0, y, s, speed] of seedItems) {
@@ -228,7 +241,7 @@ function particles(cv, t, items, col = '#ffe9a8') {
     cv.circle(x, y, r, rgb(col), 0.45 + 0.4 * Math.sin(t * 3 + ph));
   }
 }
-function character(cv, x, groundY, s, t, shirt = '#ff5d73', skin = '#f2b183') {
+function character(cv, x, groundY, s, t, shirt = '#ff5d73', skin = '#f2b183', girl = false) {
   const bob = Math.sin(t * Math.PI * 2 / LOOP_SECONDS * 2) * 3 * s;
   const hipY = groundY - 52 * s + bob;
   // legs + shoes
@@ -236,8 +249,10 @@ function character(cv, x, groundY, s, t, shirt = '#ff5d73', skin = '#f2b183') {
   cv.line(x + 8 * s, hipY, x + 12 * s, groundY - 4 * s, 10 * s, rgb('#33518c'));
   cv.ellipse(x - 13 * s, groundY - 2 * s, 10 * s, 4.5 * s, rgb('#263238'));
   cv.ellipse(x + 14 * s, groundY - 2 * s, 10 * s, 4.5 * s, rgb('#263238'));
-  // body
-  cv.polygon([[x - 24 * s, hipY + 6 * s], [x + 24 * s, hipY + 6 * s],
+  // body (ladki ho toh dress)
+  if (girl) cv.polygon([[x - 34 * s, hipY + 34 * s], [x + 34 * s, hipY + 34 * s],
+    [x + 19 * s, hipY - 48 * s], [x - 19 * s, hipY - 48 * s]], rgb(shirt));
+  else cv.polygon([[x - 24 * s, hipY + 6 * s], [x + 24 * s, hipY + 6 * s],
     [x + 19 * s, hipY - 48 * s], [x - 19 * s, hipY - 48 * s]], rgb(shirt));
   cv.ellipse(x, hipY - 48 * s, 19 * s, 8 * s, rgb(shirt));
   // arms: ek wave karta hai
@@ -248,6 +263,10 @@ function character(cv, x, groundY, s, t, shirt = '#ff5d73', skin = '#f2b183') {
   cv.circle(x + (38 + 10 * wave) * s, hipY - (78 + 8 * Math.cos(t * 6)) * s, 6.5 * s, rgb(skin));
   // head + hair + face
   const hy = hipY - 76 * s;
+  if (girl) { // lambe baal peeche
+    cv.rect(x - 27 * s, hy - 22 * s, 13 * s, 78 * s, rgb('#3a2a20'));
+    cv.rect(x + 14 * s, hy - 22 * s, 13 * s, 78 * s, rgb('#3a2a20'));
+  }
   cv.circle(x, hy, 24 * s, rgb(skin));
   cv.ellipse(x, hy - 13 * s, 24 * s, 15 * s, rgb('#3a2a20'));
   cv.ellipse(x, hy - 4 * s, 23 * s, 13 * s, rgb(skin));
@@ -315,7 +334,7 @@ function diya(cv, x, y, s, t, ph) {
     [x, y - 2 * s - fh * 0.62]], rgb('#ffe9a8'));
 }
 
-function sceneMandir(cv, t, rnd) {
+function sceneMandir(cv, t, rnd, opts = {}) {
   cv.sky('#3b2a7a', '#c65d7b', '#ffb347');
   sun(cv, 180, 330 + 12 * Math.sin(t * Math.PI * 2 / LOOP_SECONDS), 46, t);
   clouds(cv, t, [[40, 90, 0.8, 14], [250, 150, 0.65, 10], [150, 60, 0.55, 18]]);
@@ -356,7 +375,7 @@ function sceneMandir(cv, t, rnd) {
     [rnd() * CW, rnd() * CH, 16 + rnd() * 30, 1.2 + rnd() * 2.2, rnd() * 6.28]));
 }
 
-function sceneCity(cv, t, rnd) {
+function sceneCity(cv, t, rnd, opts = {}) {
   cv.sky('#7ec8f7', '#bfe8ff', '#fff3c4');
   sun(cv, 292, 96, 38, t, true);
   clouds(cv, t, [[60, 80, 0.9, 16], [220, 140, 0.7, 12], [130, 46, 0.6, 20]]);
@@ -399,21 +418,22 @@ function sceneCity(cv, t, rnd) {
     cv.line(wx - 12 * Math.cos(a), ay + 38 - 12 * Math.sin(a),
       wx + 12 * Math.cos(a), ay + 38 + 12 * Math.sin(a), 3.4, rgb('#90a4ae'));
   }
-  character(cv, 92, 522, 0.72, t, '#4361ee');
+  if (!opts.noCharacter) character(cv, 92, 522, 0.72, t, '#4361ee');
 }
 
-function sceneNature(cv, t, rnd) {
+function sceneNature(cv, t, rnd, opts = {}) {
   cv.sky('#8fd8ff', '#c9f2ff', '#fff7cc');
   sun(cv, 66, 92, 40, t, true);
   clouds(cv, t, [[170, 80, 0.95, 14], [300, 150, 0.7, 11], [60, 180, 0.6, 17]]);
   birds(cv, t, [[40, 140, 38, 0.6], [140, 100, 32, 2.8], [220, 170, 42, 4.6]]);
   hills(cv, 380, '#7bc96f', '#4da653');
-  // nadi: behta paani, chamak lines aage badhti hain
-  cv.polygon([[128, 640], [196, 470], [232, 470], [286, 640]], rgb('#4cc9f0'));
+  // gaon ka raasta (owner rule: bina matlab paani/nadi nahi —
+  // paani sirf jab kahani bole, nature theme apne aap nadi nahi)
+  cv.polygon([[128, 640], [196, 470], [232, 470], [286, 640]], rgb('#e8d8b8'));
   for (let i = 0; i < 7; i++) {
     const p = ((i / 7) + t / LOOP_SECONDS) % 1;
     const y = 478 + p * 152; const half = 12 + p * 44;
-    cv.line(214 - half * 0.55, y, 214 + half * 0.55, y, 3.4, rgb('#caf0f8'), 0.85);
+    cv.line(214 - half * 0.55, y, 214 + half * 0.55, y, 3.4, rgb('#c9b183'), 0.85);
   }
   tree(cv, 66, 540, 1.25, t, 0);
   tree(cv, 316, 556, 0.95, t, 1.9);
@@ -431,10 +451,10 @@ function sceneNature(cv, t, rnd) {
     cv.ellipse(x + 10 * flap, y, 11 * flap, 7, rgb(col));
     cv.ellipse(x, y, 3, 8, rgb('#3a2a20'));
   }
-  character(cv, 150, 606, 0.9, t, '#2ec4b6');
+  if (!opts.noCharacter) character(cv, 150, 606, 0.9, t, '#2ec4b6');
 }
 
-function sceneHome(cv, t, rnd) {
+function sceneHome(cv, t, rnd, opts = {}) {
   cv.sky('#ffd9a0', '#ffeecf', '#fff7e0');
   sun(cv, 306, 88, 36, t, true);
   clouds(cv, t, [[70, 76, 0.85, 13], [210, 140, 0.65, 10]]);
@@ -473,10 +493,10 @@ function sceneHome(cv, t, rnd) {
   tree(cv, 322, 548, 0.8, t, 2.6);
   flowers(cv, Array.from({ length: 16 }, () =>
     [rnd() * CW, 566 + rnd() * 66, ['#ff5d73', '#ffd166', '#c77dff'][Math.floor(rnd() * 3)]]));
-  character(cv, 252, 612, 0.92, t, '#ff5d73');
+  if (!opts.noCharacter) character(cv, 252, 612, 0.92, t, '#ff5d73');
 }
 
-function sceneGeneric(cv, t, rnd) {
+function sceneGeneric(cv, t, rnd, opts = {}) {
   cv.sky('#aee7ff', '#dff7ff', '#fff3c4');
   // indradhanush
   const cols = ['#ff5d73', '#ff9e5c', '#ffd166', '#7bc96f', '#4cc9f0', '#c77dff'];
@@ -501,9 +521,250 @@ function sceneGeneric(cv, t, rnd) {
   tree(cv, 322, 562, 0.75, t, 3.1);
   flowers(cv, Array.from({ length: 18 }, () =>
     [rnd() * CW, 552 + rnd() * 80, ['#ff5d73', '#ffd166', '#ffffff'][Math.floor(rnd() * 3)]]));
-  character(cv, 180, 618, 1.05, t, '#ff8c42');
+  if (!opts.noCharacter) character(cv, 180, 618, 1.05, t, '#ff8c42');
   particles(cv, t, Array.from({ length: 34 }, () =>
     [rnd() * CW, rnd() * CH, 14 + rnd() * 26, 1.4 + rnd() * 2.4, rnd() * 6.28]), '#ffffff');
+}
+
+
+/* ---- CARTOON SCRIPT-MATCH (owner 27 Dec: "cartoon script match
+ * karo") — pehle cartoon ek hi loop tha: chidiya kahani me bhi sirf
+ * ped-raasta-ladka, har line par wahi frame. Ab har script line ka
+ * apna scene: line ka hero prop zameen par saaf, character ladki/
+ * ladka script ke hisab se, theme background ke peeche. ---- */
+const PROP_RULES = [
+  ['water_bowl', /paani pilaya|pani pilaya|paani diya|water bowl|katora/i],
+  ['bird', /\b(chidiya|pakshi|bird|sparrow|tota|kabootar)\b|चिड़िया/i],
+  ['fridge', /\b(fridge|refrigerator)\b/i],
+  ['cake', /\b(cake|janamdin|birthday)\b/i],
+  ['empty_box', /khaali dabba|khali dabba|empty box/i],
+  ['chai', /\b(chai|tea)\b|चाय/i],
+  ['phone', /\b(phone|mobile|smartphone|restart|setting|apps?|otp)\b/i],
+  ['temple', /\b(mandir|temple|aarti|bhagwan|puja)\b|मंदिर/i],
+  ['diya', /diya jal|deepak|दिया जल|दीपक/i],
+  ['rainbow', /indradhanush|rainbow|saat rang/i],
+  ['umbrella_rain', /\b(baarish|rain|chhata|umbrella)\b|बारिश/i],
+  ['cycle', /\b(cycle|bicycle)\b/i],
+  ['car', /\b(car|gaadi|gadi)\b/i],
+  ['train', /\b(train|rail)\b/i],
+  ['money', /\b(paisa|paise|money|rupee|rupaye|salary)\b/i],
+  ['gift', /\b(gift|tohfa|uphaar)\b/i],
+  ['school_book', /\b(school|kitaab|kitab|book|padhai|exam)\b/i],
+  ['laptop_office', /\b(laptop|office|computer|job|naukri)\b/i],
+  ['letter', /\b(chitthi|letter|khat)\b/i],
+  ['trophy', /\b(trophy|jeet|winner|prize)\b/i],
+  ['clock', /\b(ghadi|clock|time|samay)\b/i],
+  ['health', /\b(doctor|hospital|dard|pain|sehat)\b/i],
+  ['food_plate', /\b(khana|food|tiffin|roti|sabzi)\b/i],
+  ['heart', /\b(pyaar|pyar|dil|love|mohabbat)\b/i],
+  ['sun_morning', /\b(subah|suraj|sunrise|dhoop)\b/i],
+  ['moon_night', /\b(raat|chaand|moon|taare)\b/i],
+  ['tree_nature', /\b(ped|tree|gaon|village|khet)\b/i],
+  ['home', /\b(ghar|home|maa|mummy|papa|family)\b/i],
+];
+const GENERIC_CARTOON_PROPS = new Set(['tree_nature', 'home', 'sun_morning']);
+function detectCartoonProp(line) {
+  const text = String(line || '');
+  for (const [prop, re] of PROP_RULES) if (re.test(text)) return prop;
+  return null;
+}
+const isGirlStory = (text) =>
+  /\b(meera|ladki|girl|maa|mummy|behen|didi|aurat|mahila|rani|priya|anjali|kavita|sunita|rekha|pooja|neha|simran|rani)\b/i
+    .test(String(text || ''));
+
+/** Hero prop flat cartoon style me, zameen par grounded. */
+function drawCartoonProp(cv, prop, cx, groundY, t) {
+  const bob = Math.sin(t * Math.PI * 2 / LOOP_SECONDS * 2) * 3;
+  cv.ellipse(cx, groundY + 6, 58, 10, rgb('#000000'), 0.18); // shadow
+  const R = (x, y, w, h, c, a = 1) => cv.rect(cx + x, groundY + y + bob, w, h, rgb(c), a);
+  const C = (x, y, r, c, a = 1) => cv.circle(cx + x, groundY + y + bob, r, rgb(c), a);
+  const E = (x, y, rx, ry, c, a = 1) => cv.ellipse(cx + x, groundY + y + bob, rx, ry, rgb(c), a);
+  const P = (pts, c, a = 1) => cv.polygon(pts.map(([x, y]) => [cx + x, groundY + y + bob]), rgb(c), a);
+  const L = (x1, y1, x2, y2, w, c, a = 1) =>
+    cv.line(cx + x1, groundY + y1 + bob, cx + x2, groundY + y2 + bob, w, rgb(c), a);
+  if (prop === 'bird') {
+    const flap = Math.sin(t * 9) * 14;
+    E(0, -34, 40, 29, '#38bdf8'); C(34, -62, 21, '#7dd3fc');
+    P([[52, -64], [76, -56], [50, -48]], '#f59e0b');
+    C(38, -68, 4, '#0f172a');
+    P([[-4, -44], [-50, -72 - flap], [-30, -14]], '#2563eb'); // pankh
+    L(-40, -18, -66, -2, 8, '#1d4ed8');
+    L(-6, -8, -6, 0, 4, '#f59e0b'); L(14, -8, 14, 0, 4, '#f59e0b');
+  } else if (prop === 'water_bowl') {
+    E(0, -12, 54, 20, '#0369a1'); E(0, -18, 46, 15, '#38bdf8');
+    E(0, -20, 34, 10, '#bae6fd');
+    for (let i = 0; i < 4; i++) {
+      const dy = ((t * 46 + i * 22) % 70);
+      C(-28 + i * 18, -92 + dy, 4.5, '#7dd3fc', 0.9);
+    }
+    // katora ke paas chhoti chidiya — paani pilane wali kahani saaf
+    E(-64, -20, 24, 17, '#38bdf8'); C(-44, -38, 13, '#7dd3fc');
+    P([[-32, -40], [-18, -35], [-32, -30]], '#f59e0b'); C(-41, -42, 3, '#0f172a');
+  } else if (prop === 'fridge') {
+    R(-34, -132, 68, 132, '#334155'); R(-29, -127, 58, 122, '#e2e8f0');
+    R(-29, -127, 58, 40, '#cbd5e1'); L(-29, -87, 29, -87, 4, '#64748b');
+    R(18, -112, 5, 28, '#475569'); R(18, -70, 5, 34, '#475569');
+    C(-12, -106, 7, '#fca5a5'); C(8, -106, 7, '#fde68a');
+  } else if (prop === 'cake') {
+    E(0, -6, 54, 11, '#f8fafc');
+    R(-40, -42, 80, 36, '#92400e'); R(-40, -42, 80, 12, '#fbcfe8');
+    R(-31, -74, 62, 34, '#b45309'); R(-31, -74, 62, 11, '#fdf2f8');
+    for (const fx of [-18, 0, 18]) {
+      R(fx - 2.5, -98, 5, 24, '#38bdf8');
+      E(fx, -106 + Math.sin(t * 9 + fx) * 2, 5, 9, '#f59e0b');
+    }
+  } else if (prop === 'empty_box') {
+    P([[-42, -52], [42, -52], [32, 0], [-32, 0]], '#d97706');
+    P([[-42, -52], [-62, -82], [-24, -88], [-12, -58]], '#f59e0b');
+    P([[42, -52], [62, -82], [24, -88], [12, -58]], '#fbbf24');
+    E(0, -54, 38, 10, '#78350f');
+    L(14, -78, 40, -34, 6, '#cbd5e1'); E(11, -84, 10, 13, '#e2e8f0');
+  } else if (prop === 'chai') {
+    E(0, -4, 46, 10, '#f8fafc');
+    P([[-38, -58], [38, -58], [28, -6], [-28, -6]], '#ffffff');
+    E(0, -58, 38, 10, '#b45309');
+    for (let i = 0; i < 12; i++) {
+      const a = -1.2 + i / 11 * 2.4;
+      C(40 + Math.cos(a) * 16, -34 + Math.sin(a) * 22, 4.5, '#e2e8f0');
+    }
+    for (const sx of [-18, 4]) for (let i = 0; i < 5; i++)
+      C(sx + Math.sin(t * 4 + i + sx) * 5, -82 - i * 10, 4.5 - i * 0.4, '#ffffff', 0.55);
+  } else if (prop === 'phone') {
+    R(-30, -138, 60, 138, '#0f172a'); R(-25, -124, 50, 108, '#38bdf8');
+    C(0, -8, 6, '#334155');
+    const cols = ['#ef4444', '#22c55e', '#f59e0b', '#a855f7', '#ec4899', '#14b8a6'];
+    cols.forEach((c, i) => R(-19 + (i % 3) * 15, -112 + Math.floor(i / 3) * 26, 12, 12, c));
+    R(-19, -48, 38, 8, '#ffffff', 0.9);
+  } else if (prop === 'temple' || prop === 'diya') {
+    if (prop === 'temple') {
+      R(-46, -52, 92, 52, '#f59e0b'); R(-35, -88, 70, 38, '#fbbf24');
+      P([[-27, -88], [0, -142], [27, -88]], '#dc2626'); C(0, -148, 6, '#facc15');
+      R(-12, -38, 24, 38, '#78350f');
+    }
+    diya(cv, cx, groundY - 6 + bob, 1.5, t, 0.7);
+  } else if (prop === 'rainbow') {
+    const cols = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#38bdf8', '#a855f7'];
+    cols.forEach((col, i) => {
+      const r = 78 - i * 10;
+      for (let a = 0; a <= 20; a++) {
+        const ang = Math.PI * a / 20;
+        C(Math.cos(ang) * r, -Math.sin(ang) * r, 5.5, col, 0.95);
+      }
+    });
+    C(-78, -4, 17, '#ffffff'); C(78, -4, 17, '#ffffff');
+  } else if (prop === 'umbrella_rain') {
+    for (let i = 0; i < 20; i++) {
+      const rx = -66 + (i * 29) % 132;
+      const ry = -150 + ((i * 41 + t * 110) % 150);
+      L(rx, ry, rx - 4, ry + 16, 3, '#7dd3fc', 0.85);
+    }
+    P([[-60, -78], [-30, -118], [0, -128], [30, -118], [60, -78],
+      [30, -88], [0, -78], [-30, -88]], '#dc2626');
+    L(0, -128, 0, -16, 6, '#334155');
+  } else if (prop === 'cycle') {
+    for (const px of [-38, 38]) {
+      for (let i = 0; i < 16; i++) {
+        const a = i / 16 * Math.PI * 2;
+        C(px + Math.cos(a) * 24, -24 + Math.sin(a) * 24, 4, '#1f2937');
+      }
+      C(px, -24, 6, '#64748b');
+    }
+    L(-38, -24, -6, -68, 6, '#dc2626'); L(-6, -68, 28, -62, 6, '#dc2626');
+    L(28, -62, 38, -24, 6, '#dc2626'); L(-20, -82, 4, -82, 7, '#1f2937');
+  } else if (prop === 'car' || prop === 'train') {
+    if (prop === 'car') {
+      R(-60, -44, 120, 38, '#2563eb');
+      P([[-36, -44], [-18, -78], [28, -78], [46, -44]], '#3b82f6');
+      R(-14, -72, 20, 24, '#bae6fd'); R(12, -72, 20, 24, '#bae6fd');
+      for (const px of [-36, 36]) { C(px, -6, 16, '#111827'); C(px, -6, 7, '#d1d5db'); }
+    } else {
+      R(-62, -84, 124, 64, '#2563eb'); R(-62, -84, 124, 18, '#1e40af');
+      for (let i = 0; i < 4; i++) R(-50 + i * 29, -74, 20, 22, '#bae6fd');
+      for (const px of [-38, 0, 38]) C(px, -10, 13, '#1f2937');
+      L(-70, 2, 70, 2, 5, '#475569');
+    }
+  } else if (prop === 'money') {
+    R(-54, -78, 108, 56, '#15803d'); R(-47, -71, 94, 42, '#22c55e');
+    C(0, -50, 19, '#bbf7d0'); C(0, -50, 13, '#16a34a');
+    for (const px of [-32, 0, 32]) { C(px, -12, 14, '#facc15'); C(px, -12, 9, '#fde68a'); }
+  } else if (prop === 'gift') {
+    R(-42, -58, 84, 58, '#7c3aed'); R(-49, -82, 98, 26, '#9333ea');
+    R(-7, -82, 14, 82, '#facc15');
+    E(-19, -96, 19, 11, '#f472b6'); E(19, -96, 19, 11, '#f472b6'); C(0, -92, 9, '#db2777');
+  } else if (prop === 'school_book') {
+    P([[-52, -92], [0, -104], [0, -8], [-52, -20]], '#ffffff');
+    P([[52, -92], [0, -104], [0, -8], [52, -20]], '#fef3c7');
+    for (let i = 0; i < 4; i++) {
+      L(-42, -78 + i * 16, -10, -84 + i * 16, 3.5, '#64748b');
+      L(10, -84 + i * 16, 42, -78 + i * 16, 3.5, '#64748b');
+    }
+  } else if (prop === 'laptop_office') {
+    R(-50, -104, 100, 68, '#1f2937'); R(-43, -97, 86, 54, '#38bdf8');
+    R(-34, -86, 68, 10, '#ffffff', 0.9); R(-34, -66, 46, 8, '#ffffff', 0.75);
+    P([[-60, -34], [60, -34], [50, -12], [-50, -12]], '#475569');
+  } else if (prop === 'letter') {
+    R(-56, -92, 112, 72, '#ffffff');
+    P([[-56, -92], [0, -44], [56, -92]], '#fda4af');
+    C(0, -52, 12, '#e11d48');
+  } else if (prop === 'trophy') {
+    P([[-36, -118], [36, -118], [27, -52], [-27, -52]], '#facc15');
+    R(-8, -52, 16, 28, '#eab308'); R(-29, -24, 58, 14, '#92400e');
+    C(0, -88, 13, '#fff7ed');
+  } else if (prop === 'clock') {
+    C(0, -64, 54, '#ffffff'); C(0, -64, 47, '#f8fafc');
+    const ha = t * 0.5 - Math.PI / 2; const ma = t * 2.2 - Math.PI / 2;
+    L(0, -64, Math.cos(ha) * 24, -64 + Math.sin(ha) * 24, 7, '#1f2937');
+    L(0, -64, Math.cos(ma) * 38, -64 + Math.sin(ma) * 38, 5, '#dc2626');
+    C(0, -64, 7, '#dc2626');
+  } else if (prop === 'health') {
+    R(-46, -122, 92, 112, '#ffffff');
+    R(-13, -100, 26, 68, '#dc2626'); R(-34, -79, 68, 26, '#dc2626');
+  } else if (prop === 'food_plate') {
+    E(0, -14, 58, 18, '#f8fafc'); E(0, -19, 46, 14, '#e2e8f0');
+    C(-21, -30, 19, '#f59e0b'); C(20, -33, 21, '#dc2626'); C(0, -44, 17, '#facc15');
+  } else if (prop === 'heart') {
+    const sc = 1 + Math.sin(t * 4) * 0.06;
+    C(-23 * sc, -84, 27 * sc, '#e11d48'); C(23 * sc, -84, 27 * sc, '#e11d48');
+    P([[-47 * sc, -74], [47 * sc, -74], [0, -8]], '#e11d48');
+  } else if (prop === 'sun_morning') {
+    sun(cv, cx, groundY - 104 + bob, 40, t, true);
+  } else if (prop === 'moon_night') {
+    C(0, -104, 44, '#f8fafc'); C(20, -118, 38, '#7ec8f7');
+  } else if (prop === 'tree_nature') {
+    tree(cv, cx, groundY, 1.05, t, 0.5);
+  } else if (prop === 'home') {
+    R(-46, -72, 92, 72, '#fff1d6');
+    P([[-56, -72], [0, -126], [56, -72]], '#e4572e');
+    R(-13, -42, 26, 42, '#92400e');
+    R(-38, -56, 20, 20, '#bae6fd'); R(20, -56, 20, 20, '#bae6fd');
+  } else { // lightbulb generic
+    C(0, -84, 38, '#fde68a'); R(-14, -48, 28, 10, '#64748b');
+    R(-10, -36, 20, 12, '#334155');
+  }
+  return 1;
+}
+
+/** Har line ka cartoon scene plan: prop + theme + girl/boy. */
+function planCartoonScenes({ title, lines } = {}) {
+  const clean = (lines && lines.length ? lines : [title || 'GOD AI'])
+    .map((l) => String(l || '').trim()).filter(Boolean).slice(0, 6);
+  const girl = isGirlStory(`${title || ''} ${clean.join(' ')}`);
+  let lastProp = null;
+  const scenes = clean.map((line, i) => {
+    const prop = detectCartoonProp(line) || lastProp || 'tree_nature';
+    lastProp = prop;
+    return { line, lineStart: i, lineEnd: i, prop,
+      theme: detectTheme(line) !== 'generic'
+        ? detectTheme(line) : detectTheme(`${title || ''} ${clean.join(' ')}`),
+      girl, matched: !!detectCartoonProp(line)
+        && !GENERIC_CARTOON_PROPS.has(prop),
+      shotScale: [1, 1.14, 1.05, 1.22, 1.08, 1.16][i % 6],
+      shotFocusY: [0.6, 0.68, 0.62, 0.72, 0.64, 0.7][i % 6] };
+  });
+  return { scenes, girl,
+    scriptMatch: { scenes: scenes.length,
+      matchedScenes: scenes.filter((x) => x.matched).length,
+      distinctProps: [...new Set(scenes.map((x) => x.prop))] } };
 }
 
 const SCENES = { mandir: sceneMandir, city: sceneCity, nature: sceneNature,
@@ -550,7 +811,7 @@ function proOverlay(cv, theme, t, seed) {
 /** Periodic zoom (seamless): 1.00 -> 1.07 -> 1.00, centre crop bilinear. */
 function zoomCanvas(cv, zoom) {
   if (zoom <= 1.001) return cv;
-  const out = new Canvas(cv.k);
+  const out = new Canvas(cv.k, cv.designW, cv.designH);
   const W = cv.W; const H = cv.H;
   const cw = W / zoom; const ch = H / zoom;
   const x0 = (W - cw) / 2; const y0 = (H - ch) / 2;
@@ -577,11 +838,47 @@ function zoomCanvas(cv, zoom) {
  * 540x960 par light/particles/zoom ke saath. Test ke liye export. */
 function drawFrame(theme, t, seed = 1, opts = {}) {
   const pro = !!opts.pro;
-  const cv = new Canvas(pro ? 1.5 : 1);
+  const landscape = !!opts.landscape;
+  const cv = new Canvas(pro ? 1.5 : 1, landscape ? 640 : CW, landscape ? 360 : CH);
+  if (landscape) {
+    // ASLI LANDSCAPE (owner 27 Dec: "longform crop nahi, asli
+    // landscape banao") — 640x360 design canvas par scene banta hai,
+    // vertical frame ko kaat-kheench kar nahi. Aasmaan, pahadi, ped,
+    // raasta poori chaudai me; character left, hero prop right.
+    const tt0 = ((t % LOOP_SECONDS) + LOOP_SECONDS) % LOOP_SECONDS;
+    const rnd0 = mulberry32(seed);
+    cv.sky('#8fd8ff', '#c9f2ff', '#fff7cc');
+    sun(cv, 84, 64, 34, tt0, true);
+    clouds(cv, tt0, [[260, 56, 0.9, 14], [480, 96, 0.7, 11], [120, 120, 0.6, 17]]);
+    birds(cv, tt0, [[180, 92, 36, 0.6], [380, 70, 32, 2.8], [520, 120, 40, 4.6]]);
+    hills(cv, 238, '#7bc96f', '#4da653');
+    cv.rect(0, 286, 640, 74, rgb('#58a85e'));
+    cv.polygon([[250, 360], [300, 286], [348, 286], [430, 360]], rgb('#e8d8b8'));
+    tree(cv, 70, 322, 0.92, tt0, 0);
+    tree(cv, 566, 330, 0.82, tt0, 1.9);
+    tree(cv, 470, 306, 0.55, tt0, 3.7);
+    flowers(cv, Array.from({ length: 22 }, () =>
+      [rnd0() * 640, 316 + rnd0() * 40,
+        ['#ff5d73', '#ffd166', '#c77dff', '#ff9e5c'][Math.floor(rnd0() * 4)]]));
+    if (opts.prop && !['sun_morning', 'moon_night'].includes(opts.prop)) drawCartoonProp(cv, opts.prop, 452, 342, tt0);
+    character(cv, 196, 348, 0.98, tt0, opts.shirt || '#db2777',
+      '#f2b183', !!opts.girl);
+    if (pro) proOverlay(cv, 'nature', tt0, seed);
+    return cv;
+  }
   const fn = SCENES[theme] || SCENES.generic;
   const tt = ((t % LOOP_SECONDS) + LOOP_SECONDS) % LOOP_SECONDS;
   // har frame same rnd sequence: seed se positions stable rehte hain
-  fn(cv, tt, mulberry32(seed));
+  fn(cv, tt, mulberry32(seed), { noCharacter: !!opts.prop });
+  if (opts.prop) {
+    // Script-match: hero prop right side zameen par, character left.
+    // Suraj/chand aasmaan me pehle se hai — zameen par dusra nahi.
+    if (!['sun_morning', 'moon_night'].includes(opts.prop)) {
+      drawCartoonProp(cv, opts.prop, 248, 606, tt);
+    }
+    character(cv, 96, 618, 1.02, tt, opts.shirt || '#db2777',
+      '#f2b183', !!opts.girl);
+  }
   if (!pro) return cv;
   proOverlay(cv, SCENES[theme] ? theme : 'generic', tt, seed);
   const zoom = 1 + 0.07 * (0.5 - 0.5 * Math.cos(tt / LOOP_SECONDS * Math.PI * 2));
@@ -610,7 +907,46 @@ async function generateCartoonLoop({ dir, id, theme = 'generic', seed = 1, pro =
     theme: SCENES[theme] ? theme : 'generic' };
 }
 
+async function generateCartoonScenes({ dir, id, plan, seed = 1, pro = false, landscape = false } = {}) {
+  const outDir = path.join(dir, `cartoon-scenes-${id}`);
+  fs.mkdirSync(outDir, { recursive: true });
+  const fps = pro ? 15 : LOOP_FPS;
+  const frames = LOOP_SECONDS * fps;
+  const scenes = [];
+  for (let si = 0; si < plan.scenes.length; si++) {
+    const sc = plan.scenes[si];
+    const sceneDir = path.join(outDir, `s${si}`);
+    fs.mkdirSync(sceneDir, { recursive: true });
+    for (let i = 0; i < frames; i++) {
+      const cv = drawFrame(sc.theme, i / fps, seed + si * 131,
+        { pro, prop: sc.prop, girl: sc.girl, landscape });
+      await fs.promises.writeFile(
+        path.join(sceneDir, `f-${String(i).padStart(3, '0')}.png`),
+        encodePng(cv));
+      if (i % 2 === 1) await new Promise((r) => setImmediate(r));
+    }
+    scenes.push({
+      cartoon: { dir: sceneDir, pattern: path.join(sceneDir, 'f-%03d.png'),
+        frames, fps, seconds: LOOP_SECONDS, pro: !!pro,
+        width: landscape ? (pro ? 960 : 640) : (pro ? 540 : CW),
+        height: landscape ? (pro ? 540 : 360) : (pro ? 960 : CH),
+        landscape: !!landscape,
+        theme: sc.theme, cartoonStyle: true, beat: `scene_${si + 1}`,
+        prop: sc.prop, props: [sc.prop], girl: !!sc.girl,
+        scriptMatched: !!sc.matched, lineStart: sc.lineStart,
+        lineEnd: sc.lineEnd, shotIndex: si, shotScale: sc.shotScale,
+        shotFocusY: sc.shotFocusY, duration: 0, startsAt: null },
+      stock: { source: pro ? 'code_cartoon_animation_pro'
+          : 'code_cartoon_animation',
+        isImage: false, credit: null, license: 'original_code_animation',
+        sourcePage: null },
+      path: null });
+  }
+  return { dir: outDir, scenes, scriptMatch: plan.scriptMatch, landscape: !!landscape };
+}
+
 module.exports = { detectTheme, drawFrame, generateCartoonLoop, encodePng,
+  detectCartoonProp, planCartoonScenes, generateCartoonScenes, isGirlStory,
   LOOP_SECONDS, LOOP_FPS, CW, CH, THEMES: Object.keys(SCENES),
   // Shared original rasterizer for emotional.js (same code-drawn style).
   _internals: { Canvas, rgb, lerpC, encodePng, mulberry32, sun, cloud,

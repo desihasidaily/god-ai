@@ -36,6 +36,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { config } = require('./config');
+const vgraphics = require('./vgraphics'); // free virtual graphics polish
 
 function mediaDir() {
   const dir = config.mediaDir || path.join(os.tmpdir(), 'god-ai-media');
@@ -62,53 +63,53 @@ function runCapture(cmd, args, timeoutMs = 3 * 60 * 1000) {
 /* ---------------- 1) EDIT PLAN: mood -> pro recipe ---------------- */
 const PRESETS = [
   { id: 'devotional_golden', label: 'Devotional Golden',
-    match: /mandir|bhakti|devotional|aarti|mantra|shiv|krishna|ram|hanuman|ganesh|durga|puja|diya|temple|god|bhajan|mahakal|radha/,
+    match: /\b(mandir|bhakti|devotional|aarti|mantra|shiv|krishna|ram|hanuman|ganesh|durga|puja|temple|bhajan|mahakal|radha)\b|diya jal|deepak/,
     gradeNormal: 'eq=saturation=1.18:contrast=1.08:brightness=0.01:gamma=1.02,colorbalance=rs=0.10:gs=0.03:bs=-0.08:rh=0.10:gh=0.03:bh=-0.08',
     gradePremium: 'eq=saturation=1.22:contrast=1.10:brightness=0.01:gamma=1.03,colorbalance=rs=0.12:gs=0.04:bs=-0.10:rh=0.12:gh=0.04:bh=-0.10',
     transitions: ['dissolve', 'fade', 'circleopen', 'dissolve'],
     caption: { color: '0xffe9a8', box: '0x3a1c00@0.62' },
-    hookSeconds: 3.0, cutEvery: 9, vignette: 0.38, sharpen: 0.5,
-    musicVolume: 0.17, sfxVolume: 0.35 },
+    hookSeconds: 3.0, cutEvery: 3.5, vignette: 0.38, sharpen: 0.5,
+    musicVolume: 0.34, sfxVolume: 0.35 },
   { id: 'emotional_soft', label: 'Emotional Soft',
     match: /heartwarm|kind|emotional|inspir|story|kahani|sad|love|maa|mother|father|family|dost|friend|chidiya|ghonsla/,
     gradeNormal: 'eq=saturation=1.08:contrast=1.04:brightness=0.01:gamma=1.04,colorbalance=rs=0.05:gs=0.01:bs=0.03:rh=0.06:gh=0.02:bh=-0.03',
     gradePremium: 'eq=saturation=1.12:contrast=1.06:brightness=0.01:gamma=1.05,colorbalance=rs=0.06:gs=0.02:bs=0.04:rh=0.08:gh=0.03:bh=-0.04',
     transitions: ['dissolve', 'fade', 'smoothleft', 'dissolve'],
     caption: { color: 'white', box: '0x1a1030@0.60' },
-    hookSeconds: 3.0, cutEvery: 10, vignette: 0.46, sharpen: 0.45,
-    musicVolume: 0.18, sfxVolume: 0.30 },
+    hookSeconds: 3.0, cutEvery: 4, vignette: 0.46, sharpen: 0.45,
+    musicVolume: 0.36, sfxVolume: 0.30 },
   { id: 'comedy_pop', label: 'Comedy Pop',
     match: /comedy|funny|relatable|skit|hasi|meme|joke|hasna|pagal|mummy|papa/,
     gradeNormal: 'eq=saturation=1.28:contrast=1.10:brightness=0.00,colorbalance=rs=0.04:gs=0.02:bs=-0.02',
     gradePremium: 'eq=saturation=1.32:contrast=1.12:brightness=0.00,colorbalance=rs=0.05:gs=0.02:bs=-0.03:rh=0.04:bh=-0.03',
     transitions: ['slideleft', 'wipeup', 'slideright', 'circleopen'],
     caption: { color: 'yellow', box: 'black@0.55' },
-    hookSeconds: 2.4, cutEvery: 6, vignette: 0.30, sharpen: 0.65,
-    musicVolume: 0.21, sfxVolume: 0.60 },
+    hookSeconds: 2.4, cutEvery: 2.2, vignette: 0.30, sharpen: 0.65,
+    musicVolume: 0.42, sfxVolume: 0.60 },
   { id: 'cinematic_drama', label: 'Cinematic Drama',
     match: /drama|cliffhanger|mini|movie|thriller|mystery|horror|raat|dark/,
     gradeNormal: 'eq=saturation=1.10:contrast=1.12:brightness=-0.03:gamma=1.02,colorbalance=rs=-0.05:gs=0.02:bs=0.08:rh=0.08:gh=0.02:bh=-0.06',
     gradePremium: 'eq=saturation=1.18:contrast=1.10:brightness=-0.02:gamma=1.03,colorbalance=rs=-0.05:gs=0.02:bs=0.08:rh=0.08:gh=0.02:bh=-0.06',
     transitions: ['dissolve', 'smoothleft', 'circleopen', 'fade'],
     caption: { color: 'yellow', box: '0x2a0a4a@0.72' },
-    hookSeconds: 3.2, cutEvery: 8, vignette: 0.50, sharpen: 0.8,
-    musicVolume: 0.16, sfxVolume: 0.40 },
+    hookSeconds: 3.2, cutEvery: 3, vignette: 0.50, sharpen: 0.8,
+    musicVolume: 0.32, sfxVolume: 0.40 },
   { id: 'clean_fact', label: 'Clean Fact',
     match: /fact|tech|trend|hack|diy|tips|phone|smartphone|computer|exam|job|study|health|physio/,
     gradeNormal: 'eq=saturation=1.10:contrast=1.07:brightness=-0.01,colorbalance=rs=-0.02:gs=0.01:bs=0.04',
     gradePremium: 'eq=saturation=1.14:contrast=1.09:brightness=-0.01:gamma=1.02,colorbalance=rs=-0.03:gs=0.01:bs=0.05:rh=0.03:bh=-0.03',
     transitions: ['smoothright', 'wipeleft', 'fade', 'smoothup'],
     caption: { color: 'white', box: '0x06283d@0.66' },
-    hookSeconds: 2.6, cutEvery: 7, vignette: 0.32, sharpen: 0.7,
-    musicVolume: 0.19, sfxVolume: 0.45 },
+    hookSeconds: 2.6, cutEvery: 2.6, vignette: 0.32, sharpen: 0.7,
+    musicVolume: 0.38, sfxVolume: 0.45 },
   { id: 'vibrant_default', label: 'Vibrant',
     match: /.*/,
     gradeNormal: 'eq=saturation=1.12:contrast=1.06:brightness=-0.03',
     gradePremium: 'eq=saturation=1.18:contrast=1.10:brightness=-0.02:gamma=1.03,colorbalance=rs=-0.05:gs=0.02:bs=0.08:rh=0.08:gh=0.02:bh=-0.06',
     transitions: ['fade', 'slideleft', 'fade', 'dissolve'],
     caption: { color: 'white', box: 'black@0.48' },
-    hookSeconds: 2.6, cutEvery: 8, vignette: 0.42, sharpen: 0.55,
-    musicVolume: 0.20, sfxVolume: 0.55 },
+    hookSeconds: 2.6, cutEvery: 3, vignette: 0.42, sharpen: 0.55,
+    musicVolume: 0.40, sfxVolume: 0.55 },
 ];
 const presetFor = (text) =>
   PRESETS.find((p) => p.match.test(String(text || '').toLowerCase())) ||
@@ -143,14 +144,15 @@ function editPlan(opts = {}) {
           box: preset.caption.box, maxWords: 4, maxChars: 24 },
     hookSeconds: premium ? Math.max(preset.hookSeconds, 3.0) : preset.hookSeconds,
     pacing: { cutEverySeconds: preset.cutEvery,
-      suggestedScenes: Math.max(1, Math.min(premium ? 4 : 3,
+      suggestedScenes: Math.max(1, Math.min(premium ? 14 : 10,
         Math.round(seconds / preset.cutEvery))) },
     vignette: preset.vignette,
     sharpen: premium ? Math.max(preset.sharpen, 0.8) : preset.sharpen,
     denoise: premium,
-    audio: { musicVolume: premium ? Math.min(preset.musicVolume, 0.16) : preset.musicVolume,
+    audio: { musicVolume: preset.musicVolume, // music sunai dena chahiye, sirf duck hoga
       sfxVolume: premium ? Math.min(preset.sfxVolume, 0.40) : preset.sfxVolume,
-      duckRatio: 9, loudnorm: premium ? 'I=-14:TP=-1.5:LRA=11' : null,
+      duckRatio: 3.5, // halka duck, music gayab nahi
+      loudnorm: premium ? 'I=-14:TP=-1.5:LRA=11' : null,
       targetMeanDb: premium ? -16 : -18 },
     safeArea: { captionY: 0.70, hookY: 0.085, sideMarginPct: 4 },
     checklist: ['hook_first_3s', 'voice_synced_captions', 'no_watermark',
@@ -162,7 +164,8 @@ const editorStatus = () => ({ editor: 'god_ai_pro_editor', version: 1,
   presets: PRESETS.map((p) => ({ id: p.id, label: p.label })),
   qcGate: ['black_frames', 'freeze', 'silence', 'volume', 'duration',
     'resolution', 'audio_stream', 'bitrate'],
-  note: 'Built-in automatic pro editor + QC gate on every video (Normal + Premium). Premium gets stronger grade, karaoke captions and loudnorm.' });
+  virtualGraphics: vgraphics.vgraphicsStatus(),
+  note: 'Built-in automatic pro editor + QC gate + free Virtual Graphics polish on every video (Normal + Premium). Premium gets stronger grade, karaoke captions, loudnorm and MAX virtual graphics.' });
 
 /* ---------------- 2) QC GATE: complaint-proof check ---------------- */
 function parseQcStderr(err) {
@@ -380,6 +383,7 @@ async function polishVideo(inputPath, opts = {}) {
   const vf = `scale=${W}:${H}:force_original_aspect_ratio=increase,` +
     `crop=${W}:${H},fps=${premium ? 30 : 25},${plan.grade},` +
     (premium ? 'hqdn3d=2:1.5:3:2.25,' : '') +
+    `${vgraphics.ffmpegChain({ premium })},` +
     `unsharp=5:5:${plan.sharpen}:5:5:0,vignette=angle=${plan.vignette},` +
     `fade=t=in:st=0:d=0.35,fade=t=out:st=${Math.max(0, duration - 0.45).toFixed(2)}:d=0.45,format=yuv420p`;
   const af = 'aresample=44100,highpass=f=80,' +
@@ -403,6 +407,7 @@ async function polishVideo(inputPath, opts = {}) {
   return { filePath: out, fileName: path.basename(out),
     seconds: Number(duration.toFixed(2)), bytes: fs.statSync(out).size,
     editor: { preset: plan.preset, label: plan.label, tier: plan.tier },
+    virtualGraphics: vgraphics.vgraphicsPlan({ premium }),
     qc };
 }
 

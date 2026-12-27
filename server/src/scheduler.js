@@ -14,6 +14,8 @@
  * it. Missed premake catches up for today before post time.
  */
 const store = require('./store');
+const agents = require('./agents');
+const guardian = require('./guardian');
 
 function istParts(date = new Date(), timezone = 'Asia/Kolkata') {
   const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: timezone,
@@ -57,30 +59,41 @@ function premakeTarget(schedule, now = new Date()) {
 }
 
 async function tick(now = new Date()) {
-  const users = await store.listUsers(500);
-  const queued = [];
-  for (const user of users) {
-    if (!user.activated) continue;
-    const schedule = await store.getSchedule(user.email);
-    if (!schedule || schedule.active === false) continue;
+  const users = (await store.listUsers(500)).filter((u) => u.activated);
+  // PLANNER assistant: saare users ke schedule ek saath (parallel)
+  // padho — pehle ek-ek karke padhta tha, users badhne par yahi slow tha.
+  const entries = await Promise.all(users.map(async (user) => {
+    const schedule = await store.getSchedule(user.email).catch(() => null);
+    if (!schedule || schedule.active === false) return null;
     const { date } = istParts(now, schedule.timezone || 'Asia/Kolkata');
-    const target = premakeTarget(schedule, now);
-    if (target) {
-      const job = await store.createJob({ type: 'premake_video',
-        payload: { email: user.email, date: target, schedule } });
-      await store.saveSchedule(user.email, { premadeFor: target });
-      queued.push({ email: user.email, jobId: job.id, date: target, type: 'premake_video' });
+    return { email: user.email, schedule, date,
+      dueToday: isDue(schedule, now),
+      premakeTarget: premakeTarget(schedule, now) };
+  }));
+  // Planner priority list: aaj ka post pehle, kal ka premake baad me.
+  // Yahi GOD AI ka reminder hai — kiska video, kab, kyun.
+  const plan = agents.planWork(entries.filter(Boolean));
+  const byEmail = new Map(entries.filter(Boolean).map((e) => [e.email, e]));
+  const queued = [];
+  for (const item of plan) {
+    const entry = byEmail.get(item.email);
+    const job = await store.createJob({ type: item.type,
+      payload: { email: item.email, date: item.date, schedule: entry.schedule,
+        plannedBy: 'planner', planReason: item.reason, priority: item.priority } });
+    if (item.type === 'premake_video') {
+      await store.saveSchedule(item.email, { premadeFor: item.date });
+    } else {
+      await store.saveSchedule(item.email, { lastRunDate: item.date });
     }
-    if (!isDue(schedule, now)) continue;
-    const job = await store.createJob({ type: 'daily_autopilot',
-      payload: { email: user.email, date, schedule } });
-    await store.saveSchedule(user.email, { lastRunDate: date });
-    queued.push({ email: user.email, jobId: job.id, date, type: 'daily_autopilot' });
+    queued.push({ email: item.email, jobId: job.id, date: item.date,
+      type: item.type, agent: item.agent, plannedBy: 'planner',
+      reason: item.reason });
   }
   return queued;
 }
 
 let timer = null;
+let guardianTimer = null;
 function start(onJobs) {
   if (timer) return;
   const run = async () => {
@@ -92,7 +105,23 @@ function start(onJobs) {
   timer = setInterval(run, 60 * 1000);
   timer.unref?.();
   run();
+  // GUARDIAN Assistant: har 15 minute khud problem check/solve.
+  // Pehla round 60s baad (boot ke kaam se takraye nahi).
+  const guardianRun = async () => {
+    try {
+      await guardian.runGuardian({
+        enqueue: (id, type) => { if (onJobs) onJobs([{ jobId: id, type }]); },
+        enableTransferSweep: true, // copy-first Telegram, fir server delete
+        scheduler: module.exports });
+    } catch { /* agla round phir try karega */ }
+  };
+  guardianTimer = setInterval(guardianRun, 15 * 60 * 1000);
+  guardianTimer.unref?.();
+  setTimeout(guardianRun, 60 * 1000).unref?.();
 }
-function stop() { if (timer) clearInterval(timer); timer = null; }
+function stop() {
+  if (timer) clearInterval(timer); timer = null;
+  if (guardianTimer) clearInterval(guardianTimer); guardianTimer = null;
+}
 
 module.exports = { istParts, isDue, premakeTarget, addDays, tick, start, stop };
