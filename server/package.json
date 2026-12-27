@@ -13,5 +13,9 @@
     "test": "node --test \"test/*.test.js\""
   },
   "type": "commonjs",
-  "version": "0.1.0"
+  "version": "0.1.0",
+  "dependencies": {
+    "https-proxy-agent": "^9.1.1",
+    "msedge-tts": "^2.1.1"
+  }
 }
