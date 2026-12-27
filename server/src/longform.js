@@ -193,12 +193,18 @@ function planLongVideo(opts = {}) {
 }
 
 function run(cmd, args, timeoutMs = 10 * 60 * 1000) {
+  if (cmd === 'ffmpeg' && args.length > 2 && !args.includes('-threads')) {
+    args = [...args.slice(0, -1), '-threads', '2',
+      '-filter_threads', '2', args[args.length - 1]];
+  }
   return new Promise((resolve, reject) => {
-    const child = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(cmd, args, { stdio: ['ignore', 'ignore', 'pipe'] });
     let err = '';
     const timer = setTimeout(() => { child.kill('SIGKILL');
       reject(new Error('ffmpeg_timeout')); }, timeoutMs);
-    child.stderr.on('data', (d) => { err += d; });
+    // stderr cap: lambi encode ka progress log RAM me jama nahi hoga.
+    child.stderr.on('data', (d) => { err += d;
+      if (err.length > 8000) err = err.slice(-8000); });
     child.on('error', (e) => { clearTimeout(timer); reject(e); });
     child.on('close', (code) => { clearTimeout(timer);
       code === 0 ? resolve() : reject(new Error(`ffmpeg_${code}:${err.slice(-300)}`)); });
@@ -218,6 +224,7 @@ async function concatSegments(files, outPath, runner = run) {
     await runner('ffmpeg', ['-y', '-f', 'concat', '-safe', '0', '-i', listPath,
       '-vf', 'scale=854:480:force_original_aspect_ratio=decrease,pad=854:480:(ow-iw)/2:(oh-ih)/2,fps=20,setsar=1',
       '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21',
+      '-x264-params', 'threads=2:rc-lookahead=10:sync-lookahead=0:ref=2',
       '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', outPath]);
     return { mode: 'reencode' };
   } finally { try { fs.unlinkSync(listPath); } catch { /* ignore */ } }

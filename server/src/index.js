@@ -5,6 +5,9 @@ const { handler } = require('./app');
 const queue = require('./queue');
 const scheduler = require('./scheduler');
 const civilization = require('./civilization');
+const memory = require('./memory');
+const os = require('node:os');
+const path = require('node:path');
 
 const server = http.createServer(handler);
 // Hang fix: aadha khula/slow connection hamesha ke liye socket na roke.
@@ -14,6 +17,13 @@ server.keepAliveTimeout = 5000;
 server.listen(config.port, async () => {
   console.log(`god-ai-server listening on :${config.port} (${config.nodeEnv})`);
   console.log(`store: ${config.supabase.configured ? 'supabase' : 'memory (dev only)'}`);
+  // Startup temp cleanup: crash/OOM hue job ke bache frame folder +
+  // music/voice temp saaf. Render .mp4 kabhi nahi udta (copy-first).
+  memory.cleanupTemp(config.mediaDir || path.join(os.tmpdir(), 'god-ai-media'),
+    { maxAgeMs: 2 * 3600 * 1000 })
+    .then((r) => { if (r.removed) console.log(
+      `temp cleanup: ${r.removed} item, ${Math.round(r.bytesFreed / 1048576)}MB freed`); })
+    .catch(() => {});
   scheduler.start((queued) => queued.forEach((q) => queue.enqueue(q.jobId, q.type)));
   civilization.start(); // 25 agents isi free server par non-stop jeete hain
   const resumed = await queue.resumeQueued();

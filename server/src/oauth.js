@@ -13,6 +13,7 @@
  *   - TOKEN_ENCRYPTION_KEY must be set or tokens are refused.
  */
 const { randomBytes } = require('node:crypto');
+const memory = require('./memory');
 const { config } = require('./config');
 const store = require('./store');
 const vault = require('./crypto');
@@ -123,6 +124,9 @@ function start(provider, email) {
   }
   const state = randomBytes(16).toString('hex');
   states.set(state, { provider, email: em, at: Date.now() });
+  // Cap+TTL: aadhe chhode connect try RAM me hamesha nahi rahenge.
+  memory.pruneMap(states, { max: 1000, ttlMs: 10 * 60 * 1000,
+    timeOf: (v) => v && v.at });
   return { status: 302, location: p.authUrl(state) };
 }
 

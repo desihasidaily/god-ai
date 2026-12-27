@@ -173,18 +173,40 @@ async function edgeVoice(text, profile, dest, timeoutMs = 45000) {
     OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
   const { audioStream } = tts.toStream(text.slice(0, 3000),
     { rate: profile.rate, pitch: profile.pitch });
-  const buf = await new Promise((resolve, reject) => {
-    const chunks = [];
+  // Stream seedha file me — poori awaaz RAM me buffer nahi hogi.
+  const bytes = await new Promise((resolve, reject) => {
+    const ws = fs.createWriteStream(dest);
+    let total = 0; let settled = false;
+    const fail = (e) => {
+      if (settled) return; settled = true;
+      clearTimeout(timer);
+      try { audioStream.destroy?.(); } catch { /* ignore */ }
+      ws.destroy();
+      try { fs.unlinkSync(dest); } catch { /* ignore */ }
+      reject(e);
+    };
     const timer = setTimeout(() =>
-      reject(new Error('edge_neural_timeout')), timeoutMs);
-    audioStream.on('data', (d) => chunks.push(d));
-    audioStream.on('end', () => { clearTimeout(timer);
-      resolve(Buffer.concat(chunks)); });
-    audioStream.on('error', (e) => { clearTimeout(timer);
-      reject(new Error(`edge_neural_${String(e.message || e).slice(0, 120)}`)); });
+      fail(new Error('edge_neural_timeout')), timeoutMs);
+    audioStream.on('data', (d) => {
+      total += d.length;
+      if (total > 15 * 1024 * 1024) {
+        fail(new Error('edge_neural_audio_too_large')); return;
+      }
+      if (!ws.write(d)) {
+        audioStream.pause?.();
+        ws.once('drain', () => audioStream.resume?.());
+      }
+    });
+    audioStream.on('end', () => {
+      if (settled) return; settled = true;
+      clearTimeout(timer);
+      ws.end(() => resolve(total));
+    });
+    audioStream.on('error', (e) =>
+      fail(new Error(`edge_neural_${String(e.message || e).slice(0, 120)}`)));
+    ws.on('error', fail);
   });
-  if (buf.length < 3000) throw new Error('edge_neural_empty_audio');
-  fs.writeFileSync(dest, buf);
+  if (bytes < 3000) throw new Error('edge_neural_empty_audio');
   return dest;
 }
 

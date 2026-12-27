@@ -1698,6 +1698,7 @@ async function generateStyle3dScenes({ dir, id, plan, seed = 1, pro = false, lan
     const sceneSeed = seed + si * 131 + best.seedOffset;
     const frameScore = best.frameScore;
     const directorPlan = best.cv._director || null;
+    attempts.length = 0; // trial canvas RAM se chhodo, best ka kaam ho gaya
     for (let i = 0; i < frames; i++) {
       const cv = new Canvas(pro ? 1.5 : 1, landscape ? 640 : 360, landscape ? 360 : 640);
       drawScene3d(cv, plan.style, plan.scenes[si], i / fps, sceneSeed, pro);

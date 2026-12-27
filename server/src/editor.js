@@ -49,7 +49,8 @@ function runCapture(cmd, args, timeoutMs = 3 * 60 * 1000) {
     let out = ''; let err = '';
     const timer = setTimeout(() => { child.kill('SIGKILL');
       reject(new Error('editor_ffmpeg_timeout')); }, timeoutMs);
-    child.stdout.on('data', (d) => { out += d; });
+    child.stdout.on('data', (d) => { out += d;
+      if (out.length > 200000) out = out.slice(-200000); });
     child.stderr.on('data', (d) => { err += d;
       if (err.length > 60000) err = err.slice(-60000); });
     child.on('error', (e) => { clearTimeout(timer);

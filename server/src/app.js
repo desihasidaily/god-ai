@@ -33,6 +33,7 @@ const longform = require('./longform'); // long video chapter engine (3-15 min)
 const fresh = require('./fresh'); // fresh illustration (normal default)
 const civilization = require('./civilization'); // AI Civilization: 25 agents + memory, isi free server par
 const civilizationWorld = require('./civilization-world'); // 3D world sync (https, mixed-content fix)
+const memory = require('./memory'); // 512MB guard + health me RAM report
 
 const hits = new Map(); // simple per-IP rate limit
 const reportHits = new Map(); // problem reports: max 5/hour/IP
@@ -43,7 +44,12 @@ function rateLimited(ip) {
   const list = (hits.get(ip) || []).filter((t) => now - t < windowMs);
   list.push(now);
   hits.set(ip, list);
+  // Cap: bot flood me map bina ruke nahi badhega (purane IP bahar).
+  if (hits.size > 5000) memory.pruneMap(hits, { max: 5000 });
   return list.length > 120; // 120 req/min/IP
+}
+function pruneHitMap(map) {
+  if (map.size > 2000) memory.pruneMap(map, { max: 2000 });
 }
 
 /* Safety headers har response par: clickjacking, MIME-sniffing aur
@@ -75,7 +81,8 @@ function safeStatus(fn) {
 function healthBody() {
   const now = Date.now();
   if (healthCache.body && now - healthCache.at < 5000) {
-    return { ...healthCache.body, time: new Date(now).toISOString() };
+    return { ...healthCache.body, memory: memory.memoryStatus(),
+      time: new Date(now).toISOString() };
   }
   const lanes = safeStatus(() => queue.laneStats());
   const body = { ...publicStatus(), jobTypes: JOB_TYPES,
@@ -98,7 +105,8 @@ function healthBody() {
     civilizationWorld: safeStatus(() => civilizationWorld.civilizationWorldStatus()),
     clones: safeStatus(() => clones.clonesStatus(lanes)) };
   healthCache = { at: now, body };
-  return { ...body, time: new Date(now).toISOString() };
+  return { ...body, memory: memory.memoryStatus(),
+    time: new Date(now).toISOString() };
 }
 
 function readJson(req, limitBytes = 1024 * 1024) {
@@ -551,7 +559,7 @@ async function handler(req, res) {
       const message = String(body.message || '').trim().slice(0, 2000);
       if (message.length < 10) return send(res, 400, { error: 'message_too_short',
         message: 'Problem thoda detail me likho (kam se kam 10 akshar).' });
-      recent.push(now); reportHits.set(ip, recent);
+      recent.push(now); reportHits.set(ip, recent); pruneHitMap(reportHits);
       const report = await store.createProblemReport({ email, category, message,
         reply: reportAutoReply(category),
         page: String(body.page || '').slice(0, 200),
@@ -575,7 +583,7 @@ async function handler(req, res) {
       const body = await readJson(req);
       try {
         const order = await payments.createOrder(body);
-        recent.push(now); paymentHits.set(ip, recent);
+        recent.push(now); paymentHits.set(ip, recent); pruneHitMap(paymentHits);
         return send(res, 200, order);
       } catch (e) {
         // Andar ka error (function naam wagera) user ki screen par kabhi nahi.

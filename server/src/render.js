@@ -33,6 +33,7 @@ const mechanism = require('./mechanism'); // auto mechanism + growth + safety + 
 const vgraphics = require('./vgraphics'); // free virtual graphics polish
 const voiceEngine = require('./voice'); // human-like neural voice, GOD khud choose karta hai
 const storage = require('./storage'); // copy-first Telegram transfer, fir server delete
+const memory = require('./memory'); // 512MB guard: stream, thread cap, temp cleanup
 
 let fetchImpl = (...a) => fetch(...a);
 function _setFetch(fn) { fetchImpl = fn || ((...a) => fetch(...a)); }
@@ -44,8 +45,16 @@ function mediaDir() {
 }
 
 function run(cmd, args, timeoutMs = 10 * 60 * 1000) {
+  // Memory cap (27 Dec OOM): ffmpeg/x264 default me jitne core utne
+  // thread + har thread ke frame buffer — 512MB par yahi phat-ta tha.
+  // 2 thread cap: thoda slow, lekin server zinda rehta hai.
+  if (cmd === 'ffmpeg' && args.length > 2 && !args.includes('-threads')
+      && !args.includes('-version')) {
+    args = [...args.slice(0, -1), '-threads', '2',
+      '-filter_threads', '2', args[args.length - 1]];
+  }
   return new Promise((resolve, reject) => {
-    const child = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(cmd, args, { stdio: ['ignore', 'ignore', 'pipe'] });
     let err = '';
     const timer = setTimeout(() => { child.kill('SIGKILL'); reject(new Error('ffmpeg_timeout')); }, timeoutMs);
     child.stderr.on('data', (d) => { err += d; if (err.length > 8000) err = err.slice(-8000); });
@@ -535,23 +544,33 @@ const openverseImage = async (query) =>
   (await openverseCandidates(query).catch(() => []))[0] || null;
 
 async function download(url, dest, isImage, maxMb) {
-  const maxBytes = (maxMb || (isImage ? 20 : 80)) * 1024 * 1024;
+  // Stream seedha disk par — pehle 35-80MB clip poora RAM me aata tha.
+  const maxBytes = (maxMb || (isImage ? 12 : 35)) * 1024 * 1024;
   const res = await fetchImpl(url, { headers: UA,
     signal: AbortSignal.timeout ? AbortSignal.timeout(45000) : undefined });
   if (!res.ok) throw new Error(`stock_download_${res.status}`);
-  const declared = Number(res.headers?.get?.('content-length') || 0);
-  if (declared > maxBytes) throw new Error('stock_clip_too_large');
-  const buf = Buffer.from(await res.arrayBuffer());
-  if (buf.length < 8000) throw new Error('stock_file_too_small');
-  if (buf.length > maxBytes) throw new Error('stock_clip_too_large');
-  const head = buf.subarray(0, 16);
+  let got;
+  try {
+    got = await memory.downloadToFile(res, dest, { maxBytes });
+  } catch (e) {
+    throw new Error(e.message === 'download_too_large'
+      ? 'stock_clip_too_large' : e.message);
+  }
+  if (got.bytes < 8000) {
+    try { fs.unlinkSync(dest); } catch { /* ignore */ }
+    throw new Error('stock_file_too_small');
+  }
+  const head = got.head;
   const looksImage = head[0] === 0xff && head[1] === 0xd8 || // jpeg
     head.subarray(1, 4).toString() === 'PNG' ||
-    head.subarray(0, 4).toString() === 'RIFF' || head.subarray(0, 3).toString() === 'GIF';
+    head.subarray(0, 4).toString() === 'RIFF' ||
+    head.subarray(0, 3).toString() === 'GIF';
   const looksVideo = head.subarray(4, 8).toString() === 'ftyp' ||
     head[0] === 0x1a && head[1] === 0x45 || head.subarray(0, 4).toString() === 'OggS';
-  if (isImage ? !looksImage : !looksVideo) throw new Error('stock_file_not_real_media');
-  fs.writeFileSync(dest, buf);
+  if (isImage ? !looksImage : !looksVideo) {
+    try { fs.unlinkSync(dest); } catch { /* ignore */ }
+    throw new Error('stock_file_not_real_media');
+  }
   return dest;
 }
 
@@ -578,9 +597,9 @@ async function elevenLabsVoice(text, apiKey, voiceId, dest, premiumVoice = false
           : { stability: 0.45, similarity_boost: 0.8, style: 0.35, use_speaker_boost: true } }),
       signal: AbortSignal.timeout ? AbortSignal.timeout(60000) : undefined });
   if (!res.ok) throw new Error(`elevenlabs_${res.status}`);
-  const buf = Buffer.from(await res.arrayBuffer());
-  if (buf.length < 1000) throw new Error('elevenlabs_empty_audio');
-  fs.writeFileSync(dest, buf);
+  const got = await memory.downloadToFile(res, dest,
+    { maxBytes: 15 * 1024 * 1024 });
+  if (got.bytes < 1000) throw new Error('elevenlabs_empty_audio');
   return dest;
 }
 /** Spoken text: strip emoji/symbols TTS engines choke on, keep words. */
@@ -623,10 +642,11 @@ async function googleTtsVoice(text, lang, dir, id) {
       'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36' },
       signal: AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined });
     if (!res.ok) throw new Error(`gtts_${res.status}`);
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length < 500) throw new Error('gtts_empty_audio');
     const p = path.join(dir, `${id}-gtts-${i}.mp3`);
-    fs.writeFileSync(p, buf); parts.push(p);
+    const got = await memory.downloadToFile(res, p,
+      { maxBytes: 5 * 1024 * 1024 });
+    if (got.bytes < 500) throw new Error('gtts_empty_audio');
+    parts.push(p);
   }
   if (parts.length === 1) return parts[0];
   const list = path.join(dir, `${id}-gtts.txt`);
@@ -819,19 +839,29 @@ async function downloadMusic(candidate, dest) {
   const res = await fetchImpl(candidate.url, { headers: UA,
     signal: AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined });
   if (!res.ok) throw new Error(`music_download_${res.status}`);
-  const declared = Number(res.headers?.get?.('content-length') || 0);
-  if (declared > 25 * 1024 * 1024) throw new Error('music_too_large');
-  const buf = Buffer.from(await res.arrayBuffer());
-  if (buf.length < 20000 || buf.length > 25 * 1024 * 1024) throw new Error('music_bad_size');
-  const head = buf.subarray(0, 12);
+  let got;
+  try {
+    got = await memory.downloadToFile(res, dest,
+      { maxBytes: 15 * 1024 * 1024 });
+  } catch (e) {
+    throw new Error(e.message === 'download_too_large'
+      ? 'music_too_large' : e.message);
+  }
+  if (got.bytes < 20000) {
+    try { fs.unlinkSync(dest); } catch { /* ignore */ }
+    throw new Error('music_bad_size');
+  }
+  const head = got.head.subarray(0, 12);
   const isAudio = head.subarray(0, 3).toString() === 'ID3' ||
     (head[0] === 0xff && (head[1] & 0xe0) === 0xe0) || // mp3 frame sync
     head.subarray(0, 4).toString() === 'OggS' ||
     head.subarray(0, 4).toString() === 'RIFF' ||
     head.subarray(0, 4).toString() === 'fLaC' ||
     head.subarray(4, 8).toString() === 'ftyp';
-  if (!isAudio) throw new Error('music_not_real_audio');
-  fs.writeFileSync(dest, buf);
+  if (!isAudio) {
+    try { fs.unlinkSync(dest); } catch { /* ignore */ }
+    throw new Error('music_not_real_audio');
+  }
   return dest;
 }
 async function freeMusic(dir, id, opts = {}) {
@@ -1408,6 +1438,9 @@ async function renderVideo(opts = {}) {
       '-filter_complex', parts.join(';'),
       '-map', '[v]', '-map', '[a]', '-t', String(seconds), '-r', String(FPS),
       '-c:v', 'libx264', '-preset', profile.preset, '-crf', String(profile.crf),
+      // x264 memory cap: lookahead/ref frame buffer chhote rakho
+      // (premium medium preset me ye sabse bada RAM khata tha).
+      '-x264-params', 'threads=2:rc-lookahead=10:sync-lookahead=0:ref=2',
       '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-g', String(FPS * 2),
       '-c:a', 'aac', '-b:a', profile.audioBitrate || '128k', '-movflags', '+faststart', out], profile.timeoutMs);
     return { plan, transitions, shots: scenes.length,
@@ -1431,6 +1464,7 @@ async function renderVideo(opts = {}) {
           `[0:v][ph]overlay=x=18:y='H-h-24+10*sin(2*PI*t/2.4)'[v]`,
           '-map', '[v]', '-map', '0:a?', '-t', String(seconds),
           '-c:v', 'libx264', '-preset', profile.preset,
+          '-x264-params', 'threads=2:rc-lookahead=10:sync-lookahead=0:ref=2',
           '-crf', String(profile.crf), '-pix_fmt', 'yuv420p',
           '-c:a', 'copy', '-movflags', '+faststart', tmpOut],
         profile.timeoutMs);
@@ -1448,6 +1482,10 @@ async function renderVideo(opts = {}) {
       voice && voice.source !== 'provided' ? voice.path : null]) {
       if (tmp) try { fs.unlinkSync(tmp); } catch { /* ignore */ }
     }
+    // Bache hue intermediate temp (gtts parts, frame folder) bhi saaf.
+    // .mp4 render/thumbnail isse kabhi nahi udta (memory.js rule).
+    await memory.cleanupTemp(dir, { maxAgeMs: 0, prefix: id }).catch(() => {});
+    memory.tryGc();
     const real = scenes.filter((s) => !s.gradient);
     const first = real[0] ? real[0].stock : null;
     const cartoonScene = scenes.find((s) => s.cartoon);
@@ -1790,7 +1828,7 @@ async function renderVideo(opts = {}) {
   let dlCount = 0;
   const tryDownload = async (stock) => {
     const dest = path.join(dir, `${id}-src${dlCount++}.bin`);
-    await download(stock.url, dest, stock.isImage, stock.isImage ? 20 : 35);
+    await download(stock.url, dest, stock.isImage, stock.isImage ? 12 : 35);
     return dest;
   };
   // Slot order barkarar: ek download fail ho toh baaki scene aage

@@ -60,16 +60,20 @@ function premakeTarget(schedule, now = new Date()) {
 
 async function tick(now = new Date()) {
   const users = (await store.listUsers(500)).filter((u) => u.activated);
-  // PLANNER assistant: saare users ke schedule ek saath (parallel)
-  // padho — pehle ek-ek karke padhta tha, users badhne par yahi slow tha.
-  const entries = await Promise.all(users.map(async (user) => {
-    const schedule = await store.getSchedule(user.email).catch(() => null);
-    if (!schedule || schedule.active === false) return null;
-    const { date } = istParts(now, schedule.timezone || 'Asia/Kolkata');
-    return { email: user.email, schedule, date,
-      dueToday: isDue(schedule, now),
-      premakeTarget: premakeTarget(schedule, now) };
-  }));
+  // PLANNER assistant: users ke schedule 8-8 ke batch me parallel
+  // padho — 500 user ek saath = 500 fetch + JSON ek hi pal me RAM
+  // me, free server par wahi dabav tha. Batch se tez bhi, halka bhi.
+  const entries = [];
+  for (let i = 0; i < users.length; i += 8) {
+    entries.push(...await Promise.all(users.slice(i, i + 8).map(async (user) => {
+      const schedule = await store.getSchedule(user.email).catch(() => null);
+      if (!schedule || schedule.active === false) return null;
+      const { date } = istParts(now, schedule.timezone || 'Asia/Kolkata');
+      return { email: user.email, schedule, date,
+        dueToday: isDue(schedule, now),
+        premakeTarget: premakeTarget(schedule, now) };
+    })));
+  }
   // Planner priority list: aaj ka post pehle, kal ka premake baad me.
   // Yahi GOD AI ka reminder hai — kiska video, kab, kyun.
   const plan = agents.planWork(entries.filter(Boolean));

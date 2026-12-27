@@ -17,8 +17,10 @@
  * Nothing here logs or returns the bot token / service-role key.
  */
 const fs = require('node:fs');
+const os = require('node:os');
 const crypto = require('node:crypto');
 const path = require('node:path');
+const memory = require('./memory'); // stream upload/hash, poori file RAM me nahi
 const { config: defaultConfig } = require('./config');
 
 const TELEGRAM_MAX_BYTES = 50 * 1024 * 1024; // Bot API sendVideo/sendDocument limit
@@ -89,18 +91,38 @@ function safeFileName(name) {
   return base.slice(0, 120) || 'file.bin';
 }
 
-/** Normalise {filePath} or {buffer,data} input into {bytes,fileName,mimeType}. */
-async function readInput(input = {}) {
-  let bytes = input.buffer || input.data || null;
+/**
+ * Input ko bina poori file RAM me lade describe karo:
+ * {filePath|null, buffer|null, size, fileName, mimeType}.
+ * Pehle har upload par poori video (10-50MB) RAM me aati thi, aur
+ * Distributor ke parallel upload me uski kai copy ban jati thi —
+ * 512MB server par yahi OOM ki ek badi wajah thi.
+ */
+async function describeInput(input = {}) {
+  let buffer = input.buffer || input.data || null;
   let fileName = input.fileName || null;
-  if (!bytes && input.filePath) {
-    bytes = await fs.promises.readFile(input.filePath);
+  let size = null;
+  if (buffer) {
+    if (!Buffer.isBuffer(buffer)) buffer = Buffer.from(buffer);
+    size = buffer.length;
+  } else if (input.filePath) {
+    const stat = await fs.promises.stat(input.filePath);
+    size = stat.size;
     fileName = fileName || path.basename(input.filePath);
   }
-  if (!bytes) throw new Error('storage_file_required_filePath_or_buffer');
-  if (!Buffer.isBuffer(bytes)) bytes = Buffer.from(bytes);
+  if (size == null) throw new Error('storage_file_required_filePath_or_buffer');
   fileName = safeFileName(fileName || 'file.bin');
-  return { bytes, fileName, mimeType: mimeFor(fileName, input.mimeType) };
+  return { filePath: buffer ? null : input.filePath, buffer, size,
+    fileName, mimeType: mimeFor(fileName, input.mimeType) };
+}
+/** Upload ke liye Blob: file ho toh file-backed (stream), warna buffer. */
+async function blobOf(desc) {
+  return desc.buffer
+    ? new Blob([desc.buffer], { type: desc.mimeType })
+    : memory.fileBlob(desc.filePath, desc.mimeType);
+}
+async function shaOf(desc) {
+  return desc.buffer ? sha256Of(desc.buffer) : memory.hashFile(desc.filePath);
 }
 
 async function fetchWithTimeout(fetchImpl, url, options, timeoutMs) {
@@ -125,11 +147,12 @@ async function uploadToTelegram(input, deps = {}) {
   const cfg = cfgOf(deps);
   const { botToken, channelId } = telegramCfg(cfg);
   if (!botToken || !channelId) throw new Error('telegram_storage_not_configured');
-  const { bytes, fileName, mimeType } = await readInput(input);
-  if (bytes.length > TELEGRAM_MAX_BYTES) {
-    throw new Error(`telegram_file_too_large_${bytes.length}_over_50mb_bot_limit`);
+  const desc = await describeInput(input);
+  const { fileName, mimeType } = desc;
+  if (desc.size > TELEGRAM_MAX_BYTES) {
+    throw new Error(`telegram_file_too_large_${desc.size}_over_50mb_bot_limit`);
   }
-  const sha256 = sha256Of(bytes);
+  const sha256 = input.sha256 || await shaOf(desc);
   // Transfer mode forces sendDocument: original bytes, no recompression,
   // so size + sha256 can prove the Telegram copy is exact before any
   // server-side delete. Normal backup keeps playable sendVideo.
@@ -138,9 +161,9 @@ async function uploadToTelegram(input, deps = {}) {
   const field = isVideo ? 'video' : 'document';
   const form = new FormData();
   form.append('chat_id', String(channelId));
-  form.append(field, new Blob([bytes], { type: mimeType }), fileName);
+  form.append(field, await blobOf(desc), fileName);
   const caption = [String(input.caption || ''),
-    `sha256:${sha256}`, `bytes:${bytes.length}`]
+    `sha256:${sha256}`, `bytes:${desc.size}`]
     .filter(Boolean).join('\n').slice(0, 1024);
   form.append('caption', caption);
   if (isVideo) form.append('supports_streaming', 'true');
@@ -168,7 +191,7 @@ async function uploadToTelegram(input, deps = {}) {
     fileId: media.file_id || null,
     fileUniqueId: media.file_unique_id || null,
     telegramFileSize: media.file_size ?? null,
-    sha256, fileName, mimeType, bytes: bytes.length,
+    sha256, fileName, mimeType, bytes: desc.size,
   };
 }
 
@@ -183,7 +206,8 @@ async function uploadToSupabaseStorage(input, deps = {}) {
   const cfg = cfgOf(deps);
   const s = (cfg && cfg.supabase) || {};
   if (!s.url || !s.serviceRoleKey) throw new Error('supabase_storage_not_configured');
-  const { bytes, fileName, mimeType } = await readInput(input);
+  const desc = await describeInput(input);
+  const { fileName, mimeType } = desc;
   const bucket = s.storageBucket || 'god-ai-media';
   const folder = String(input.folder || 'god-ai').replace(/[^\w\-/]+/g, '_')
     .replace(/^\/+|\/+$/g, '') || 'god-ai';
@@ -196,8 +220,9 @@ async function uploadToSupabaseStorage(input, deps = {}) {
       { method: 'POST',
         headers: { apikey: s.serviceRoleKey,
           Authorization: `Bearer ${s.serviceRoleKey}`,
-          'Content-Type': mimeType, 'x-upsert': 'false' },
-        body: bytes }, deps.timeoutMs ?? 120000);
+          'Content-Type': mimeType, 'x-upsert': 'false',
+          'Content-Length': String(desc.size) },
+        body: await blobOf(desc) }, deps.timeoutMs ?? 120000);
   } catch (err) {
     throw new Error(`supabase_storage_failed: ${sanitize(err.message || err, cfg)}`);
   }
@@ -208,7 +233,7 @@ async function uploadToSupabaseStorage(input, deps = {}) {
   }
   return {
     ok: true, provider: 'supabase', bucket, objectPath,
-    fileName, mimeType, bytes: bytes.length,
+    fileName, mimeType, bytes: desc.size,
   };
 }
 
@@ -301,43 +326,73 @@ async function transferToTelegram(input = {}, deps = {}) {
   if (!isTelegramConfigured(cfg)) {
     return keep('telegram_storage_not_configured_source_kept');
   }
-  let data;
-  try { data = await readInput(input); }
+  let desc;
+  try { desc = await describeInput(input); }
   catch (err) { return keep(sanitize(err.message || err, cfg)); }
-  const { bytes, fileName, mimeType } = data;
-  const sha256 = sha256Of(bytes);
+  const { fileName, mimeType } = desc;
+  const size = desc.size;
+  // Hash stream se — poori file RAM me kabhi nahi aati.
+  const sha256 = await shaOf(desc);
   const chunkBytes = Math.max(1024,
     Math.min(deps.chunkBytes || TELEGRAM_CHUNK_BYTES, TELEGRAM_CHUNK_BYTES));
   const captionBase = [input.caption, `transfer:${fileName}`]
     .filter(Boolean).join('\n');
   try {
     let receipt;
-    if (bytes.length <= chunkBytes) {
-      const up = await uploadToTelegram({ buffer: bytes, fileName, mimeType,
+    if (size <= chunkBytes) {
+      const up = await uploadToTelegram({
+        ...(desc.buffer ? { buffer: desc.buffer }
+          : { filePath: desc.filePath }),
+        fileName, mimeType, sha256,
         caption: captionBase, forceDocument: true }, deps);
-      if (!verifyReceipt(up, bytes.length)) {
+      if (!verifyReceipt(up, size)) {
         return keep('telegram_copy_unverified_source_kept', { sha256 });
       }
       receipt = { ...up, chunked: false, parts: null };
     } else {
       const parts = [];
-      const total = Math.ceil(bytes.length / chunkBytes);
+      const total = Math.ceil(size / chunkBytes);
       for (let i = 0; i < total; i++) {
-        const slice = bytes.subarray(i * chunkBytes, (i + 1) * chunkBytes);
+        const start = i * chunkBytes;
+        const length = Math.min(chunkBytes, size - start);
         const partName = `${fileName}.part${String(i + 1).padStart(3, '0')}of${String(total).padStart(3, '0')}`;
-        const up = await uploadToTelegram({ buffer: slice, fileName: partName,
-          mimeType: 'application/octet-stream', forceDocument: true,
-          caption: `${captionBase}\npart:${i + 1}/${total}` }, deps);
-        if (!verifyReceipt(up, slice.length)) {
-          return keep('telegram_part_unverified_source_kept',
-            { sha256, partsUploaded: parts.length, partsTotal: total });
+        // Part pehle temp file me stream-copy, fir wahi upload —
+        // 49MB ka slice bhi RAM me nahi banta.
+        const partTmp = path.join(os.tmpdir(),
+          `god-part-${process.pid}-${Date.now()}-${i}.bin`);
+        let partSha;
+        try {
+          if (desc.buffer) {
+            await fs.promises.writeFile(partTmp,
+              desc.buffer.subarray(start, start + length));
+            partSha = sha256Of(desc.buffer.subarray(start, start + length));
+          } else {
+            await new Promise((resolve, reject) => {
+              const rs = fs.createReadStream(desc.filePath,
+                { start, end: start + length - 1 });
+              const ws = fs.createWriteStream(partTmp);
+              rs.on('error', reject); ws.on('error', reject);
+              ws.on('finish', resolve); rs.pipe(ws);
+            });
+            partSha = await memory.hashFile(partTmp);
+          }
+          const up = await uploadToTelegram({ filePath: partTmp,
+            fileName: partName, mimeType: 'application/octet-stream',
+            sha256: partSha, forceDocument: true,
+            caption: `${captionBase}\npart:${i + 1}/${total}` }, deps);
+          if (!verifyReceipt(up, length)) {
+            return keep('telegram_part_unverified_source_kept',
+              { sha256, partsUploaded: parts.length, partsTotal: total });
+          }
+          parts.push({ index: i + 1, fileName: partName, bytes: length,
+            sha256: partSha, messageId: up.messageId, fileId: up.fileId,
+            fileUniqueId: up.fileUniqueId });
+        } finally {
+          try { await fs.promises.unlink(partTmp); } catch { /* ignore */ }
         }
-        parts.push({ index: i + 1, fileName: partName, bytes: slice.length,
-          sha256: sha256Of(slice), messageId: up.messageId, fileId: up.fileId,
-          fileUniqueId: up.fileUniqueId });
       }
       const manifest = { kind: 'god_ai_telegram_transfer', version: 1,
-        fileName, mimeType, bytes: bytes.length, sha256, parts,
+        fileName, mimeType, bytes: size, sha256, parts,
         transferredAt: new Date().toISOString() };
       const manifestBytes = Buffer.from(JSON.stringify(manifest, null, 2));
       const mUp = await uploadToTelegram({ buffer: manifestBytes,
@@ -350,7 +405,7 @@ async function transferToTelegram(input = {}, deps = {}) {
       receipt = { ok: true, provider: 'telegram', chunked: true,
         messageId: mUp.messageId, fileId: mUp.fileId,
         fileUniqueId: mUp.fileUniqueId, chatId: mUp.chatId,
-        fileName, mimeType, bytes: bytes.length, sha256, parts,
+        fileName, mimeType, bytes: size, sha256, parts,
         manifest: { messageId: mUp.messageId, fileId: mUp.fileId } };
     }
     // Verified copy exists in Telegram. Only now may the server copy go.
@@ -364,14 +419,13 @@ async function transferToTelegram(input = {}, deps = {}) {
     }
     return { ...receipt, transferred: true, verified: true,
       sourceDeleted, sourceKept: Boolean(sourcePath) && !sourceDeleted,
-      bytesFreed: sourceDeleted ? bytes.length : 0 };
+      bytesFreed: sourceDeleted ? size : 0 };
   } catch (err) {
     return keep(sanitize(err.message || err, cfg), { sha256 });
   }
 }
 
-/** Download one Telegram file by fileId (getFile + file download). */
-async function downloadFromTelegram(fileId, deps = {}) {
+async function telegramFileResponse(fileId, deps = {}) {
   const cfg = cfgOf(deps);
   const { botToken } = telegramCfg(cfg);
   if (!botToken) throw new Error('telegram_storage_not_configured');
@@ -388,41 +442,81 @@ async function downloadFromTelegram(fileId, deps = {}) {
     `https://api.telegram.org/file/bot${botToken}/${filePath}`,
     { method: 'GET' }, deps.timeoutMs ?? 120000);
   if (!res.ok) throw new Error(`telegram_download_${res.status}`);
-  return Buffer.from(await res.arrayBuffer());
+  return res;
+}
+
+/** Download one Telegram file by fileId (getFile + file download).
+ *  Buffer wala purana API — chhoti file ke liye; badi file restore
+ *  wala stream route use karta hai. */
+async function downloadFromTelegram(fileId, deps = {}) {
+  const res = await telegramFileResponse(fileId, deps);
+  const tmp = path.join(os.tmpdir(),
+    `god-dl-${process.pid}-${Date.now()}.bin`);
+  try {
+    await memory.downloadToFile(res, tmp,
+      { maxBytes: 64 * 1024 * 1024 });
+    return await fs.promises.readFile(tmp);
+  } finally {
+    try { await fs.promises.unlink(tmp); } catch { /* ignore */ }
+  }
 }
 
 /**
  * Restore a transferred file from Telegram to destPath and prove it:
  * joined bytes must match the receipt sha256 + size, else nothing is
  * left at destPath. Write is atomic (temp file + rename).
+ * Sab stream hota hai — poori file RAM me kabhi nahi aati.
  */
 async function restoreFromTelegram(receipt, destPath, deps = {}) {
   if (!receipt || !destPath) throw new Error('receipt_and_destPath_required');
-  let bytes;
-  if (receipt.chunked && Array.isArray(receipt.parts)) {
-    const chunks = [];
-    for (const part of [...receipt.parts].sort((a, b) => a.index - b.index)) {
-      const chunk = await downloadFromTelegram(part.fileId, deps);
-      if (chunk.length !== part.bytes || sha256Of(chunk) !== part.sha256) {
-        throw new Error(`telegram_part_corrupt_${part.index}`);
-      }
-      chunks.push(chunk);
-    }
-    bytes = Buffer.concat(chunks);
-  } else {
-    bytes = await downloadFromTelegram(receipt.fileId, deps);
-  }
-  if (receipt.bytes != null && bytes.length !== receipt.bytes) {
-    throw new Error('telegram_restore_size_mismatch');
-  }
-  if (receipt.sha256 && sha256Of(bytes) !== receipt.sha256) {
-    throw new Error('telegram_restore_sha256_mismatch');
-  }
   await fs.promises.mkdir(path.dirname(destPath), { recursive: true });
   const tmp = `${destPath}.restore-${process.pid}.tmp`;
-  await fs.promises.writeFile(tmp, bytes);
-  await fs.promises.rename(tmp, destPath);
-  return { ok: true, destPath, bytes: bytes.length, sha256: sha256Of(bytes) };
+  const appendFile = async (src) => {
+    await new Promise((resolve, reject) => {
+      const rs = fs.createReadStream(src);
+      const ws = fs.createWriteStream(tmp, { flags: 'a' });
+      rs.on('error', reject); ws.on('error', reject);
+      ws.on('finish', resolve); rs.pipe(ws);
+    });
+  };
+  try {
+    await fs.promises.writeFile(tmp, '');
+    if (receipt.chunked && Array.isArray(receipt.parts)) {
+      for (const part of [...receipt.parts].sort((a, b) => a.index - b.index)) {
+        const partTmp = path.join(os.tmpdir(),
+          `god-restore-${process.pid}-${Date.now()}-${part.index}.bin`);
+        try {
+          const res = await telegramFileResponse(part.fileId, deps);
+          const got = await memory.downloadToFile(res, partTmp,
+            { maxBytes: TELEGRAM_MAX_BYTES });
+          if (got.bytes !== part.bytes ||
+              await memory.hashFile(partTmp) !== part.sha256) {
+            throw new Error(`telegram_part_corrupt_${part.index}`);
+          }
+          await appendFile(partTmp);
+        } finally {
+          try { await fs.promises.unlink(partTmp); } catch { /* ignore */ }
+        }
+      }
+    } else {
+      const res = await telegramFileResponse(receipt.fileId, deps);
+      await memory.downloadToFile(res, tmp,
+        { maxBytes: TELEGRAM_MAX_BYTES });
+    }
+    const stat = await fs.promises.stat(tmp);
+    if (receipt.bytes != null && stat.size !== receipt.bytes) {
+      throw new Error('telegram_restore_size_mismatch');
+    }
+    const sha256 = await memory.hashFile(tmp);
+    if (receipt.sha256 && sha256 !== receipt.sha256) {
+      throw new Error('telegram_restore_sha256_mismatch');
+    }
+    await fs.promises.rename(tmp, destPath);
+    return { ok: true, destPath, bytes: stat.size, sha256 };
+  } catch (err) {
+    try { await fs.promises.unlink(tmp); } catch { /* ignore */ }
+    throw err;
+  }
 }
 
 /**

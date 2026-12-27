@@ -155,7 +155,7 @@ function encodePng(canvas) {
   return Buffer.concat([
     Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
     pngChunk('IHDR', ihdr),
-    pngChunk('IDAT', zlib.deflateSync(raw, { level: 6 })),
+    pngChunk('IDAT', zlib.deflateSync(raw, { level: 3 })), // halka deflate: kam CPU/RAM, PNG thoda bada (disk par hai)
     pngChunk('IEND', Buffer.alloc(0)),
   ]);
 }

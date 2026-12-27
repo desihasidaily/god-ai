@@ -12,6 +12,7 @@
 const fs = require('node:fs');
 const oauth = require('./oauth');
 const trends = require('./trends');
+const memory = require('./memory'); // file-backed Blob stream, poori video RAM me nahi
 const { replyFor } = require('./content');
 
 let fetchImpl = (...a) => fetch(...a);
@@ -29,12 +30,14 @@ async function jsonOrThrow(res, what) {
 /* ---------------- YouTube ---------------- */
 async function youtubeUpload(account, { filePath, title, description, tags, categoryId, privacy = 'public', publishAt, thumbnailPath }) {
   const token = await oauth.accessTokenFor(account);
-  const bytes = fs.readFileSync(filePath);
+  // Size stat se, body file-backed Blob se stream — poori video
+  // RAM me load nahi hoti (parallel platform upload par bhi nahi).
+  const size = fs.statSync(filePath).size;
   const init = await fetchImpl(
     'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json',
-        'X-Upload-Content-Type': 'video/mp4', 'X-Upload-Content-Length': String(bytes.length) },
+        'X-Upload-Content-Type': 'video/mp4', 'X-Upload-Content-Length': String(size) },
       body: JSON.stringify({
         snippet: { title: String(title).slice(0, 100), description: description || '',
           tags: tags || [], categoryId: categoryId || '24' },
@@ -46,8 +49,8 @@ async function youtubeUpload(account, { filePath, title, description, tags, cate
   const sessionUrl = init.headers.get('location');
   if (!sessionUrl) throw new Error('youtube_upload_no_session_url');
   const put = await fetchImpl(sessionUrl, {
-    method: 'PUT', headers: { 'Content-Type': 'video/mp4', 'Content-Length': String(bytes.length) },
-    body: bytes,
+    method: 'PUT', headers: { 'Content-Type': 'video/mp4', 'Content-Length': String(size) },
+    body: await memory.fileBlob(filePath, 'video/mp4'),
   });
   const data = await jsonOrThrow(put, 'youtube_upload');
   const out = { platform: 'youtube', id: data.id, url: `https://youtube.com/shorts/${data.id}`,
@@ -60,7 +63,7 @@ async function youtubeUpload(account, { filePath, title, description, tags, cate
       const thumb = await fetchImpl(
         `https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${encodeURIComponent(data.id)}`,
         { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'image/jpeg' },
-          body: fs.readFileSync(thumbnailPath) });
+          body: await memory.fileBlob(thumbnailPath, 'image/jpeg') });
       if (!thumb.ok) throw new Error(`thumbnail_${thumb.status}`);
       out.thumbnailSet = true;
     } catch (err) { out.thumbnailSet = false; out.thumbnailError = String(err.message || err).slice(0, 160); }
@@ -99,7 +102,7 @@ async function youtubeReply(account, parentId, text) {
 async function facebookUpload(account, { filePath, title, description }) {
   const token = await oauth.accessTokenFor(account);
   const form = new FormData();
-  form.append('source', new Blob([fs.readFileSync(filePath)], { type: 'video/mp4' }), 'god-ai.mp4');
+  form.append('source', await memory.fileBlob(filePath, 'video/mp4'), 'god-ai.mp4');
   form.append('title', String(title || '').slice(0, 100));
   form.append('description', description || '');
   form.append('published', 'true');

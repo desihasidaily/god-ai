@@ -1,4 +1,5 @@
 'use strict';
+const memory = require('./memory'); // cache cap
 /**
  * Trend Topic Picker — GOD AI khud topic chunta hai (owner rule
  * 26 Dec 2026), poora original system:
@@ -306,7 +307,11 @@ async function fetchInstagramTrendSignals({ igUserId, accessToken, niche = '',
   }
   const value = { ...instagramSignalsFromMedia(media, { now, hashtagSeeds }),
     failedSeeds };
-  if (value.mediaSeen) instagramCache.set(cacheKey, { at: now, value });
+  if (value.mediaSeen) {
+    instagramCache.set(cacheKey, { at: now, value });
+    memory.pruneMap(instagramCache, { max: 100,
+      ttlMs: 6 * 3600 * 1000, now, timeOf: (v) => v && v.at });
+  }
   return value;
 }
 function instagramTrendStatus() {

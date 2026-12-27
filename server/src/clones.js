@@ -10,10 +10,9 @@
  *   Guardian (problem check, halka):
  *     base 1 + max 1 clone = total 2 tak.
  *   Maker (video render, BHAARI):
- *     base 1 + 0 clone. Ek render hi free server ki RAM kha jata hai;
- *     2 render saath = crash/OOM, video aur slow. Bada server mile
- *     toh owner env GOD_MAKER_CLONES=1..2 set karke clone on kar
- *     sakta hai (hard cap total 3).
+ *     base 1 + 0 clone, HARD cap 1 — env se bhi nahi badhega
+ *     (27 Dec OOM restart ke baad ka rule). Ek render hi free
+ *     server ki RAM kha jata hai; 2 render saath = crash/OOM.
  *   Planner: pehle se 8 parallel check karta hai, clone ki zarurat nahi.
  *
  * Clone matlab: usi assistant ka ek aur worker (async task) jo queue
@@ -22,7 +21,7 @@
  * Env se limit badal sakte ho, lekin hard cap se upar kabhi nahi:
  *   GOD_DISTRIBUTOR_CLONES, GOD_GUARDIAN_CLONES, GOD_MAKER_CLONES
  */
-const HARD_CAPS = { distributor: 6, guardian: 2, maker: 3, planner: 8 };
+const HARD_CAPS = { distributor: 6, guardian: 2, maker: 1, planner: 8 };
 const BASE_WORKERS = { distributor: 3, guardian: 1, maker: 1, planner: 8 };
 const DEFAULT_CLONES = { distributor: 3, guardian: 1, maker: 0, planner: 0 };
 
