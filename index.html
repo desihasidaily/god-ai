@@ -449,6 +449,98 @@ if(T[String(saved).split('-')[0]])apply(saved,false);
 else{cur=saved;builtIn=false}
 })();
 </script>
+<style>
+#godDonateNotice{max-width:1120px;margin:10px auto 0;padding:12px 16px;border:1px solid #2e6b3e;border-radius:16px;background:linear-gradient(135deg,#0d2413,#10160f);display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+#godDonateNotice p{margin:0;flex:1;min-width:220px;color:#eef7ee;font-size:14px;line-height:1.5}
+#godDonateNotice b{color:#8fe3a8}
+#godDonateNoticeBtn{flex:0 0 auto;background:#22c55e;color:#07130a;border:0;border-radius:99px;padding:10px 18px;font-weight:800;cursor:pointer;font-size:14px}
+#godDonateNoticeClose{flex:0 0 auto;background:none;border:1px solid #2e6b3e;color:#d8ecd8;border-radius:99px;width:32px;height:32px;font-size:16px;line-height:1;cursor:pointer}
+@media(max-width:640px){#godDonateNotice{margin:10px 12px 0;padding:11px 13px}#godDonateNotice p{font-size:13px;min-width:100%}}
+</style>
+<div id="godDonateNotice" role="status" aria-live="polite"><p><b id="godDonateNoticeTitle">Please support GOD AI:</b> <span id="godDonateNoticeText">GOD AI is free for everyone. Running the server and maintenance costs money every month. If GOD AI helps you, a small donation of any amount will help keep it running for everyone. Donating is fully your choice — the free plan stays free, always.</span></p><button type="button" id="godDonateNoticeBtn" onclick="var p=document.getElementById('pricing');if(p)p.scrollIntoView({behavior:'smooth'})">Donate / Support</button><button type="button" id="godDonateNoticeClose" aria-label="Close notice" onclick="document.getElementById('godDonateNotice').remove()">×</button></div>
+<script>
+/* god-donate-notice-i18n-v1: built-in donation notice translations.
+   Other website languages use the Google-Translate fallback below. */
+(function(){
+'use strict';
+var T={
+en:{t:'Please support GOD AI:',b:'GOD AI is free for everyone. Running the server and maintenance costs money every month. If GOD AI helps you, a small donation of any amount will help keep it running for everyone. Donating is fully your choice — the free plan stays free, always.',d:'Donate / Support',c:'Close notice'},
+hi:{t:'कृपया GOD AI का साथ दें:',b:'GOD AI सबके लिए मुफ़्त है। सर्वर चलाने और रखरखाव में हर महीने खर्च आता है। अगर GOD AI आपके काम आता है, तो किसी भी रकम का छोटा-सा दान इसे सबके लिए चलाए रखने में मदद करेगा। दान पूरी तरह आपकी मर्ज़ी है — मुफ़्त प्लान हमेशा मुफ़्त रहेगा।',d:'दान करें / साथ दें',c:'सूचना बंद करें'},
+bn:{t:'অনুগ্রহ করে GOD AI-কে সাহায্য করুন:',b:'GOD AI সবার জন্য বিনামূল্যে। সার্ভার চালানো ও রক্ষণাবেক্ষণে প্রতি মাসে খরচ হয়। GOD AI আপনার কাজে লাগলে, যেকোনো পরিমাণের ছোট অনুদান এটি সবার জন্য চালু রাখতে সাহায্য করবে। অনুদান সম্পূর্ণ আপনার ইচ্ছা — ফ্রি প্ল্যান সবসময় ফ্রি থাকবে।',d:'অনুদান করুন / সাহায্য করুন',c:'নোটিশ বন্ধ করুন'},
+as:{t:'অনুগ্ৰহ কৰি GOD AI ক সহায় কৰক:',b:'GOD AI সকলোৰে বাবে বিনামূলীয়া। চাৰ্ভাৰ চলোৱা আৰু ৰক্ষণাবেক্ষণত প্ৰতি মাহে খৰচ হয়। GOD AI আপোনাৰ কামত আহিলে, যিকোনো পৰিমাণৰ সৰু দানে ইয়াক সকলোৰে বাবে চলাই ৰখাত সহায় কৰিব। দান সম্পূৰ্ণ আপোনাৰ ইচ্ছা — বিনামূলীয়া প্লেন সদায় বিনামূলীয়া থাকিব।',d:'দান কৰক / সহায় কৰক',c:'জাননী বন্ধ কৰক'},
+ta:{t:'தயவுசெய்து GOD AI-ஐ ஆதரியுங்கள்:',b:'GOD AI அனைவருக்கும் இலவசம். சர்வரை இயக்கவும் பராமரிக்கவும் ஒவ்வொரு மாதமும் செலவு ஆகிறது. GOD AI உங்களுக்கு உதவினால், எந்தத் தொகையிலும் சிறிய நன்கொடை இதை அனைவருக்கும் இயங்க வைக்க உதவும். நன்கொடை முழுவதும் உங்கள் விருப்பம் — இலவசத் திட்டம் எப்போதும் இலவசமாகவே இருக்கும்.',d:'நன்கொடை / ஆதரவு',c:'அறிவிப்பை மூடு'},
+te:{t:'దయచేసి GOD AIకి మద్దతు ఇవ్వండి:',b:'GOD AI అందరికీ ఉచితం. సర్వర్ నడపడానికి, నిర్వహణకు ప్రతి నెలా ఖర్చు అవుతుంది. GOD AI మీకు సహాయపడితే, ఏ మొత్తంలోనైనా చిన్న విరాళం దీన్ని అందరికీ నడుస్తూ ఉంచడానికి సహాయపడుతుంది. విరాళం పూర్తిగా మీ ఇష్టం — ఉచిత ప్లాన్ ఎప్పుడూ ఉచితంగానే ఉంటుంది.',d:'విరాళం / మద్దతు',c:'నోటీసు మూసివేయండి'},
+mr:{t:'कृपया GOD AI ला साथ द्या:',b:'GOD AI सर्वांसाठी मोफत आहे. सर्व्हर चालवण्यासाठी आणि देखभालीसाठी दरमहा खर्च येतो. GOD AI तुमच्या उपयोगी पडत असेल, तर कोणत्याही रकमेचे छोटे दान ते सर्वांसाठी चालू ठेवण्यास मदत करेल. दान पूर्णपणे तुमची इच्छा आहे — मोफत प्लॅन नेहमी मोफत राहील.',d:'दान करा / साथ द्या',c:'सूचना बंद करा'},
+gu:{t:'કૃપયા GOD AI ને સાથ આપો:',b:'GOD AI બધા માટે મફત છે. સર્વર ચલાવવા અને જાળવણીમાં દર મહિને ખર્ચ થાય છે. GOD AI તમને મદદરૂપ થતું હોય તો, કોઈ પણ રકમનું નાનું દાન તેને બધા માટે ચાલુ રાખવામાં મદદ કરશે. દાન સંપૂર્ણ તમારી મરજી છે — મફત પ્લાન હંમેશા મફત રહેશે.',d:'દાન કરો / સાથ આપો',c:'નોંધ બંધ કરો'},
+pa:{t:'ਕਿਰਪਾ ਕਰਕੇ GOD AI ਦਾ ਸਾਥ ਦਿਓ:',b:'GOD AI ਸਭ ਲਈ ਮੁਫ਼ਤ ਹੈ। ਸਰਵਰ ਚਲਾਉਣ ਅਤੇ ਦੇਖਭਾਲ ਵਿੱਚ ਹਰ ਮਹੀਨੇ ਖਰਚ ਆਉਂਦਾ ਹੈ। ਜੇ GOD AI ਤੁਹਾਡੇ ਕੰਮ ਆਉਂਦਾ ਹੈ, ਤਾਂ ਕਿਸੇ ਵੀ ਰਕਮ ਦਾ ਛੋਟਾ ਦਾਨ ਇਸਨੂੰ ਸਭ ਲਈ ਚਲਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰੇਗਾ। ਦਾਨ ਪੂਰੀ ਤਰ੍ਹਾਂ ਤੁਹਾਡੀ ਮਰਜ਼ੀ ਹੈ — ਮੁਫ਼ਤ ਪਲਾਨ ਹਮੇਸ਼ਾ ਮੁਫ਼ਤ ਰਹੇਗਾ।',d:'ਦਾਨ ਕਰੋ / ਸਾਥ ਦਿਓ',c:'ਸੂਚਨਾ ਬੰਦ ਕਰੋ'},
+ml:{t:'ദയവായി GOD AI-യെ പിന്തുണയ്ക്കൂ:',b:'GOD AI എല്ലാവർക്കും സൗജന്യമാണ്. സെർവർ പ്രവർത്തിപ്പിക്കാനും പരിപാലിക്കാനും എല്ലാ മാസവും ചെലവുണ്ട്. GOD AI നിങ്ങൾക്ക് സഹായമാകുന്നുവെങ്കിൽ, ഏത് തുകയുടെയും ചെറിയ സംഭാവന ഇത് എല്ലാവർക്കുമായി തുടരാൻ സഹായിക്കും. സംഭാവന പൂർണ്ണമായും നിങ്ങളുടെ ഇഷ്ടമാണ് — സൗജന്യ പ്ലാൻ എപ്പോഴും സൗജന്യമായിരിക്കും.',d:'സംഭാവന / പിന്തുണ',c:'അറിയിപ്പ് അടയ്ക്കുക'},
+kn:{t:'ದಯವಿಟ್ಟು GOD AI ಅನ್ನು ಬೆಂಬಲಿಸಿ:',b:'GOD AI ಎಲ್ಲರಿಗೂ ಉಚಿತ. ಸರ್ವರ್ ನಡೆಸಲು ಮತ್ತು ನಿರ್ವಹಣೆಗೆ ಪ್ರತಿ ತಿಂಗಳು ಖರ್ಚಾಗುತ್ತದೆ. GOD AI ನಿಮಗೆ ಸಹಾಯ ಮಾಡಿದರೆ, ಯಾವುದೇ ಮೊತ್ತದ ಸಣ್ಣ ದೇಣಿಗೆ ಇದನ್ನು ಎಲ್ಲರಿಗೂ ನಡೆಸಲು ಸಹಾಯ ಮಾಡುತ್ತದೆ. ದೇಣಿಗೆ ಸಂಪೂರ್ಣ ನಿಮ್ಮ ಇಷ್ಟ — ಉಚಿತ ಯೋಜನೆ ಯಾವಾಗಲೂ ಉಚಿತವಾಗಿರುತ್ತದೆ.',d:'ದೇಣಿಗೆ / ಬೆಂಬಲ',c:'ಸೂಚನೆ ಮುಚ್ಚಿ'},
+or:{t:'ଦୟାକରି GOD AI କୁ ସାହାଯ୍ୟ କରନ୍ତୁ:',b:'GOD AI ସମସ୍ତଙ୍କ ପାଇଁ ମାଗଣା। ସର୍ଭର ଚଲାଇବା ଏବଂ ରକ୍ଷଣାବେକ୍ଷଣରେ ପ୍ରତି ମାସରେ ଖର୍ଚ୍ଚ ହୁଏ। GOD AI ଆପଣଙ୍କ କାମରେ ଆସୁଥିଲେ, ଯେକୌଣସି ପରିମାଣର ଛୋଟ ଦାନ ଏହାକୁ ସମସ୍ତଙ୍କ ପାଇଁ ଚଲାଇ ରଖିବାରେ ସାହାଯ୍ୟ କରିବ। ଦାନ ସମ୍ପୂର୍ଣ୍ଣ ଆପଣଙ୍କ ଇଚ୍ଛା — ମାଗଣା ଯୋଜନା ସବୁବେଳେ ମାଗଣା ରହିବ।',d:'ଦାନ କରନ୍ତୁ / ସାହାଯ୍ୟ କରନ୍ତୁ',c:'ସୂଚନା ବନ୍ଦ କରନ୍ତୁ'},
+ur:{t:'براہ کرم GOD AI کا ساتھ دیں:',b:'GOD AI سب کے لیے مفت ہے۔ سرور چلانے اور دیکھ بھال پر ہر مہینے خرچ آتا ہے۔ اگر GOD AI آپ کے کام آتا ہے تو کسی بھی رقم کا چھوٹا عطیہ اسے سب کے لیے چلائے رکھنے میں مدد کرے گا۔ عطیہ مکمل طور پر آپ کی مرضی ہے — مفت پلان ہمیشہ مفت رہے گا۔',d:'عطیہ کریں / ساتھ دیں',c:'نوٹس بند کریں'}
+};
+var cur='en',builtIn=true,applying=false;
+function els(){return{n:document.getElementById('godDonateNotice'),t:document.getElementById('godDonateNoticeTitle'),b:document.getElementById('godDonateNoticeText'),d:document.getElementById('godDonateNoticeBtn'),c:document.getElementById('godDonateNoticeClose')}}
+function setText(code,tr){
+ var e=els();if(!e.n||!e.t||!e.b)return;
+ applying=true;
+ e.t.textContent=tr.t;e.b.textContent=tr.b;
+ if(e.d)e.d.textContent=tr.d;
+ if(e.c)e.c.setAttribute('aria-label',tr.c);
+ e.n.lang=code;e.n.dir=(code==='ur'||code==='ar'||code==='fa')?'rtl':'ltr';
+ applying=false;
+}
+function googleFallback(code){
+ var body=new URLSearchParams();
+ body.set('client','gtx');body.set('sl','en');body.set('tl',code);body.set('dt','t');
+ body.set('q',[T.en.t,T.en.b,T.en.d,T.en.c].join('\n'));
+ fetch('https://translate.googleapis.com/translate_a/single',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:body.toString()})
+ .then(function(r){if(!r.ok)throw new Error('translate');return r.json()})
+ .then(function(data){
+  if(cur!==code||builtIn)return;
+  var parts=[],cur2='';
+  (data&&data[0]||[]).forEach(function(p){
+   if(!p)return;
+   if(p[0])cur2+=p[0];
+   if(p[1]&&/\n$/.test(p[1])){parts.push(cur2.replace(/\n$/,''));cur2=''}
+  });
+  if(cur2)parts.push(cur2);
+  if(parts.length>=2)setText(code,{t:parts[0].trim(),b:parts[1].trim(),d:(parts[2]||T.en.d).trim(),c:(parts[3]||T.en.c).trim()});
+ }).catch(function(){/* English notice stays if translation cannot load */});
+}
+function apply(code,fromUser){
+ code=String(code||'en');
+ var base=code.split('-')[0];
+ if(T[base]){
+  cur=base;builtIn=true;setText(base,T[base]);
+ }else{
+  var wasBuiltIn=builtIn;
+  cur=code;builtIn=false;setText('en',T.en);
+  if(fromUser&&wasBuiltIn)googleFallback(code);
+ }
+}
+window.applyGodDonateNoticeLanguage=apply;
+window.GOD_DONATE_NOTICE_LANGUAGES=Object.keys(T);
+document.addEventListener('change',function(e){
+ if(e.target&&e.target.id==='siteLangSelect')apply(e.target.value,true);
+});
+document.addEventListener('click',function(e){
+ var b=e.target.closest?e.target.closest('.siteLangChip'):null;
+ if(b)apply(b.dataset.lang,true);
+});
+var notice=document.getElementById('godDonateNotice');
+if(notice&&window.MutationObserver){
+ new MutationObserver(function(){
+  if(applying||!builtIn||!T[cur])return;
+  var e=els();
+  if(e.t&&e.b&&(e.t.textContent!==T[cur].t||e.b.textContent!==T[cur].b))setText(cur,T[cur]);
+ }).observe(notice,{childList:true,subtree:true,characterData:true});
+}
+var saved='en';
+try{saved=localStorage.getItem('god_site_language')||'en'}catch(e){}
+if(T[String(saved).split('-')[0]])apply(saved,false);
+else{cur=saved;builtIn=false}
+})();
+</script>
 <!-- GOD AI website language: full English source + major global languages -->
 <style>
 .siteLangBar{max-width:1120px;margin:14px auto 0;padding:14px 16px;border:1px solid #6b571f;border-radius:18px;background:linear-gradient(135deg,#1d170b,#12100c)}
