@@ -34,6 +34,9 @@ const store = require('./store');
 const { config } = require('./config');
 
 const KIND = 'civilization_world';
+const BACKUP_KIND = 'civilization_world_backup';
+let lastBackupClock = null;
+let backupCount = 0;
 const DAY_SEC = 210;   // page: 1 world day = 210 sim-seconds
 const YEAR_SEC = 630;  // page: 1 life-year = 630 sim-seconds
 
@@ -150,6 +153,15 @@ async function saveWorldNow(snap, auth) {
   stored = snap;
   storedClock = clock;
   updatedAt = now;
+  // Never-stop rotating backup: one extra copy per world-year,
+  // separate records, so a corrupt main record cannot kill the
+  // world. Best-effort: backup failure never blocks the save.
+  if (lastBackupClock == null || clock - lastBackupClock >= YEAR_SEC) {
+    try {
+      await store.createRecord(BACKUP_KIND, { world: snap, clock, updatedAt: now });
+      lastBackupClock = clock; backupCount++;
+    } catch { /* device copy + main record still safe */ }
+  }
   return { status: 200, body: {
     ok: true, worldYear: yearOf(clock), worldDay: dayOf(clock),
     clock, updatedAt, persisted,
@@ -162,6 +174,41 @@ function saveWorld(snap, auth) {
   return run;
 }
 
+async function listBackups() {
+  try {
+    const rows = await store.listRecords(BACKUP_KIND, 50);
+    return (rows || []).filter(r => validSnapshot(r.world))
+      .map(r => ({ clock: clockOf(r.world), year: yearOf(clockOf(r.world)),
+        updatedAt: r.updatedAt || r.createdAt || null }))
+      .sort((a, b) => b.clock - a.clock);
+  } catch { return []; }
+}
+// Owner-only restore: newest backup becomes main ONLY when main is
+// missing or older. Never moves the world backwards.
+async function restoreFromBackup(auth) {
+  if (!saveAuthorized(auth) || !config.civilizationWorldToken) {
+    return { status: 401, body: { ok: false, error: 'restore locked: owner token required' } };
+  }
+  await load();
+  let rows = [];
+  try { rows = await store.listRecords(BACKUP_KIND, 50); } catch {}
+  const best = (rows || []).filter(r => validSnapshot(r.world))
+    .sort((a, b) => clockOf(b.world) - clockOf(a.world))[0];
+  if (!best) return { status: 404, body: { ok: false, error: 'no backup found' } };
+  const clock = clockOf(best.world);
+  if (storedClock != null && clock <= storedClock) {
+    return { status: 409, body: { ok: false,
+      error: 'backup is not newer than current world; nothing restored',
+      storedYear: yearOf(storedClock), backupYear: yearOf(clock) } };
+  }
+  stored = best.world; storedClock = clock;
+  updatedAt = new Date().toISOString();
+  try {
+    if (recordId) await store.updateRecord(recordId, { world: stored, clock, updatedAt });
+    else { const rec = await store.createRecord(KIND, { world: stored, clock, updatedAt }); recordId = rec.id; }
+  } catch {}
+  return { status: 200, body: { ok: true, restoredYear: yearOf(clock), clock } };
+}
 function civilizationWorldStatus() {
   return {
     ok: true,
@@ -171,6 +218,8 @@ function civilizationWorldStatus() {
     updatedAt,
     persistent: !!config.supabase.configured,
     saveLockConfigured: !!config.civilizationWorldToken,
+    backupsThisRun: backupCount,
+    lastBackupYear: yearOf(lastBackupClock),
     note: config.supabase.configured
       ? 'World snapshot Supabase me durable hai; device copy primary hai.'
       : 'Supabase configured nahi: snapshot sirf RAM me, restart par reset. Device copy primary hai.',
@@ -179,11 +228,11 @@ function civilizationWorldStatus() {
 
 /* Test hook: RAM state saaf karo (sirf tests ke liye, route nahi hai). */
 function _resetForTest() {
-  stored = null; storedClock = null; recordId = null;
+  stored = null; storedClock = null; recordId = null; lastBackupClock = null; backupCount = 0;
   updatedAt = null; loadPromise = null; saveChain = Promise.resolve();
 }
 
 module.exports = {
-  getWorld, saveWorld, civilizationWorldStatus,
+  getWorld, saveWorld, civilizationWorldStatus, listBackups, restoreFromBackup,
   _test: { clockOf, validSnapshot, _resetForTest, saveAuthorized, MAX_CLOCK_JUMP },
 };

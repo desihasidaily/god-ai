@@ -197,7 +197,7 @@ async function handler(req, res) {
   // AI Civilization world sync: page https://desihasidaily.github.io se
   // aata hai; is ek public route par CORS * hai (koi auth nahi, koi
   // secret nahi — sirf world snapshot, clock-monotonic rule ke saath).
-  if (path === '/api/civilization-world') {
+  if (path.startsWith('/api/civilization-world')) {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-world-token');
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
@@ -238,6 +238,14 @@ async function handler(req, res) {
     // clock 409. Koi delete/reset route hai hi nahi.
     if (req.method === 'GET' && path === '/api/civilization-world') {
       const r = await civilizationWorld.getWorld();
+      return send(res, r.status, r.body);
+    }
+    if (req.method === 'GET' && path === '/api/civilization-world/backups') {
+      const backups = await civilizationWorld.listBackups();
+      return send(res, 200, { ok: true, count: backups.length, backups });
+    }
+    if (req.method === 'POST' && path === '/api/civilization-world/restore') {
+      const r = await civilizationWorld.restoreFromBackup({ token: req.headers['x-world-token'] });
       return send(res, r.status, r.body);
     }
     if (req.method === 'POST' && path === '/api/civilization-world') {
