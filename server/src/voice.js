@@ -21,6 +21,10 @@
  * bina voice kabhi nahi jata.
  */
 const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { pipeline } = require('node:stream/promises');
 
 /* Har language: [female, male] neural voice (Microsoft Edge).
  * 'as' (Assamese) ka neural voice nahi hai — Bengali sabse paas hai,
@@ -210,16 +214,140 @@ async function edgeVoice(text, profile, dest, timeoutMs = 45000) {
   return dest;
 }
 
+/* ---------------- voice disk cache (pressure reduction) ----------------
+ * Roz ki repeated lines (hook/CTA/channel intro) har baar dobara
+ * synthesize hoti thi — network + time + server pressure. Ab har line
+ * disk cache me hai: key = sha256(engine|voice|language|rate|pitch|
+ * normalized text). Cache hit = sirf stream-copy disk se, koi
+ * re-synthesis nahi, poori file RAM me bhi nahi aati.
+ * Cap: max files + max bytes + TTL, sabse purani (LRU mtime) pehle
+ * bahar — cache khud disk/RAM pressure nahi banega. Env se badal
+ * sakte ho: GOD_VOICE_CACHE_DIR / _MAX_FILES / _MAX_MB / _TTL_DAYS.
+ * Sach: free server ki disk ephemeral hai, restart par cache khali —
+ * phir pehli baar synthesis hoga, kaam rukega nahi. */
+const cacheStats = { hits: 0, misses: 0, stores: 0, bytesServedFromCache: 0,
+  pruned: 0 };
+const cacheLimits = () => ({
+  maxFiles: Math.max(10, Number(process.env.GOD_VOICE_CACHE_MAX_FILES) || 300),
+  maxBytes: Math.max(4, Number(process.env.GOD_VOICE_CACHE_MAX_MB) || 64) * 1024 * 1024,
+  ttlMs: Math.max(1, Number(process.env.GOD_VOICE_CACHE_TTL_DAYS) || 14) * 86400000,
+});
+function voiceCacheDir(override) {
+  return override || process.env.GOD_VOICE_CACHE_DIR ||
+    path.join(os.tmpdir(), 'god-ai-media', 'voice-cache');
+}
+function normalizeVoiceText(text) {
+  return String(text || '').normalize('NFC').replace(/\s+/g, ' ').trim();
+}
+function voiceCacheKey({ text, voice, language, engine, rate, pitch } = {}) {
+  const raw = [engine || 'edge_neural', voice || '', language || 'hi',
+    rate || '', pitch || '', normalizeVoiceText(text)].join('|');
+  return crypto.createHash('sha256').update(raw).digest('hex');
+}
+const cacheFileFor = (dir, key, ext) =>
+  path.join(dir, `${key}.${String(ext || 'mp3').replace(/[^a-z0-9]/gi, '') || 'mp3'}`);
+
+/** Cache ko cap ke andar rakho: TTL se purani + LRU extra files bahar. */
+async function pruneVoiceCache(dir = voiceCacheDir(), now = Date.now()) {
+  const { maxFiles, maxBytes, ttlMs } = cacheLimits();
+  let names = [];
+  try { names = await fs.promises.readdir(dir); } catch { return { removed: 0 }; }
+  const entries = [];
+  for (const name of names) {
+    if (name.endsWith('.part')) { // aadhi synthesis wali file, purani ho toh saaf
+      const st = await fs.promises.stat(path.join(dir, name)).catch(() => null);
+      if (st && now - st.mtimeMs > 3600000) {
+        await fs.promises.unlink(path.join(dir, name)).catch(() => {});
+        cacheStats.pruned++;
+      }
+      continue;
+    }
+    const st = await fs.promises.stat(path.join(dir, name)).catch(() => null);
+    if (st && st.isFile()) entries.push({ name, size: st.size, mtimeMs: st.mtimeMs });
+  }
+  entries.sort((a, b) => a.mtimeMs - b.mtimeMs); // purani pehle
+  let total = entries.reduce((a, e) => a + e.size, 0);
+  let removed = 0;
+  for (const e of entries) {
+    const expired = now - e.mtimeMs > ttlMs;
+    const overCap = entries.length - removed > maxFiles || total > maxBytes;
+    if (!expired && !overCap) break; // bachi hui sab nayi + cap ke andar
+    await fs.promises.unlink(path.join(dir, e.name)).catch(() => {});
+    total -= e.size; removed++; cacheStats.pruned++;
+  }
+  return { removed, files: entries.length - removed, bytes: total };
+}
+
+/**
+ * Cache-first synthesis. synthFn(tmpPath) ko file banani hai; hit par
+ * synthFn chalta hi nahi. Result hamesha dest par stream-copy hota hai
+ * (cache file khud caller ko nahi di jati — render cleanup use delete
+ * kar deta hai, cache bachna chahiye).
+ */
+async function withVoiceCache(keyParts, dest, synthFn, opts = {}) {
+  const dir = voiceCacheDir(opts.cacheDir);
+  const key = voiceCacheKey(keyParts);
+  const cached = cacheFileFor(dir, key, opts.ext);
+  await fs.promises.mkdir(dir, { recursive: true });
+  await fs.promises.mkdir(path.dirname(dest), { recursive: true });
+  const st = await fs.promises.stat(cached).catch(() => null);
+  if (st && st.size >= (opts.minBytes || 1000)) {
+    cacheStats.hits++;
+    cacheStats.bytesServedFromCache += st.size;
+    // LRU: hit wali line nayi mani jayegi, prune me bachegi.
+    const now = new Date();
+    await fs.promises.utimes(cached, now, now).catch(() => {});
+    await pipeline(fs.createReadStream(cached, { highWaterMark: 65536 }),
+      fs.createWriteStream(dest));
+    return { path: dest, cache: 'hit', key, bytes: st.size };
+  }
+  cacheStats.misses++;
+  // Pehle .part me banao, poori hone par rename — aadhi file kabhi
+  // cache hit nahi banegi (crash/timeout par bhi nahi).
+  const part = `${cached}.${process.pid}-${Date.now()}.part`;
+  try {
+    await synthFn(part);
+    const made = await fs.promises.stat(part).catch(() => null);
+    if (!made || made.size < (opts.minBytes || 1000)) {
+      throw new Error('voice_cache_synth_empty');
+    }
+    await fs.promises.rename(part, cached);
+    cacheStats.stores++;
+    await pipeline(fs.createReadStream(cached, { highWaterMark: 65536 }),
+      fs.createWriteStream(dest));
+    pruneVoiceCache(dir).catch(() => {}); // background, job nahi rukega
+    return { path: dest, cache: 'miss', key, bytes: made.size };
+  } catch (err) {
+    await fs.promises.unlink(part).catch(() => {});
+    throw err;
+  }
+}
+
+function voiceCacheStatus() {
+  const { maxFiles, maxBytes, ttlMs } = cacheLimits();
+  const total = cacheStats.hits + cacheStats.misses;
+  return { ...cacheStats,
+    hitRate: total ? Math.round((cacheStats.hits / total) * 100) : null,
+    maxFiles, maxMb: Math.round(maxBytes / 1048576),
+    ttlDays: Math.round(ttlMs / 86400000),
+    key: 'sha256(engine|voice|language|rate|pitch|normalized text), per line',
+    note: 'Hit par re-synthesis nahi, sirf disk stream-copy. Disk ephemeral hai: restart par cache khali, pehli line dobara banegi.' };
+}
+
 function voiceStatus() {
   const langs = Object.keys(VOICES);
   return { ok: true, engine: 'edge_neural_human_voice',
     languages: langs.length,
     voices: langs.length * 2,
     hindi: VOICES.hi, moods: Object.keys(MOODS),
+    cache: voiceCacheStatus(),
+    lightPath: 'make_voice job alag voice lane me (render se alag, parallel 2); cache hit par synthesis skip',
     autoDecide: 'niche/topic/script mood + channel seed se GOD khud voice choose karta hai',
     chain: 'premium+ElevenLabs key -> ElevenLabs; warna Edge Neural human voice; phir Google TTS; phir espeak/flite',
     note: 'Human-like neural voice hai, asli insaan nahi. Assamese ka neural voice nahi hai, Bengali awaaz use hoti hai.' };
 }
 
 module.exports = { VOICES, MOODS, detectMood, chooseVoice,
-  humanSpeechText, edgeVoice, voiceStatus, hashSeed };
+  humanSpeechText, edgeVoice, voiceStatus, hashSeed,
+  voiceCacheDir, voiceCacheKey, normalizeVoiceText, withVoiceCache,
+  pruneVoiceCache, voiceCacheStatus, _cacheStats: cacheStats };
