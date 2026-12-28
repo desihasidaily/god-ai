@@ -28,6 +28,33 @@ const JOB_TYPES = ['make_video', 'edit_video', 'analyse_video', 'seo',
   'upload_post', 'reply_comments', 'problem_solver', 'daily_autopilot', 'premake_video', 'raw_footage',
   'make_voice', 'studio_clip']; // voice halka alag lane; studio_clip Maker lane ek-ek (agents.js)
 
+/** OWNER VIDEO LIFECYCLE RULE (2026-12-28, internal only — website par
+ * kuch nahi badalta): video 1 din pehle premake karo (scheduler 20:00
+ * IST kal ka video banata hai) -> bante hi account me upload + schedule
+ * karo -> schedule/upload confirm hote hi local video file turant
+ * delete karo. Local copy jama mat karo; private backup renderPack me
+ * pehle hi ho jata hai (storage.backupVideo). Schedule fail ho toh
+ * file mat udao — retry ke liye chahiye. Kal FB/IG baki ho toh
+ * daily_autopilot usi ready pack se dobara render kar lega. */
+const VIDEO_LIFECYCLE_RULE =
+  'premake_1_day_before_upload_schedule_then_delete_local_immediately';
+
+function deleteLocalVideoAfterUpload(video, results) {
+  const confirmed = (results || []).some((r) => r && r.ok);
+  if (!confirmed || !video || !video.filePath) {
+    return { deleted: false, rule: VIDEO_LIFECYCLE_RULE,
+      reason: confirmed ? 'no_local_file' : 'upload_not_confirmed_keep_local' };
+  }
+  const paths = [video.filePath,
+    video.thumbnail && video.thumbnail.filePath].filter(Boolean);
+  let deleted = 0;
+  for (const p of paths) {
+    try { fs.unlinkSync(p); deleted += 1; } catch { /* already gone */ }
+  }
+  return { deleted: deleted > 0, filesDeleted: deleted,
+    fileName: video.fileName || null, rule: VIDEO_LIFECYCLE_RULE };
+}
+
 async function accountsFor(email, platforms) {
   const all = await store.listAccounts(email);
   return all.filter((a) => a.status === 'connected' &&
@@ -375,11 +402,15 @@ async function premakeVideo(payload, jobId) {
     }
     const r = await publishToAll(email, pack, video, ['youtube'], { youtubePublishAt: publishAt });
     const scheduled = r.results.some((u) => u.ok && u.scheduled);
+    // Rule: schedule confirm -> local file turant delete (upar note).
+    const localCleanup = scheduled
+      ? deleteLocalVideoAfterUpload(video, r.results)
+      : { deleted: false, rule: VIDEO_LIFECYCLE_RULE, reason: 'not_scheduled_keep_local' };
     return { ...existing.result, duplicatePrevented: true, premakeJobId: existing.id,
       pack, title: pack.title, topic: pack.topic, contentSource: pack.source,
       scriptQuality: pack.quality || null, plan: video.plan || null,
       uploaded: scheduled, scheduled, publishAt: scheduled ? publishAt : null,
-      scheduledUploads: r.results,
+      scheduledUploads: r.results, localCleanup,
       scheduledError: scheduled ? null : (r.blocker || 'youtube_schedule_failed'),
       video: videoMeta(video) };
   }
@@ -396,8 +427,12 @@ async function premakeVideo(payload, jobId) {
     scheduledError = 'publish_time_too_close_daily_upload_will_publish';
   }
   const scheduled = scheduledUploads.some((u) => u.ok && u.scheduled);
+  // Rule: schedule confirm -> local file turant delete (upar note).
+  const localCleanup = scheduled
+    ? deleteLocalVideoAfterUpload(video, scheduledUploads)
+    : { deleted: false, rule: VIDEO_LIFECYCLE_RULE, reason: 'not_scheduled_keep_local' };
   return { email, date, premakeFor: date, uploaded: scheduled, scheduled,
-    publishAt: scheduled ? publishAt : null, scheduledUploads, scheduledError,
+    publishAt: scheduled ? publishAt : null, scheduledUploads, scheduledError, localCleanup,
     long, seconds, topic: pack.topic, title: pack.title, contentSource: pack.source,
     scriptQuality: pack.quality || null, plan: video.plan || null, pack, video: videoMeta(video) };
 }
@@ -433,8 +468,16 @@ async function dailyAutopilot(payload, jobId) {
     } else if (filePath && fs.existsSync(filePath) &&
         (alreadyScheduled || (premadeVoice && premadeVoice !== 'none'))) {
       video = { ...premade.result.video, filePath };
+    } else if (alreadyScheduled &&
+        !(schedule.platforms || ['youtube', 'instagram', 'facebook'])
+          .some((p) => p !== 'youtube')) {
+      // Lifecycle rule se local file schedule ke baad delete ho chuki
+      // hai aur YouTube ke alawa koi platform baki nahi — dobara
+      // render karke memory/space barbaad mat karo.
+      video = { ...premade.result.video, filePath: null };
     } else {
-      // Ephemeral disk lost the file, or old premake has no voiceover:
+      // Local file lifecycle-rule se delete hui (FB/IG baki hai),
+      // ephemeral disk lost the file, or old premake has no voiceover:
       // re-render the SAME ready pack (voice mandatory).
       const keys = await keysFor(email);
       video = await renderPack(email, schedule, pack, seconds, keys, date);
@@ -451,6 +494,13 @@ async function dailyAutopilot(payload, jobId) {
     : { results: [], blocker: null };
   const results = [...scheduledUploads, ...pub.results];
   const blocker = results.some((u) => u.ok) ? null : pub.blocker;
+  // Rule: upload confirm -> local file turant delete. Sirf tab jab
+  // aaj ke saare platform ho gaye hon (pub chala ho ya kuch baki na
+  // ho); koi platform fail ho toh retry ke liye file rakho.
+  const localCleanup = (results.some((u) => u.ok) &&
+      !pub.results.some((u) => !u.ok))
+    ? deleteLocalVideoAfterUpload(video, results)
+    : { deleted: false, rule: VIDEO_LIFECYCLE_RULE, reason: 'upload_incomplete_keep_local' };
   const postIds = {};
   for (const r of results) if (r.ok) (postIds[r.platform] = postIds[r.platform] || []).push(r.id);
   // DISTRIBUTOR ko comments de do, Maker turant agle user ka video
@@ -467,7 +517,7 @@ async function dailyAutopilot(payload, jobId) {
   return { email, date, long, seconds, usedPremake,
     topic: pack.topic, title: pack.title, contentSource: pack.source,
     scriptQuality: pack.quality || null, plan: video.plan || null,
-    video: videoMeta(video), uploads: results, blocker,
+    video: videoMeta(video), uploads: results, blocker, localCleanup,
     comments: commentsJobId ? 'distributor_background' : [], commentsJobId,
     agents: { plannedBy: payload.plannedBy || 'planner', madeBy: 'maker',
       verifiedBy: verify.VERIFY_IDS, distributedBy: 'distributor' } };
@@ -711,4 +761,5 @@ async function runJob(job) {
   }
 }
 
-module.exports = { JOB_TYPES, runJob, dailyAutopilot, premakeVideo, publishToAll, commentSweep, publishAtFor };
+module.exports = { JOB_TYPES, runJob, dailyAutopilot, premakeVideo, publishToAll, commentSweep, publishAtFor,
+  VIDEO_LIFECYCLE_RULE, deleteLocalVideoAfterUpload };
