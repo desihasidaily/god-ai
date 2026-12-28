@@ -33,6 +33,7 @@
  * karte hain, alag bhaari lane nahi.
  */
 const editor = require('./editor');
+const sound = require('./sound'); // listen-back loudness/balance verdict
 
 const VERIFY_AGENTS = [
   { id: 'verify_sound', name: 'Sound Verify Agent', emoji: '🔊',
@@ -109,6 +110,21 @@ function verifySound({ video, qc } = {}) {
     max != null ? `max volume ${max} dB` : null);
   if (max != null && max > -0.1) {
     c.issue('clipping', 'warn', 'Volume clipping par hai — awaaz phat sakti hai', 'remake_louder_mix');
+  }
+  // Listen-back: LUFS loudness + voice-music balance (sound.js).
+  const audioVerdict = sound.analyzeAudio({
+    integratedLufs: m.integratedLufs ?? null, truePeakDb: m.truePeakDb ?? null,
+    voiceMeanDb: video?.editing?.voiceMeanDb ?? null,
+    musicMeanDb: video?.editing?.musicMeanDb ?? null });
+  c.check('loudness_ok', audioVerdict.loudnessOk, 10,
+    m.integratedLufs != null ? `${m.integratedLufs} LUFS` : 'loudness measure nahi hui');
+  c.check('voice_music_balance', audioVerdict.balanceOk, 10,
+    audioVerdict.balanceDb != null
+      ? `voice-music farak ${audioVerdict.balanceDb} dB` : null);
+  for (const i of audioVerdict.issues) {
+    if (['too_loud', 'music_too_loud', 'music_too_quiet'].includes(i.code)) {
+      c.issue(i.code, i.severity, i.message, i.fix);
+    }
   }
   const musicSource = video?.music?.source || null;
   c.check('music_present', !!musicSource, 10, musicSource);

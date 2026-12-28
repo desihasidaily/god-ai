@@ -41,6 +41,7 @@
  */
 const editor = require('./editor');
 const verify = require('./verify');
+const sound = require('./sound'); // free SFX search + placement timing
 
 const FACTORY_AGENTS = [
   { id: 'factory_director', name: 'Director Agent', emoji: '🎬',
@@ -297,15 +298,17 @@ function musicAgent(input, edit) {
     loudnorm: edit.audio.loudnorm, targetMeanDb: edit.audio.targetMeanDb };
 }
 function sfxAgent(cut, edit) {
-  const points = [{ at: 0.1, type: 'hook_pop', volume: edit.audio.sfxVolume }];
-  cut.cuts.forEach((at, i) => points.push({ at,
-    type: i % 2 ? 'soft_whoosh' : 'whoosh',
-    volume: round2(edit.audio.sfxVolume * 0.7) }));
   const punch = cut.timeline.find((s) => s.beat === 'punchline');
-  if (punch) points.push({ at: punch.start, type: 'punch_pop',
-    volume: edit.audio.sfxVolume });
+  const duration = cut.timeline.length
+    ? cut.timeline[cut.timeline.length - 1].end : 0;
+  // Placement: cut se halka pehle, paas wale merge, volume scale.
+  const points = sound.planSfxPlacement({ cuts: cut.cuts, duration,
+    punchAt: punch ? punch.start : null,
+    baseVolume: edit.audio.sfxVolume });
   return { agent: 'factory_sound_fx', points,
-    generatedOnly: true, // apne generated SFX, copyright wala nahi
+    // Pehle Openverse free-license SFX (CC0/PD/BY/BY-SA, credit ke
+    // saath); na mile toh generated fallback — copyright wala nahi.
+    freeSfxSearch: 'openverse', generatedFallback: true,
     note: 'SFX halke rahenge, voice ke upar nahi' };
 }
 

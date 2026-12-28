@@ -37,6 +37,7 @@ const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { config } = require('./config');
 const vgraphics = require('./vgraphics'); // free virtual graphics polish
+const sound = require('./sound'); // free SFX + listen-back loudness/balance QC
 
 function mediaDir() {
   const dir = config.mediaDir || path.join(os.tmpdir(), 'god-ai-media');
@@ -44,6 +45,11 @@ function mediaDir() {
   return dir;
 }
 function runCapture(cmd, args, timeoutMs = 3 * 60 * 1000) {
+  // Memory cap: ffmpeg threads 2 (render.js jaisa hi rule, 512MB).
+  if (cmd === 'ffmpeg' && args.length > 2 && !args.includes('-threads')) {
+    args = [...args.slice(0, -1), '-threads', '2',
+      '-filter_threads', '2', args[args.length - 1]];
+  }
   return new Promise((resolve, reject) => {
     const child = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'] });
     let out = ''; let err = '';
@@ -163,7 +169,8 @@ function editPlan(opts = {}) {
 }
 const editorStatus = () => ({ editor: 'god_ai_pro_editor', version: 1,
   presets: PRESETS.map((p) => ({ id: p.id, label: p.label })),
-  qcGate: ['black_frames', 'freeze', 'silence', 'volume', 'duration',
+  qcGate: ['black_frames', 'freeze', 'silence', 'volume', 'loudness_lufs',
+    'true_peak', 'duration',
     'resolution', 'audio_stream', 'bitrate'],
   virtualGraphics: vgraphics.vgraphicsStatus(),
   note: 'Built-in automatic pro editor + QC gate + free Virtual Graphics polish on every video (Normal + Premium). Premium gets stronger grade, karaoke captions, loudnorm and MAX virtual graphics.' });
@@ -182,9 +189,13 @@ function parseQcStderr(err) {
     .map((m) => ({ start: Number(m[1]), end: Number(m[2]), duration: Number(m[3]) }));
   const mean = text.match(/mean_volume: (-?[\d.]+) dB/);
   const max = text.match(/max_volume: (-?[\d.]+) dB/);
+  const loud = sound.parseLoudnorm(text);
   return { black, freezes, silences,
     meanVolumeDb: mean ? Number(mean[1]) : null,
-    maxVolumeDb: max ? Number(max[1]) : null };
+    maxVolumeDb: max ? Number(max[1]) : null,
+    integratedLufs: loud ? loud.integratedLufs : null,
+    truePeakDb: loud ? loud.truePeakDb : null,
+    loudnessRange: loud ? loud.loudnessRange : null };
 }
 
 async function probe(filePath) {
@@ -264,7 +275,7 @@ async function qcVideo(filePath, expect = {}) {
   }
   const analysis = await runCapture('ffmpeg', ['-hide_banner', '-i', filePath,
     '-vf', 'blackdetect=d=0.5:pix_th=0.10,freezedetect=n=-50dB:d=2.5',
-    '-af', 'silencedetect=noise=-45dB:d=1.2,volumedetect',
+    '-af', 'silencedetect=noise=-45dB:d=1.2,volumedetect,loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json',
     '-f', 'null', '-'], 3 * 60 * 1000).catch((e) => ({ code: -1, err: e.message }));
   const parsed = parseQcStderr(analysis.err);
   const duration = info.duration || expect.seconds || 0;
@@ -306,6 +317,13 @@ async function qcVideo(filePath, expect = {}) {
   if (parsed.maxVolumeDb != null && parsed.maxVolumeDb > -0.1) {
     add('clipping', 'warn', `Volume clipping par hai (max ${parsed.maxVolumeDb} dB)`);
   }
+  // Listen-back: integrated loudness + true peak (sound.js).
+  if (info.hasAudio && parsed.integratedLufs != null) {
+    const seenCodes = new Set(issues.map((i) => i.code));
+    for (const i of sound.analyzeAudio({
+      integratedLufs: parsed.integratedLufs, truePeakDb: parsed.truePeakDb,
+    }).issues) if (!seenCodes.has(i.code)) add(i.code, i.severity, i.message);
+  }
   if (expect.seconds && duration &&
       Math.abs(duration - expect.seconds) > 5) {
     add('duration_mismatch', 'critical',
@@ -339,6 +357,9 @@ async function qcVideo(filePath, expect = {}) {
       bitrateKbps: info.bitrate ? Math.round(info.bitrate / 1000) : null,
       bytes: info.bytes, meanVolumeDb: parsed.meanVolumeDb,
       maxVolumeDb: parsed.maxVolumeDb,
+      integratedLufs: parsed.integratedLufs,
+      truePeakDb: parsed.truePeakDb,
+      loudnessRange: parsed.loudnessRange,
       blackSeconds: Number(blackTotal.toFixed(2)),
       freezeSeconds: Number(freezeTotal.toFixed(2)),
       longestSilenceSeconds: Number(longestSilence.toFixed(2)) },
@@ -395,7 +416,9 @@ async function polishVideo(inputPath, opts = {}) {
   if (info?.hasAudio) args.push('-af', af);
   else args.push('-f', 'lavfi', '-i',
     'anullsrc=channel_layout=stereo:sample_rate=44100', '-shortest');
-  args.push('-c:v', 'libx264', '-preset', premium ? 'medium' : 'veryfast',
+  args.push('-c:v', 'libx264', '-preset', premium ? 'faster' : 'veryfast',
+    '-x264-params', 'threads=2:rc-lookahead=10:sync-lookahead=0:ref=2:bframes=2',
+    '-maxrate', premium ? '6000k' : '2500k', '-bufsize', premium ? '12000k' : '5000k',
     '-crf', premium ? '18' : '23', '-profile:v', 'high', '-pix_fmt', 'yuv420p',
     '-c:a', 'aac', '-b:a', premium ? '192k' : '128k',
     '-movflags', '+faststart', out);
