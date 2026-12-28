@@ -9,6 +9,6 @@ COPY package.json ./
 RUN npm install --omit=dev
 COPY src ./src
 ENV NODE_ENV=production
-# 512MB free instance: Node heap 256MB cap, bachi RAM ffmpeg ke liye.
+# 512MB free instance: Node heap 192MB cap (29 Dec OOM ke baad), bachi RAM ffmpeg ke liye.
 # --expose-gc se memory guard dabav par GC kar sakta hai.
-CMD ["node", "--max-old-space-size=256", "--max-semi-space-size=8", "--expose-gc", "src/index.js"]
+CMD ["node", "--max-old-space-size=192", "--max-semi-space-size=4", "--expose-gc", "src/index.js"]

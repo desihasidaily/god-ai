@@ -9,7 +9,7 @@
   "private": true,
   "scripts": {
     "dev": "node --watch src/index.js",
-    "start": "node --max-old-space-size=256 --max-semi-space-size=8 --expose-gc src/index.js",
+    "start": "node --max-old-space-size=192 --max-semi-space-size=4 --expose-gc src/index.js",
     "test": "node --test \"test/*.test.js\""
   },
   "type": "commonjs",
