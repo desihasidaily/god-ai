@@ -22,9 +22,9 @@ const MB = 1024 * 1024;
 const LIMIT_MB = Math.max(128,
   Number(process.env.GOD_MEMORY_LIMIT_MB) || 512);
 // Node RSS is limit ke upar ho toh ffmpeg ke liye jagah nahi bachegi.
-const MAKER_MAX_RSS_RATIO = 0.62; // 512MB par ~317MB; ffmpeg ko ~195MB headroom (28 Dec OOM)
+const MAKER_MAX_RSS_RATIO = 0.55; // 512MB par ~281MB; ffmpeg ko ~231MB headroom (29 Dec OOM)
 const WARN_RATIO = 0.50;
-const HIGH_RATIO = 0.86;
+const HIGH_RATIO = 0.80;
 // Voice halka hai (network stream -> disk, ffmpeg render nahi), isliye
 // Maker rukne par bhi voice chalta rahega. Sirf critical par voice
 // thoda rukega (queue.js limited wait, fir chalega hi).

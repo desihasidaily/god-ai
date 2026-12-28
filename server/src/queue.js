@@ -91,7 +91,12 @@ function drain(lane) {
   if (lane === 'maker' && L.active >= 1) return;
   if (lane === 'maker' && L.pending.length && L.active === 0) {
     const mem = memory.memoryStatus();
-    if (!mem.makerAllowed && makerMemoryWaits < MAKER_MEMORY_MAX_WAITS) {
+    // 29 Dec OOM: critical RAM par zabardasti render kabhi nahi —
+    // job queue me rukega, server zinda rahega. Sirf high (critical
+    // se neeche) par max-wait ke baad chalega.
+    const mustWait = !mem.makerAllowed &&
+      (mem.pressure === 'critical' || makerMemoryWaits < MAKER_MEMORY_MAX_WAITS);
+    if (mustWait) {
       makerPausedForMemory = true;
       makerMemoryWaits += 1;
       memory.tryGc();
@@ -130,8 +135,13 @@ function drain(lane) {
   // (extra worker) banata hai, hard limit tak (clones.js). Waiting
   // khatam toh limit wapas base par — clone khud band ho jata hai.
   // Maker render par default clone 0 hai (free RAM crash rokne ke liye).
-  const limit = clones.desiredWorkers(lane,
+  let limit = clones.desiredWorkers(lane,
     { active: L.active, waiting: L.pending.length });
+  // 29 Dec OOM: render (ffmpeg) chalte time dusri lane halki rakho —
+  // 6 upload + 2 voice + render ek saath 512MB kha jata tha.
+  if (lanes.maker.active > 0 && lane === 'distributor') limit = Math.min(limit, 2);
+  if (lanes.maker.active > 0 && lane === 'voice') limit = Math.min(limit, 1);
+  if (lanes.maker.active > 0 && lane === 'guardian') limit = Math.min(limit, 1);
   while (L.active < limit && L.pending.length) {
     const id = L.pending.shift();
     if (L.active >= clones.BASE_WORKERS[lane]) L.clonesSpawnedTotal += 1;

@@ -447,13 +447,12 @@ function catchUp() {
 }
 async function save(force = false) {
   if (!W || saving) return;
-  if (!force && Date.now() - lastSaveAt < 60000) return;
+  if (!force && Date.now() - lastSaveAt < 5 * 60 * 1000) return; // 29 Dec: har minute bada snapshot = RAM dabav
   saving = true;
   try {
-    const snapshot = JSON.parse(JSON.stringify(W));
-    if (recordId) await store.updateRecord(recordId, { world: snapshot });
+    if (recordId) await store.updateRecord(recordId, { world: W }); // deep-copy nahi, stringify sync hai
     else {
-      const rec = await store.createRecord('civilization_state', { world: snapshot });
+      const rec = await store.createRecord('civilization_state', { world: W });
       recordId = rec.id;
     }
     lastSaveAt = Date.now();

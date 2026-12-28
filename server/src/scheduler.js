@@ -16,6 +16,7 @@
 const store = require('./store');
 const agents = require('./agents');
 const guardian = require('./guardian');
+const memory = require('./memory');
 
 function istParts(date = new Date(), timezone = 'Asia/Kolkata') {
   const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: timezone,
@@ -131,6 +132,10 @@ function start(onJobs) {
   // GUARDIAN Assistant: har 15 minute khud problem check/solve.
   // Pehla round 60s baad (boot ke kaam se takraye nahi).
   const guardianRun = async () => {
+    // RAM dabav (render chal raha) ho toh guardian sweep agle round
+    // par — 29 Dec OOM ke baad bhari kaam ek saath nahi.
+    const p = memory.memoryStatus().pressure;
+    if (p === 'high' || p === 'critical') return;
     try {
       await guardian.runGuardian({
         enqueue: (id, type) => { if (onJobs) onJobs([{ jobId: id, type }]); },
