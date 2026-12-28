@@ -296,7 +296,9 @@ function schedulePlan({ date, postTime = '18:30', platforms = ['youtube'] } = {}
 
 /* ---------------- 11. 3-DAY ANALYTICS: remake / lesson ---------------- */
 function analyticsReview({ post = {}, metrics = null, history = [],
-  now = new Date() } = {}) {
+  now = new Date(), durationSeconds = 0 } = {}) {
+  const diagnosis = metrics ? ctrAvdDiagnosis({ metrics,
+    durationSeconds: durationSeconds || post.durationSeconds || 0 }) : null;
   const postedAt = post.postedAt || post.date;
   const ageDays = postedAt
     ? Math.floor((now - new Date(postedAt)) / 86400000) : null;
@@ -316,7 +318,7 @@ function analyticsReview({ post = {}, metrics = null, history = [],
   if (hit) {
     const base = String(post.hook || post.title || 'ye topic').trim();
     return { stage: 'analytics_3day', status: 'hit', views, medianViews: med || null,
-      multiple, topic: post.topic || null,
+      multiple, topic: post.topic || null, diagnosis,
       remake: { count: 3, sameTopic: post.topic || null,
         hookVariants: [
           `Phir se wahi galti? ${base}`.slice(0, 120),
@@ -331,10 +333,177 @@ function analyticsReview({ post = {}, metrics = null, history = [],
       ? 'log ruke par share/save nahi kiya — hook ya punch kamzor'
       : 'views normal se kam — topic/hook badlo';
   return { stage: 'analytics_3day', status: 'flop', views,
-    medianViews: med || null, multiple, topic: post.topic || null,
+    medianViews: med || null, multiple, topic: post.topic || null, diagnosis,
+    deleteVideo: false,
     lesson: { topic: post.topic || null,
       lesson: `${hookPattern(post.hook || post.title || '')} hook flop: ${weak}` },
     next: 'Lesson content map me gaya — kal strategy isse seekh kar topic chunegi' };
+}
+
+/* ---- YouTube post-upload tips (29 Dec 2026, owner order) ----
+ * Video ke tips IDEA ke roop me liye, wording/code original.
+ * Ye creator-experience tactics hain, YouTube ke official rule ya
+ * views guarantee NAHI — isliye sirf safe hisse system rule bane:
+ * private/scheduled premake + verify pehle se hai; share sirf sahi
+ * audience ko (spam/mass-share kabhi nahi); pehle 4 ghante title/
+ * thumbnail mat badlo; badlav 12 ghante ke gap par, max 3; flop
+ * video delete kabhi nahi; faisla CTR + average view duration se,
+ * wo bhi kaafi impressions ke baad hi. */
+const NO_CHANGE_HOURS = 4;
+const CHANGE_GAP_HOURS = 12;
+const MAX_METADATA_CHANGES = 3;
+const MIN_IMPRESSIONS_FOR_CTR = 100;
+
+/** Pinned-comment ke liye 5-second me jawab wala asaan sawaal.
+ *  Note: YouTube API se comment PIN nahi hota — ye text pack me
+ *  save hota hai, pin Studio se manual hoga; jhootha dawa nahi. */
+function pinnedQuestion({ pack = {}, topic = null, language = 'hi' } = {}) {
+  const hook = String(pack.hook || pack.title || '').trim();
+  const en = language === 'en';
+  const byTopic = {
+    relatable_comedy: en ? 'Has this happened at your home too — yes or no?'
+      : 'Aapke ghar me bhi aisa hota hai — haan ya nahi?',
+    heartwarming: en ? 'Who did this remind you of?'
+      : 'Ye dekh kar kisko yaad kiya aapne?',
+    quick_hacks: en ? 'Will you try this today — yes or later?'
+      : 'Aaj hi try karoge — haan ya baad me?',
+    facts_tech: en ? 'Did you know this before — yes or no?'
+      : 'Ye pehle pata tha — haan ya nahi?',
+  };
+  const text = byTopic[topic] || (en
+    ? 'What would you do here — tell in one line?'
+    : 'Aap hote toh kya karte — ek line me batao?');
+  return { stage: 'pinned_question', text, hook: hook || null,
+    pinVia: 'youtube_studio_manual', apiCanPin: false,
+    note: 'Generic like/subscribe nahi, asaan sawaal; jawab par reply sweep karega' };
+}
+
+/** Ek hi audience ke 3 related video ki series + playlist/end-screen
+ *  plan. End screen API se nahi lagta — plan save hota hai. */
+function seriesPlan({ topic = null, history = [], date = null } = {}) {
+  const sameTopic = (history || []).filter((h) =>
+    (h.topic || h.topicKey) === topic).length;
+  const part = (sameTopic % 3) + 1;
+  return { stage: 'series', topic, part, of: 3,
+    playlistTitle: topic ? `${String(topic).replace(/_/g, ' ')} series` : null,
+    endScreen: { via: 'youtube_studio_manual', apiCanSet: false,
+      pointTo: part < 3 ? 'next_part_same_series' : 'best_video_same_topic' },
+    note: 'Topic consistency time se zyada: 3 related video, fir naya angle' };
+}
+
+/** Long video se 15-30s Short ka plan (hook + related link).
+ *  Shorts-only din par applicable nahi — honest null. */
+function shortCutPlan({ pack = {}, seconds = 0, long = false } = {}) {
+  if (!long && num(seconds) < 180) {
+    return { stage: 'short_cut', applicable: false,
+      note: 'Aaj ka video khud Short hai, alag cut ki zarurat nahi' };
+  }
+  return { stage: 'short_cut', applicable: true, seconds: '15-30',
+    hook: String(pack.hook || pack.title || '').slice(0, 120) || null,
+    linkRelatedVideo: true, clickbait: false,
+    note: 'Sabse mazboot point, sach wala hook, long video related link' };
+}
+
+/** Share guard: sirf sahi audience, spam kabhi nahi. */
+function sharePlan({ niche = '' } = {}) {
+  return { stage: 'share', allowed: ['niche_community', 'relevant_group'],
+    blocked: ['mass_forward', 'uninterested_contacts', 'spam_groups',
+      'fake_engagement', 'bot_views'],
+    niche: niche || null,
+    note: 'Click nahi, sahi dekhne wala chahiye; galat audience ko bhejna band' };
+}
+
+/** Title/thumbnail badlav guard: 4h no-change, fir 12h gap, max 3.
+ *  Galti (spelling/galat jaankari) turant sudhar sakte hain. */
+function metadataChangeGuard({ postedAt = null, changes = [],
+  now = new Date(), fixingError = false } = {}) {
+  if (fixingError) return { allowed: true, reason: 'error_fix_always_allowed' };
+  const ageHours = postedAt
+    ? (now - new Date(postedAt)) / 3600000 : null;
+  if (ageHours === null || Number.isNaN(ageHours)) {
+    return { allowed: false, reason: 'posted_at_unknown_wait' };
+  }
+  if (ageHours < NO_CHANGE_HOURS) {
+    return { allowed: false, reason: 'first_4_hours_leave_alone',
+      retryAfterHours: +(NO_CHANGE_HOURS - ageHours).toFixed(1) };
+  }
+  const done = (changes || []).filter(Boolean);
+  if (done.length >= MAX_METADATA_CHANGES) {
+    return { allowed: false, reason: 'max_3_changes_move_to_next_video',
+      deleteVideo: false };
+  }
+  const last = done.length ? new Date(done[done.length - 1].at || done[done.length - 1]) : null;
+  if (last && !Number.isNaN(last) && (now - last) / 3600000 < CHANGE_GAP_HOURS) {
+    return { allowed: false, reason: 'wait_12_hours_between_changes',
+      retryAfterHours: +(CHANGE_GAP_HOURS - (now - last) / 3600000).toFixed(1) };
+  }
+  return { allowed: true, reason: 'one_clear_change_only',
+    changesDone: done.length, deleteVideo: false };
+}
+
+/** CTR + average view duration diagnosis. Impressions kam ho toh
+ *  number par faisla nahi (chhote channel par CTR ghumta hai). */
+function ctrAvdDiagnosis({ metrics = {}, durationSeconds = 0 } = {}) {
+  const impressions = num(metrics.impressions);
+  const ctr = metrics.ctr != null ? num(metrics.ctr)
+    : (metrics.impressionsClickThroughRate != null
+      ? num(metrics.impressionsClickThroughRate) * 100 : null);
+  const avd = metrics.averageViewDuration != null
+    ? num(metrics.averageViewDuration)
+    : (metrics.avgViewDurationSeconds != null
+      ? num(metrics.avgViewDurationSeconds) : null);
+  if (ctr === null || avd === null) {
+    return { stage: 'ctr_avd', status: 'waiting_real_metrics',
+      honest: 'CTR/average view duration asli analytics se aayega tabhi diagnosis' };
+  }
+  if (impressions > 0 && impressions < MIN_IMPRESSIONS_FOR_CTR) {
+    return { stage: 'ctr_avd', status: 'too_few_impressions', impressions,
+      ctr, averageViewDuration: avd,
+      honest: `${MIN_IMPRESSIONS_FOR_CTR} impressions se kam par CTR ka faisla nahi` };
+  }
+  const dur = num(durationSeconds) || num(metrics.durationSeconds);
+  const retention = dur > 0 ? avd / dur : null;
+  const strongWatch = retention !== null ? retention >= 0.5 : avd >= 30;
+  let diagnosis; let fix;
+  if (ctr < 5 && strongWatch) {
+    diagnosis = 'low_ctr_strong_watch';
+    fix = 'Content thik hai — title/thumbnail ek bada badlav (guard ke hisaab se)';
+  } else if (ctr >= 5 && !strongWatch) {
+    diagnosis = 'good_ctr_early_leave';
+    fix = 'Packaging click la raha hai — pehle 3 second ka hook title se match karo';
+  } else if (ctr >= 5 && strongWatch) {
+    diagnosis = 'on_track';
+    fix = 'Isi topic/hook pattern ki series aage badhao';
+  } else {
+    diagnosis = 'both_weak';
+    fix = 'Topic/hook dono badlo, agla video naya angle; ye video delete nahi';
+  }
+  return { stage: 'ctr_avd', status: 'diagnosed', impressions: impressions || null,
+    ctr, averageViewDuration: avd,
+    retention: retention !== null ? +retention.toFixed(2) : null,
+    diagnosis, fix, benchmarksAreHeuristics: true,
+    note: '5% CTR jaise number test ke liye hain, guarantee nahi' };
+}
+
+/** Post-upload poora plan ek jagah (pack me save hota hai). */
+function postUploadPlan({ pack = {}, topic = null, language = 'hi',
+  niche = '', history = [], date = null, seconds = 0, long = false } = {}) {
+  return { engine: 'youtube_post_upload_tips', appliedAt: date,
+    prePublish: { privateScheduledPremake: true,
+      hdAndCopyrightCheckBeforePublic: true,
+      finalTitleThumbnailCheck: true,
+      note: 'Premake private scheduled upload + verify panel pehle se hai' },
+    pinnedQuestion: pinnedQuestion({ pack, topic, language }),
+    series: seriesPlan({ topic, history, date }),
+    shortCut: shortCutPlan({ pack, seconds, long }),
+    share: sharePlan({ niche }),
+    metadataGuard: { noChangeHours: NO_CHANGE_HOURS,
+      changeGapHours: CHANGE_GAP_HOURS, maxChanges: MAX_METADATA_CHANGES,
+      deleteFlopVideo: false },
+    experiment: { vary: ['hook_pattern', 'duration', 'angle'],
+      neverVary: ['fixed_brand_style'],
+      note: 'Style/duration test brand style ke andar hi, fixed style owner rule' },
+    diagnosis: 'ctr_plus_average_view_duration_after_enough_impressions' };
 }
 
 /* ---------------- POORA LOOP PLAN (ek din) ---------------- */
@@ -347,7 +516,8 @@ function analyticsReview({ post = {}, metrics = null, history = [],
 function planDay({ email = '', date, niche = '', allowedTopics = null,
   history = [], lessons = [], hookBank = [], topics = [],
   liveSignals = null, instagramSignals = null, publicSignals = [],
-  brand = null, pack = null, postTime = '18:30',
+  brand = null, pack = null, postTime = '18:30', language = 'hi',
+  seconds = 0, long = false,
   platforms = ['youtube'], yesterdayTopic = null } = {}) {
   const research = researchOutliers({ history, publicSignals });
   const hook = bestHookPattern(hookBank, history);
@@ -376,6 +546,8 @@ function planDay({ email = '', date, niche = '', allowedTopics = null,
     factCheck: fact, style,
     frameCheck: frameCheck({}),
     coverCaption: cover, schedule,
+    postUpload: postUploadPlan({ pack: pack || {}, topic: strategy.topicKey,
+      language, niche, history, date, seconds, long }),
     analytics: { stage: 'analytics_3day', dueDate: analyticsDue,
       afterDays: ANALYTICS_AFTER_DAYS,
       note: '3 din baad asli metrics par hit=remake(3 hook), flop=lesson' },
@@ -405,6 +577,10 @@ function contentAgentStatus() {
     stages: LOOP_STAGES, outlierMultiplier: OUTLIER_MULTIPLIER,
     hitMultiplier: HIT_MULTIPLIER, analyticsAfterDays: ANALYTICS_AFTER_DAYS,
     fakeViews: false, copiesOthersContent: false,
+    youtubeTips: { noChangeHours: NO_CHANGE_HOURS,
+      changeGapHours: CHANGE_GAP_HOURS, maxMetadataChanges: MAX_METADATA_CHANGES,
+      minImpressionsForCtr: MIN_IMPRESSIONS_FOR_CTR, deleteFlopVideo: false,
+      shareOnlyRelevantAudience: true },
     note: 'Research->hook bank->strategy->script->fact check->style->frame check->cover/caption->schedule->reply->3day analytics remake/lesson' };
 }
 
@@ -412,4 +588,8 @@ module.exports = { LOOP_STAGES, OUTLIER_MULTIPLIER, HIT_MULTIPLIER,
   ANALYTICS_AFTER_DAYS, researchOutliers, hookPattern, updateHookBank,
   bestHookPattern, buildContentMap, strategyPick, factCheck, pickStyle,
   frameCheck, coverCaption, schedulePlan, analyticsReview, planDay,
+  pinnedQuestion, seriesPlan, shortCutPlan, sharePlan,
+  metadataChangeGuard, ctrAvdDiagnosis, postUploadPlan,
+  NO_CHANGE_HOURS, CHANGE_GAP_HOURS, MAX_METADATA_CHANGES,
+  MIN_IMPRESSIONS_FOR_CTR,
   nextLoopState, contentAgentStatus };

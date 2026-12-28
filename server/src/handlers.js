@@ -191,7 +191,8 @@ async function buildPack(email, schedule, date, topicKey) {
     history: topicHistory, lessons: loopState.lessons || [],
     hookBank: loopState.hookBank || [], topics: content.TOPICS,
     liveSignals: liveTrendSignals, instagramSignals: instagramTrendSignals,
-    brand: schedule.brand || null,
+    brand: schedule.brand || null, language: schedule.language || 'hi',
+    seconds, long,
     postTime: schedule.postTime || '18:30',
     platforms: schedule.platforms || ['youtube'], yesterdayTopic });
   // Seed = email, date = target date: different video per user per day.
@@ -217,6 +218,12 @@ async function buildPack(email, schedule, date, topicKey) {
       reasons: loopPlan.strategy.reasons },
     factCheck: { pass: fact.pass, flagged: fact.flagged },
     style: loopPlan.style, coverCaption: cover,
+    // YouTube post-upload tips plan pack ke saath save: pinned
+    // sawaal, series, share guard, 4h/12h metadata guard.
+    postUpload: contentAgent.postUploadPlan({ pack,
+      topic: pack.topic || loopPlan.strategy.topicKey,
+      language: schedule.language || 'hi', niche: schedule.niche,
+      history: topicHistory, date, seconds, long }),
     schedule: loopPlan.schedule, analyticsDue: loopPlan.analytics.dueDate };
   return { pack, long, seconds, keys, plan, loopPlan };
 }
@@ -768,7 +775,11 @@ async function runJob(job) {
           hook: j.result.pack?.hook || j.result.title,
           views: j.result.views || j.result.viewCount || 0,
           likes: j.result.likes || 0, comments: j.result.comments || 0,
-          shares: j.result.shares || 0, saves: j.result.saves || 0 }));
+          shares: j.result.shares || 0, saves: j.result.saves || 0,
+          impressions: j.result.impressions || 0,
+          ctr: j.result.ctr ?? null,
+          averageViewDuration: j.result.averageViewDuration ?? null,
+          durationSeconds: j.result.seconds || 0 }));
       const own = history.find((h) => h.date === entry.date);
       const metrics = p.metrics || (own && own.views > 0 ? own : null);
       const review = contentAgent.analyticsReview({
