@@ -50,8 +50,9 @@ function run(cmd, args, timeoutMs = 10 * 60 * 1000) {
   // 2 thread cap: thoda slow, lekin server zinda rehta hai.
   if (cmd === 'ffmpeg' && args.length > 2 && !args.includes('-threads')
       && !args.includes('-version')) {
-    args = [...args.slice(0, -1), '-threads', '2',
-      '-filter_threads', '2', args[args.length - 1]];
+    const th = memory.LIMIT_MB <= 640 ? '1' : '2'; // 512MB: 1 thread = aadhe frame buffer
+    args = [...args.slice(0, -1), '-threads', th,
+      '-filter_threads', th, '-filter_complex_threads', th, args[args.length - 1]];
   }
   return new Promise((resolve, reject) => {
     const child = spawn(cmd, args, { stdio: ['ignore', 'ignore', 'pipe'] });
@@ -675,7 +676,29 @@ async function fliteVoice(text, dir, id) {
  * warna GOD khud mood/channel se neural voice choose karke
  * Microsoft Edge human-like voice (Swara/Madhur Hindi, 20+ language);
  * phir ElevenLabs key ho toh; phir Google TTS; espeak; flite.
- * Returns {path, source, profile} or {path:null, source:'none', error}. */
+ * PRESSURE (27 Dec): har line disk cache se (voice.js withVoiceCache,
+ * key=hash text+voice+lang+rate+pitch). Repeated line (hook/CTA/roz
+ * wali line) hit par dobara synthesize nahi hoti — sirf stream-copy.
+ * Sirf missing lines banti hain, fir halka audio-only ffmpeg join
+ * (threads cap run() me hai). Join fail ho toh purana whole-text
+ * route, taaki voice kabhi cache ki wajah se na ruke.
+ * Returns {path, source, profile, cache} or {path:null,...}. */
+async function joinVoiceParts(parts, dir, id) {
+  if (parts.length === 1) return parts[0];
+  const list = path.join(dir, `${id}-voice-line-concat.txt`);
+  fs.writeFileSync(list, parts.map((f) =>
+    `file '${f.replace(/'/g, "'\\''")}'`).join('\n'));
+  const dest = path.join(dir, `${id}-voice-neural.mp3`);
+  try {
+    await run('ffmpeg', ['-y', '-f', 'concat', '-safe', '0', '-i', list,
+      '-vn', '-c:a', 'libmp3lame', '-b:a', '96k', '-ar', '24000',
+      '-ac', '1', dest], 60000);
+  } finally { try { fs.unlinkSync(list); } catch { /* ignore */ } }
+  if (!fs.existsSync(dest) || fs.statSync(dest).size < 3000) {
+    throw new Error('voice_join_failed');
+  }
+  return dest;
+}
 async function makeVoice(lines, opts, dir, id) {
   const text = voiceEngine.humanSpeechText(lines) || speakableText(lines);
   const lang = /^[a-z]{2}$/.test(opts.language || '') ? opts.language : 'hi';
@@ -684,11 +707,18 @@ async function makeVoice(lines, opts, dir, id) {
     niche: opts.niche, topic: opts.topic, title: opts.title, lines,
     voiceSeed: opts.voiceSeed || opts.email || opts.channelName,
     voiceGender: opts.voiceGender, voiceMood: opts.voiceMood });
+  const cacheDir = path.join(dir, 'voice-cache');
   const tryEleven = async () => {
     const dest = path.join(dir, `${id}-voice.mp3`);
-    await elevenLabsVoice(text, opts.elevenLabsKey, opts.elevenVoiceId,
-      dest, opts.qualityTier === 'premium');
-    return { path: dest, source: 'elevenlabs',
+    const r = await voiceEngine.withVoiceCache(
+      { text, voice: opts.elevenVoiceId || 'elevenlabs_default',
+        language: lang, engine: 'elevenlabs',
+        rate: opts.qualityTier === 'premium' ? 'premium' : 'normal' },
+      dest,
+      (tmp) => elevenLabsVoice(text, opts.elevenLabsKey,
+        opts.elevenVoiceId, tmp, opts.qualityTier === 'premium'),
+      { cacheDir, minBytes: 1000 });
+    return { path: dest, source: 'elevenlabs', cache: r.cache,
       profile: { ...profile, engine: 'elevenlabs',
         voice: opts.elevenVoiceId || 'elevenlabs_default' } };
   };
@@ -696,12 +726,34 @@ async function makeVoice(lines, opts, dir, id) {
     try { return await tryEleven(); }
     catch (e) { errors.push(`elevenlabs:${e.message}`); }
   }
-  // Human neural voice: pehle chosen awaaz, fail ho toh dusri awaaz.
+  // Human neural voice, per-line cache: pehle chosen awaaz, fail ho
+  // toh dusri awaaz. Line text wahi jo humanSpeechText banata hai
+  // (pehli line hook pause ke saath), bas alag-alag cache hoti hai.
+  const lineTexts = (lines || []).map((l, i, all) =>
+    voiceEngine.humanSpeechText(i === 0 && all.length > 1 ? [l, 'x'] : [l])
+      .replace(/ x\.$/, '')).filter(Boolean);
   for (const v of [profile.voice, profile.alternate]) {
     try {
-      const dest = path.join(dir, `${id}-voice-neural.mp3`);
-      await voiceEngine.edgeVoice(text, { ...profile, voice: v }, dest);
+      const parts = []; let hits = 0;
+      for (let i = 0; i < lineTexts.length; i++) {
+        const partDest = path.join(dir, `${id}-voice-line-${i}.mp3`);
+        const r = await voiceEngine.withVoiceCache(
+          { text: lineTexts[i], voice: v, language: profile.language,
+            engine: 'edge_neural', rate: profile.rate, pitch: profile.pitch },
+          partDest,
+          (tmp) => voiceEngine.edgeVoice(lineTexts[i],
+            { ...profile, voice: v }, tmp),
+          { cacheDir, minBytes: 3000 });
+        if (r.cache === 'hit') hits++;
+        parts.push(partDest);
+      }
+      const dest = await joinVoiceParts(parts, dir, id);
+      // Join ke baad line parts beech-ki file hain — saaf (cache alag hai).
+      if (dest !== parts[0]) parts.forEach((f) => {
+        try { fs.unlinkSync(f); } catch { /* ignore */ } });
       return { path: dest, source: 'edge_neural',
+        cache: hits === parts.length ? 'hit'
+          : hits ? `partial_${hits}_of_${parts.length}` : 'miss',
         profile: { ...profile, voice: v } };
     } catch (e) { errors.push(`edge_neural_${v}:${e.message}`); }
   }
@@ -710,8 +762,18 @@ async function makeVoice(lines, opts, dir, id) {
     catch (e) { errors.push(`elevenlabs:${e.message}`); }
   }
   try {
-    const dest = await googleTtsVoice(text, lang, dir, id);
-    return { path: dest, source: 'google_tts', profile };
+    const dest = path.join(dir, `${id}-voice-gtts.wav`);
+    const r = await voiceEngine.withVoiceCache(
+      { text, voice: `gtts_${lang}`, language: lang, engine: 'google_tts' },
+      dest,
+      async (tmp) => {
+        const made = await googleTtsVoice(text, lang, dir, id);
+        if (made !== tmp) {
+          await fs.promises.copyFile(made, tmp);
+          try { fs.unlinkSync(made); } catch { /* ignore */ }
+        }
+      }, { cacheDir, ext: 'wav', minBytes: 1000 });
+    return { path: dest, source: 'google_tts', cache: r.cache, profile };
   } catch (e) { errors.push(`google_tts:${e.message}`); }
   for (const v of [...new Set([lang, 'en'])]) {
     try {
@@ -942,9 +1004,43 @@ const EDIT_FPS = 25; // 25fps: smooth Shorts, ~17% less CPU than 30 on free tier
 function renderProfile(seconds, width, height, light = false, qualityTier = 'normal') {
   const plan = qualityTier === 'premium' ? PLANS.premium : PLANS.free;
   const long = light || seconds > 60;
-  if (!long) return { width, height, fps: plan.fps, preset: plan.preset,
-    crf: plan.crf, audioBitrate: plan.audioBitrate, qualityTier: plan.qualityTier,
-    maxScenes: plan.maxScenes, timeoutMs: qualityTier === 'premium' ? 14*60*1000 : 10*60*1000 };
+  // PRESSURE caps (27 Dec): Normal vertical 720x1280 veryfast se bada
+  // kabhi nahi (caller 1080 bhej de tab bhi), Premium 1080x1920
+  // faster preset + wahi CRF18. maxrate/bufsize encoder buffer aur
+  // file size dono bandhte hain; x264 lookahead/ref/bframes chhote =
+  // kam RAM. Landscape ka box ulta (1280x720 / 1920x1080).
+  // 28 Dec OOM fix: 512MB Render par halka profile khud active;
+  // bada server (GOD_MEMORY_LIMIT_MB zyada) aate hi pura quality khud wapas.
+  const small = memory.LIMIT_MB <= 640;
+  const caps = small
+    ? { maxrateKbps: qualityTier === 'premium' ? 3000 : 1800,
+        bufsizeKbps: qualityTier === 'premium' ? 6000 : 3600,
+        x264Params: 'threads=1:rc-lookahead=0:sync-lookahead=0:ref=1:bframes=0' }
+    : qualityTier === 'premium'
+    ? { maxrateKbps: 6000, bufsizeKbps: 12000,
+        x264Params: 'threads=2:rc-lookahead=10:sync-lookahead=0:ref=2:bframes=2' }
+    : { maxrateKbps: 2500, bufsizeKbps: 5000,
+        x264Params: 'threads=2:rc-lookahead=8:sync-lookahead=0:ref=2:bframes=2' };
+  if (!long) {
+    const landscape = width > height;
+    // Small server: Premium bhi 720 box (1080 frame buffer OOM karta tha),
+    // phir bhi Normal se saaf (CRF20 vs 24, zyada scenes).
+    const boxPlan = small && qualityTier === 'premium'
+      ? { width: 720, height: 1280 } : plan;
+    const boxW = landscape ? boxPlan.height : boxPlan.width;
+    const boxH = landscape ? boxPlan.width : boxPlan.height;
+    const fit = Math.min(1, boxW / Math.max(1, width),
+      boxH / Math.max(1, height));
+    const even = (n) => Math.max(2, Math.round(n / 2) * 2);
+    return { width: even(width * fit), height: even(height * fit),
+      fps: small ? Math.min(plan.fps, qualityTier === 'premium' ? 24 : 20) : plan.fps,
+      preset: small ? (qualityTier === 'premium' ? 'veryfast' : 'ultrafast') : plan.preset,
+      crf: small ? (qualityTier === 'premium' ? 20 : 24) : plan.crf,
+      audioBitrate: plan.audioBitrate, qualityTier: plan.qualityTier,
+      ...caps, lightProfile: small,
+      maxScenes: small ? Math.min(plan.maxScenes, qualityTier === 'premium' ? 8 : 6) : plan.maxScenes,
+      timeoutMs: qualityTier === 'premium' ? 14*60*1000 : 10*60*1000 };
+  }
   // Long video: Premium phir bhi Normal se bada/saaf (720/CRF20 vs 540/CRF26).
   // Landscape long (16:9, longform.js) 720p se neeche nahi girta:
   // Normal 854 wide, Premium 1280 wide — warna TV par dhundla lagega.
@@ -958,7 +1054,10 @@ function renderProfile(seconds, width, height, light = false, qualityTier = 'nor
     fps: light ? 20 : plan.longFps, preset: light ? 'ultrafast' : plan.longPreset,
     crf: light ? 28 : plan.longCrf, audioBitrate: plan.audioBitrate,
     qualityTier: plan.qualityTier,
-    maxScenes: light ? 1 : (qualityTier === 'premium' ? 18 : 14), timeoutMs: 12*60*1000 }; // lambi kahani me bhi multiple clips/cuts
+    maxrateKbps: light ? 1200 : caps.maxrateKbps,
+    bufsizeKbps: light ? 2400 : caps.bufsizeKbps,
+    x264Params: caps.x264Params,
+    maxScenes: light ? 1 : small ? (qualityTier === 'premium' ? 10 : 8) : (qualityTier === 'premium' ? 18 : 14), timeoutMs: 12*60*1000 }; // lambi kahani me bhi multiple clips/cuts
 }
 const hashSeed = (t) => Math.abs([...String(t || '')]
   .reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7));
@@ -1439,8 +1538,11 @@ async function renderVideo(opts = {}) {
       '-map', '[v]', '-map', '[a]', '-t', String(seconds), '-r', String(FPS),
       '-c:v', 'libx264', '-preset', profile.preset, '-crf', String(profile.crf),
       // x264 memory cap: lookahead/ref frame buffer chhote rakho
-      // (premium medium preset me ye sabse bada RAM khata tha).
-      '-x264-params', 'threads=2:rc-lookahead=10:sync-lookahead=0:ref=2',
+      // (premium faster preset me bhi ye RAM bachata hai).
+      '-x264-params', profile.x264Params ||
+        'threads=2:rc-lookahead=10:sync-lookahead=0:ref=2:bframes=2',
+      '-maxrate', `${profile.maxrateKbps || 2500}k`,
+      '-bufsize', `${profile.bufsizeKbps || 5000}k`,
       '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-g', String(FPS * 2),
       '-c:a', 'aac', '-b:a', profile.audioBitrate || '128k', '-movflags', '+faststart', out], profile.timeoutMs);
     return { plan, transitions, shots: scenes.length,
@@ -1464,7 +1566,10 @@ async function renderVideo(opts = {}) {
           `[0:v][ph]overlay=x=18:y='H-h-24+10*sin(2*PI*t/2.4)'[v]`,
           '-map', '[v]', '-map', '0:a?', '-t', String(seconds),
           '-c:v', 'libx264', '-preset', profile.preset,
-          '-x264-params', 'threads=2:rc-lookahead=10:sync-lookahead=0:ref=2',
+          '-x264-params', profile.x264Params ||
+            'threads=2:rc-lookahead=10:sync-lookahead=0:ref=2:bframes=2',
+          '-maxrate', `${profile.maxrateKbps || 2500}k`,
+          '-bufsize', `${profile.bufsizeKbps || 5000}k`,
           '-crf', String(profile.crf), '-pix_fmt', 'yuv420p',
           '-c:a', 'copy', '-movflags', '+faststart', tmpOut],
         profile.timeoutMs);
@@ -1594,6 +1699,7 @@ async function renderVideo(opts = {}) {
           : 'voice_compressed_music_ducking_whoosh_cuts',
         fallbackReason: editInfo?.fallbackReason || null },
       voiceSource: hasVoice ? voice.source : 'none',
+      voiceCache: voice?.cache || null,
       voiceProfile: voice?.profile || null,
       voiceError: hasVoice ? null : (voice?.error || 'voice_failed'),
       music: { source: music.source, title: music.title || null,

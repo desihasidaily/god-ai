@@ -21,9 +21,12 @@ const guardian = require('./guardian');
 const editor = require('./editor'); // in-built pro editor QC gate
 const verify = require('./verify');
 const brandLib = require('./brand'); // fixed brand style per user // 5 verify agents: approve bina distribution nahi
+const factory = require('./factory'); // 12-agent editing factory: plan/cuts/captions/sound/remake
+const studioClips = require('./studio-clips'); // andar ka clips mode: request par ready clips se video, website par kuch nahi dikhta
 
 const JOB_TYPES = ['make_video', 'edit_video', 'analyse_video', 'seo',
-  'upload_post', 'reply_comments', 'problem_solver', 'daily_autopilot', 'premake_video', 'raw_footage'];
+  'upload_post', 'reply_comments', 'problem_solver', 'daily_autopilot', 'premake_video', 'raw_footage',
+  'make_voice', 'studio_clip']; // voice halka alag lane; studio_clip Maker lane ek-ek (agents.js)
 
 async function accountsFor(email, platforms) {
   const all = await store.listAccounts(email);
@@ -171,6 +174,16 @@ async function renderPack(email, schedule, pack, seconds, keys, date) {
       brandChangeRequest: null }).catch(() => null);
     schedule.brand = brandRes.brand; schedule.brandChangeRequest = null;
   }
+  // EDITING FACTORY (12 agent): render se pehle director/script/
+  // casting/cut/caption/voice/music/SFX/colour/thumbnail/copyright
+  // ka plan. Kamzor scene ke naye visual queries verify-remake me
+  // kaam aate hain. Render ab bhi ek time par ek (Maker lane).
+  const factoryPlan = factory.planFactory({ topic: pack.topic,
+    title: pack.title, hook: pack.hook, scriptLines: pack.scriptLines,
+    stockQueries: pack.stockQueries, thumbnailText: pack.thumbnailText,
+    seconds, qualityTier: plan.qualityTier,
+    language: schedule.language || 'hi', niche: schedule.niche,
+    brand: schedule.brand, seed: email });
   const once = (extra = {}) => render.renderVideo({ seconds,
     qualityTier: plan.qualityTier,
     // Premium size plan se (1080x1920); schedule me purana size ho toh
@@ -201,6 +214,7 @@ async function renderPack(email, schedule, pack, seconds, keys, date) {
   // kamzor ho toh ek baar broader search se dobara banao.
   video.qualityCheck = agents.qualityCheck({ pack, video, qualityTier: plan.qualityTier });
   video.sound = agents.soundPlan(plan.qualityTier);
+  video.factory = factory.factorySummary(factoryPlan);
   video.assistantsUsed = plan.qualityTier === 'premium'
     ? ['planner', 'maker', 'sound', 'quality', ...verify.VERIFY_IDS, 'distributor', 'guardian']
     : ['planner', 'maker', ...verify.VERIFY_IDS, 'distributor', 'guardian'];
@@ -232,6 +246,7 @@ async function renderPack(email, schedule, pack, seconds, keys, date) {
   const attachMeta = (v) => { v.plan = plans.planSummary(plan);
     v.qualityCheck = agents.qualityCheck({ pack, video: v, qualityTier: plan.qualityTier });
     v.sound = agents.soundPlan(plan.qualityTier);
+    v.factory = factory.factorySummary(factoryPlan);
     v.assistantsUsed = plan.qualityTier === 'premium'
       ? ['planner', 'maker', 'sound', 'quality', ...verify.VERIFY_IDS, 'distributor', 'guardian']
       : ['planner', 'maker', ...verify.VERIFY_IDS, 'distributor', 'guardian'];
@@ -244,9 +259,11 @@ async function renderPack(email, schedule, pack, seconds, keys, date) {
   video.verify = verify.verifyPanel({ video, pack, qc: video.editorQc,
     qualityTier: plan.qualityTier });
   if (!video.verify.approved && video.verify.retryable) {
-    const retry = await once({ stockQueries: [...(pack.stockQueries || []),
+    const retry = await once({ stockQueries: [
+      ...factoryPlan.weakScenes.map((w) => w.remake?.newVisualQuery).filter(Boolean),
+      ...(pack.stockQueries || []),
       'cinematic people daily life', 'beautiful nature morning'],
-      musicQueries: ['calm piano instrumental', 'emotional ambient instrumental'] })
+      musicQueries: factoryPlan.agents.music.queries })
       .catch(() => null);
     if (retry) {
       attachMeta(retry);
@@ -290,6 +307,7 @@ const videoMeta = (video) => ({ fileName: video.fileName, plan: video.plan || nu
   qualityCheck: video.qualityCheck || null, sound: video.sound || null,
   editorQc: video.editorQc || null,
   verify: video.verify || null,
+  factory: video.factory || null,
   assistantsUsed: video.assistantsUsed || null,
   url: render.publicMediaUrl(video.fileName), source: video.source,
   background: video.background || null, editing: video.editing || null,
@@ -472,27 +490,129 @@ async function runJob(job) {
         await store.getSchedule(String(p.email || '').toLowerCase()).catch(() => null));
       const pack = await content.makePack({ topicKey: p.topicKey, language: p.language || 'hi',
         seconds: p.seconds || 45, seed: p.email || '', qualityTier: plan.qualityTier, ...aiKeys(keys) });
-      const video = await render.renderVideo({ seconds: p.seconds || 45, title: pack.title,
-        qualityTier: plan.qualityTier,
-        scriptLines: pack.scriptLines, stockQuery: p.stockQuery || pack.stockQuery,
+      // EDITING FACTORY: script (user ki di hui ya pack ki) 12 agent
+      // se plan -> render -> QC/verify -> kamzor ho toh ek remake.
+      const userLines = (Array.isArray(p.scriptLines) && p.scriptLines.length)
+        ? p.scriptLines : null;
+      const factoryRun = await factory.runFactory({
+        topic: pack.topic, title: p.title || pack.title,
+        hook: p.hook || pack.hook,
+        scriptLines: userLines || pack.scriptLines,
+        script: p.script || null,
         stockQueries: p.stockQuery ? [p.stockQuery] : pack.stockQueries,
-        stockUrl: p.stockUrl, hook: pack.hook, thumbnailText: pack.thumbnailText,
+        thumbnailText: pack.thumbnailText, seconds: p.seconds || 45,
+        qualityTier: plan.qualityTier, language: p.language || 'hi',
+        niche: p.niche, voiceGender: p.voiceGender, seed: p.email || '',
+      }, { pack, render: (fplan, hints) => render.renderVideo({
+        seconds: p.seconds || 45, title: p.title || pack.title,
+        qualityTier: plan.qualityTier,
+        scriptLines: fplan.renderOpts.scriptLines,
+        stockQuery: p.stockQuery || pack.stockQuery,
+        stockQueries: hints?.stockQueries || fplan.renderOpts.stockQueries,
+        musicQueries: hints?.musicQueries || fplan.renderOpts.musicQueries,
+        stockUrl: p.stockUrl, hook: fplan.renderOpts.hook,
+        thumbnailText: fplan.renderOpts.thumbnailText,
         language: p.language || 'hi', niche: p.niche, topic: pack.topic,
         voiceSeed: p.email || '', voiceGender: p.voiceGender,
-        elevenLabsKey: keys.elevenlabs, elevenVoiceId: keys.elevenVoiceId, stockKeys: keys });
+        elevenLabsKey: keys.elevenlabs, elevenVoiceId: keys.elevenVoiceId,
+        stockKeys: keys }) });
+      const video = factoryRun.video;
+      if (!video) throw new Error(`factory_${factoryRun.status}`);
       video.plan = plans.planSummary(plan);
-      video.editorQc = await editor.qcGate({ video, pack,
-        qualityTier: plan.qualityTier }).catch(() => null);
-      video.verify = verify.verifyPanel({ video, pack, qc: video.editorQc,
-        qualityTier: plan.qualityTier });
+      video.factory = factoryRun.factory;
+      video.editorQc = factoryRun.editorQc;
+      video.verify = factoryRun.verify;
       video.storage = await storage.backupVideo(video,
         { title: pack.title, email: String(p.email || '').toLowerCase() });
       return { placeholder: false, pack, plan: video.plan, video: { fileName: video.fileName, plan: video.plan,
         url: render.publicMediaUrl(video.fileName), source: video.source,
         background: video.background || null, editing: video.editing || null,
-        editorQc: video.editorQc || null, verify: video.verify || null, voiceSource: video.voiceSource || null, voiceProfile: video.voiceProfile || null, credit: video.credit || null,
+        editorQc: video.editorQc || null, verify: video.verify || null,
+        factory: video.factory || null, voiceSource: video.voiceSource || null, voiceProfile: video.voiceProfile || null, credit: video.credit || null,
         license: video.license || null, sourcePage: video.sourcePage || null,
         bytes: video.bytes, storage: video.storage || null } };
+    }
+    case 'studio_clip': {
+      // ANDAR KA CLIPS MODE (28 Dec owner order): request aaye toh
+      // ready clips se video, ek-ek karke Maker lane + memory guard
+      // me. Website par kuch nahi dikhta; bada server aane par bade
+      // system studio-clips.js ke flag se khud active honge.
+      const email = String(p.email || '').toLowerCase();
+      const plan = email
+        ? await planForEmail(email,
+            await store.getSchedule(email).catch(() => null))
+        : plans.PLANS.free;
+      const result = await studioClips.runStudioClips({
+        topic: p.topic, title: p.title, script: p.script,
+        scriptLines: p.scriptLines, seconds: p.seconds || 30,
+        language: p.language || 'hi', niche: p.niche,
+        cast: p.cast, voiceGender: p.voiceGender,
+        qualityTier: plan.qualityTier, voiceSeed: email,
+        id: job.id, outDir: render.mediaDir(),
+      }, { makeVoice: render.makeVoice });
+      if (!result.video) {
+        // Clips na mile / memory bhari: fake video nahi, sach status.
+        throw new Error(`studio_clip_${result.status}` +
+          (result.missingLocations
+            ? `:${result.missingLocations.join(',')}` : ''));
+      }
+      const video = result.video;
+      video.plan = plans.planSummary(plan);
+      video.storage = await storage.backupVideo(video,
+        { title: p.title || p.topic || 'clips video', email });
+      return { placeholder: false, plan: video.plan,
+        clips: { scenes: result.plan.totalScenes,
+          profile: result.plan.profile, flags: result.flags,
+          captureUsed: result.captureUsed },
+        video: { fileName: video.fileName, plan: video.plan,
+          url: render.publicMediaUrl(video.fileName),
+          source: video.source, seconds: video.seconds,
+          bytes: video.bytes, voiceSource: video.voiceSource,
+          musicSource: video.musicSource, subtitle: video.subtitle,
+          storage: video.storage || null } };
+    }
+    case 'make_voice': {
+      // VOICE-ONLY light path (27 Dec): render bilkul nahi, sirf
+      // voiceover. Alag voice lane me Maker render ke saath parallel
+      // chalta hai; repeated lines disk cache se aati hain, dobara
+      // synthesis nahi. Heavy server aane tak voice ka kaam nahi
+      // rukega. Payload: {email, lines[] | text, language, niche,
+      // topic, title, voiceGender, voiceMood}
+      const email = String(p.email || '').toLowerCase();
+      const lines = (Array.isArray(p.lines) && p.lines.length ? p.lines
+        : Array.isArray(p.scriptLines) && p.scriptLines.length
+          ? p.scriptLines
+          : String(p.text || '').split(/\n+/)).map((l) =>
+          String(l || '').trim()).filter(Boolean).slice(0, 20);
+      if (!lines.length) throw new Error('voice_lines_required');
+      const keys = email ? await keysFor(email) : {};
+      const plan = email
+        ? await planForEmail(email,
+            await store.getSchedule(email).catch(() => null))
+        : plans.PLANS.free;
+      const dir = render.mediaDir();
+      const safeId = String(job.id || 'voice').replace(/[^\w-]/g, '');
+      const voice = await render.makeVoice(lines, {
+        language: p.language || 'hi', niche: p.niche, topic: p.topic,
+        title: p.title, voiceSeed: email || p.voiceSeed || '',
+        voiceGender: p.voiceGender, voiceMood: p.voiceMood,
+        qualityTier: plan.qualityTier,
+        elevenLabsKey: keys.elevenlabs,
+        elevenVoiceId: keys.elevenVoiceId,
+      }, dir, `voice-${safeId}`);
+      if (!voice || !voice.path) {
+        throw new Error(`voice_failed_${(voice && voice.error) || 'unknown'}`.slice(0, 300));
+      }
+      const fileName = require('node:path').basename(voice.path);
+      const seconds = await render.probeDuration(voice.path).catch(() => null);
+      return { placeholder: false, voiceOnly: true,
+        fileName, url: render.publicMediaUrl(fileName),
+        source: voice.source, cache: voice.cache || null,
+        profile: voice.profile || null,
+        seconds: seconds ? Number(seconds.toFixed(2)) : null,
+        bytes: fs.existsSync(voice.path)
+          ? fs.statSync(voice.path).size : null,
+        agents: { madeBy: 'voice', lane: 'voice' } };
     }
     case 'upload_post': {
       const email = String(p.email || '').toLowerCase();
@@ -539,13 +659,27 @@ async function runJob(job) {
       }
       const plan = await planForEmail(String(p.email || '').toLowerCase(),
         await store.getSchedule(String(p.email || '').toLowerCase()).catch(() => null));
-      const edited = await editor.polishVideo(src, { topic: p.topic,
-        title: p.title, qualityTier: plan.qualityTier });
+      // Clip input bhi factory se: 12 agent plan, polish render,
+      // phir final verify. User ki apni clip = own_upload license.
+      const factoryRun = await factory.runFactory({
+        topic: p.topic, title: p.title, scriptLines: p.scriptLines,
+        script: p.script, seconds: p.seconds || 45,
+        qualityTier: plan.qualityTier, language: p.language || 'hi',
+        clip: { source: 'own_upload' }, fileName: name,
+      }, { render: () => editor.polishVideo(src, { topic: p.topic,
+        title: p.title, qualityTier: plan.qualityTier })
+        .then((e) => ({ ...e, filePath: `${render.mediaDir()}/${e.fileName}`,
+          voiceSource: 'own_clip_audio',
+          // polish captions nahi jalata — verify sach bolega
+          editing: { captionChunks: 0 } })) });
+      const edited = factoryRun.video;
+      if (!edited) throw new Error(`factory_${factoryRun.status}`);
       return { placeholder: false, editor: edited.editor,
+        factory: factoryRun.factory, verify: factoryRun.verify,
         video: { fileName: edited.fileName,
           url: render.publicMediaUrl(edited.fileName),
           seconds: edited.seconds, bytes: edited.bytes },
-        editorQc: edited.qc };
+        editorQc: factoryRun.editorQc || edited.qc };
     }
     case 'analyse_video': {
       const name = require('node:path').basename(String(p.fileName || ''));

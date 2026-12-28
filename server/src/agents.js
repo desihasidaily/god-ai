@@ -52,6 +52,13 @@ const AGENTS = [
   // Guardian sabke liye hai (Normal 4th, Premium 6th): problem khud
   // check/solve + page ka roz ka live update. Halka kaam, alag lane —
   // Maker/Distributor ko kabhi rokta nahi. Detail: guardian.js
+  // Voice Assistant: sirf awaaz (make_voice) — render se alag halki
+  // lane, Maker ke render ke saath parallel 2 tak. Voice network
+  // stream + disk cache hai, ffmpeg render nahi, isliye heavy server
+  // aane tak bhi voice ka kaam rukta nahi (27 Dec pressure rule).
+  { id: 'voice', name: 'Voice Assistant', emoji: '🎙️',
+    role: 'Sirf voiceover banata hai (cache-first), render ke saath parallel, halka kaam',
+    lane: 'voice', concurrency: 2 },
   { id: 'guardian', name: 'Guardian Assistant', emoji: '🛡️',
     role: 'Problem khud check karke solve karta hai, page roz update karta hai',
     lane: 'guardian', concurrency: 1 },
@@ -61,11 +68,13 @@ const AGENTS = [
 // Render wale job = Maker (bhaari, ek-ek). Upload/comment/SEO = 
 // Distributor (halka network kaam, parallel chal sakta hai).
 const MAKER_JOBS = new Set(['make_video', 'premake_video', 'daily_autopilot',
-  'edit_video', 'raw_footage', 'analyse_video']);
+  'edit_video', 'raw_footage', 'analyse_video', 'studio_clip']);
 const DISTRIBUTOR_JOBS = new Set(['upload_post', 'reply_comments', 'seo']);
+const VOICE_JOBS = new Set(['make_voice']);
 const GUARDIAN_JOBS = new Set(['problem_solver']);
 
 function agentForJob(type) {
+  if (VOICE_JOBS.has(type)) return 'voice';
   if (GUARDIAN_JOBS.has(type)) return 'guardian';
   if (DISTRIBUTOR_JOBS.has(type)) return 'distributor';
   if (MAKER_JOBS.has(type)) return 'maker';
@@ -121,7 +130,7 @@ function agentsStatus(laneStats = {}) {
   const clones = require('./clones');
   const { MANAGER_AGENTS } = require('./manager');
   const { VERIFY_AGENTS } = require('./verify');
-  // 5 Verify agents sabke liye (Normal 9, Premium 11, Manager kul 17):
+  // 5 Verify agents sabke liye (Normal 10, Premium 12, Manager kul 18):
   // Maker ke baad, Distributor se pehle — approve bina upload nahi.
   return [...AGENTS, ...VERIFY_AGENTS, ...PREMIUM_AGENTS, ...MANAGER_AGENTS].map((a) => ({ id: a.id, name: a.name,
     emoji: a.emoji, role: a.role, concurrency: a.concurrency,
@@ -165,5 +174,5 @@ function qualityCheck({ pack, video, qualityTier } = {}) {
       ['background', 'real_music'].includes(f)) };
 }
 
-module.exports = { AGENTS, PREMIUM_AGENTS, MAKER_JOBS, DISTRIBUTOR_JOBS, GUARDIAN_JOBS, agentForJob,
+module.exports = { AGENTS, PREMIUM_AGENTS, MAKER_JOBS, DISTRIBUTOR_JOBS, GUARDIAN_JOBS, VOICE_JOBS, agentForJob,
   laneConcurrency, planWork, runParallel, agentsStatus, soundPlan, qualityCheck };

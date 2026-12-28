@@ -21,6 +21,7 @@ const payments = require('./payments');
 const mew = require('./mew');
 const editor = require('./editor');
 const verify = require('./verify'); // 5 verify agents gate
+const factory = require('./factory'); // 12-agent editing factory
 const style3d = require('./style3d'); // apna 3D style engine
 const brandLib = require('./brand'); // fixed brand style per user
 const mechanism = require('./mechanism'); // auto mechanism/growth/safety/promo
@@ -34,6 +35,7 @@ const fresh = require('./fresh'); // fresh illustration (normal default)
 const civilization = require('./civilization'); // AI Civilization: 25 agents + memory, isi free server par
 const civilizationWorld = require('./civilization-world'); // 3D world sync (https, mixed-content fix)
 const memory = require('./memory'); // 512MB guard + health me RAM report
+const studioClips = require('./studio-clips'); // andar ka clips mode (website UI nahi)
 
 const hits = new Map(); // simple per-IP rate limit
 const reportHits = new Map(); // problem reports: max 5/hour/IP
@@ -81,7 +83,9 @@ function safeStatus(fn) {
 function healthBody() {
   const now = Date.now();
   if (healthCache.body && now - healthCache.at < 5000) {
+    const bp = safeStatus(() => queue.backpressureStatus());
     return { ...healthCache.body, memory: memory.memoryStatus(),
+      pressure: bp, backpressure: bp,
       time: new Date(now).toISOString() };
   }
   const lanes = safeStatus(() => queue.laneStats());
@@ -90,6 +94,8 @@ function healthBody() {
     guardian: safeStatus(() => guardian.guardianStatus()),
     editor: safeStatus(() => editor.editorStatus()),
     verify: safeStatus(() => verify.verifyStatus()),
+    editingFactory: safeStatus(() => factory.factoryStatus()),
+    clipsMode: safeStatus(() => studioClips.studioClipsStatus()),
     style3d: safeStatus(() => style3d.style3dStatus()),
     brandStyle: safeStatus(() => brandLib.brandStatus()),
     mechanism: safeStatus(() => mechanism.mechanismStatus()),
@@ -105,7 +111,9 @@ function healthBody() {
     civilizationWorld: safeStatus(() => civilizationWorld.civilizationWorldStatus()),
     clones: safeStatus(() => clones.clonesStatus(lanes)) };
   healthCache = { at: now, body };
+  const bp = safeStatus(() => queue.backpressureStatus());
   return { ...body, memory: memory.memoryStatus(),
+    pressure: bp, backpressure: bp,
     time: new Date(now).toISOString() };
 }
 
@@ -272,6 +280,21 @@ async function handler(req, res) {
           seconds: Number(url.searchParams.get('seconds')) || 45,
           qualityTier: url.searchParams.get('tier') === 'premium'
             ? 'premium' : 'normal' }) });
+    }
+    // Editing Factory: script do, 12 agent ka plan lo (render nahi).
+    if (req.method === 'GET' && path === '/api/factory/plan') {
+      const plan = factory.planFactory({
+        topic: url.searchParams.get('topic') || '',
+        title: url.searchParams.get('title') || '',
+        script: url.searchParams.get('script') || '',
+        seconds: Number(url.searchParams.get('seconds')) || 45,
+        language: url.searchParams.get('language') || 'hi',
+        qualityTier: url.searchParams.get('tier') === 'premium'
+          ? 'premium' : 'normal' });
+      return send(res, 200, { ok: true, ...factory.factoryStatus(),
+        summary: factory.factorySummary(plan),
+        weakScenes: plan.weakScenes,
+        renderOpts: plan.renderOpts });
     }
     // 3D Style Engine: story do, top-3 style suggestion + scene plan lo.
     if (req.method === 'GET' && path === '/api/mechanism') {
@@ -454,13 +477,35 @@ async function handler(req, res) {
 
     // Rendered media (Instagram fetches video_url from here; unguessable
     // uuid filename, file lives on ephemeral disk while instance is awake).
-    const mediaMatch = path.match(/^\/media\/([\w-]+\.mp4)$/);
+    const mediaMatch = path.match(/^\/media\/([\w-]+\.(mp4|mp3|wav|ogg))$/);
     if (req.method === 'GET' && mediaMatch) {
       const file = path.join(render.mediaDir(), mediaMatch[1]);
       if (!fs.existsSync(file)) return send(res, 404, { error: 'media_not_found_or_expired' });
       const stat = fs.statSync(file);
-      res.writeHead(200, { 'Content-Type': 'video/mp4', 'Content-Length': stat.size });
-      return fs.createReadStream(file).pipe(res);
+      const type = { mp4: 'video/mp4', mp3: 'audio/mpeg',
+        wav: 'audio/wav', ogg: 'audio/ogg' }[mediaMatch[2]];
+      // Chunk/stream: poori file RAM me kabhi nahi; Range par sirf
+      // manga hua hissa stream hota hai (player seek / Instagram
+      // fetch dono halke rehte hain).
+      const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+      if (range && (range[1] || range[2])) {
+        let start = range[1] ? Number(range[1]) : 0;
+        let end = range[2] ? Number(range[2]) : stat.size - 1;
+        if (!range[1]) { start = Math.max(0, stat.size - Number(range[2])); end = stat.size - 1; }
+        if (start > end || start >= stat.size) {
+          res.writeHead(416, { 'Content-Range': `bytes */${stat.size}` });
+          return res.end();
+        }
+        end = Math.min(end, stat.size - 1);
+        res.writeHead(206, { 'Content-Type': type,
+          'Content-Length': end - start + 1, 'Accept-Ranges': 'bytes',
+          'Content-Range': `bytes ${start}-${end}/${stat.size}` });
+        return fs.createReadStream(file,
+          { start, end, highWaterMark: 65536 }).pipe(res);
+      }
+      res.writeHead(200, { 'Content-Type': type,
+        'Content-Length': stat.size, 'Accept-Ranges': 'bytes' });
+      return fs.createReadStream(file, { highWaterMark: 65536 }).pipe(res);
     }
 
     // External free cron wake + scheduler tick (18:30 IST daily posts).
@@ -788,7 +833,7 @@ async function handler(req, res) {
         'POST /api/activate', 'GET /api/activate/status', 'POST /api/report', 'GET /api/report/:id', 'GET /api/admin/reports (x-admin-key)', 'POST /api/connect-key', 'GET /api/connect-key/status', 'GET /api/admin/overview (x-admin-key)',
         'GET /api/accounts?email=', 'GET|POST /api/schedule', 'POST /api/cron/tick (x-cron-secret)',
         'POST /api/payments/create-order', 'POST /api/payments/verify',
-        'GET /media/:file.mp4', 'GET /privacy', 'GET /terms', 'GET /data-deletion', 'GET /api/cron/wake'],
+        'GET /media/:file.(mp4|mp3|wav|ogg) (Range stream)', 'GET /privacy', 'GET /terms', 'GET /data-deletion', 'GET /api/cron/wake'],
     });
   } catch (err) {
     const code = err.message === 'invalid_json' || err.message === 'body_too_large' ? 400 : 500;

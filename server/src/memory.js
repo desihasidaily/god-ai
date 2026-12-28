@@ -22,9 +22,13 @@ const MB = 1024 * 1024;
 const LIMIT_MB = Math.max(128,
   Number(process.env.GOD_MEMORY_LIMIT_MB) || 512);
 // Node RSS is limit ke upar ho toh ffmpeg ke liye jagah nahi bachegi.
-const MAKER_MAX_RSS_RATIO = 0.74; // 512MB par ~379MB
-const WARN_RATIO = 0.62;
+const MAKER_MAX_RSS_RATIO = 0.62; // 512MB par ~317MB; ffmpeg ko ~195MB headroom (28 Dec OOM)
+const WARN_RATIO = 0.50;
 const HIGH_RATIO = 0.86;
+// Voice halka hai (network stream -> disk, ffmpeg render nahi), isliye
+// Maker rukne par bhi voice chalta rahega. Sirf critical par voice
+// thoda rukega (queue.js limited wait, fir chalega hi).
+const VOICE_MAX_RSS_RATIO = HIGH_RATIO;
 
 const round1 = (n) => Math.round(n * 10) / 10;
 
@@ -44,7 +48,15 @@ function memoryStatus(usage = process.memoryUsage(), limitMb = LIMIT_MB) {
     headroomMb: round1(Math.max(0, limitMb - rssMb)),
     pressure,
     makerAllowed: ratio < MAKER_MAX_RSS_RATIO,
+    renderAllowed: ratio < MAKER_MAX_RSS_RATIO,
+    voiceAllowed: ratio < VOICE_MAX_RSS_RATIO,
     makerMaxRssMb: Math.floor(limitMb * MAKER_MAX_RSS_RATIO),
+    voiceMaxRssMb: Math.floor(limitMb * VOICE_MAX_RSS_RATIO),
+    thresholds: { warnRatio: WARN_RATIO,
+      makerMaxRatio: MAKER_MAX_RSS_RATIO, voiceMaxRatio: VOICE_MAX_RSS_RATIO,
+      criticalRatio: HIGH_RATIO,
+      warnMb: Math.floor(limitMb * WARN_RATIO),
+      criticalMb: Math.floor(limitMb * HIGH_RATIO) },
     note: 'Node process RSS only; ffmpeg child memory is extra, ' +
       'so Maker pauses well before the limit.',
   };
@@ -182,7 +194,9 @@ async function downloadToFile(res, dest, { maxBytes = 80 * MB } = {}) {
 // user file yahan KABHI delete nahi hoti — woh copy-first rule se
 // storage.js transferDirectory hi hatata hai, verify ke baad.
 const TEMP_DIR_RE = /^(cartoon|cartoon-scenes|fresh|emotional|style3d|scenes|frames)-/;
-const TEMP_FILE_RE = /(-music\.bin|-voice-[^/]*\.(wav|mp3|ogg)|-gtts-[^/]*\.(mp3|txt|wav)|\.photo\.mp4|\.restore-\d+\.tmp|-concat\.txt)$/;
+const TEMP_FILE_RE = /(-music\.bin|-voice-[^/]*\.(wav|mp3|ogg|txt)|-gtts-[^/]*\.(mp3|txt|wav)|\.photo\.mp4|\.restore-\d+\.tmp|-concat\.txt|\.part)$/;
+// NOTE: voice-cache/ dir is list me NAHI hai — woh cache hai, temp
+// nahi; uski safai voice.js pruneVoiceCache cap/TTL se hoti hai.
 
 function isTempName(name, isDir) {
   return isDir ? TEMP_DIR_RE.test(name) : TEMP_FILE_RE.test(name);
@@ -235,7 +249,8 @@ async function cleanupTemp(dir, { maxAgeMs = 2 * 3600 * 1000,
 }
 
 module.exports = {
-  LIMIT_MB, MAKER_MAX_RSS_RATIO, memoryStatus, tryGc, pruneMap,
+  LIMIT_MB, MAKER_MAX_RSS_RATIO, VOICE_MAX_RSS_RATIO, WARN_RATIO,
+  HIGH_RATIO, memoryStatus, tryGc, pruneMap,
   hashFile, hashFileRange, fileBlob, fileRangeBlob, downloadToFile,
   cleanupTemp, isTempName,
 };
