@@ -72,6 +72,12 @@ const PRODUCTS = {
     label: 'AI Civilization Support', amountPaise: null,
     source: 'ai-civilization', appName: 'AI Civilization', receiptPrefix: 'civ',
     minAmountPaise: 1000, maxAmountPaise: 10000000 },
+  /* House Plan 3D model download — fixed ₹100, server-locked amount.
+     Viewing/editing/screenshot stay free; verified payment unlocks
+     GLB/OBJ export for that plan in the browser. */
+  house_plan_download: { id: 'house_plan_download', kind: 'download',
+    label: 'House Plan 3D Model Download', amountPaise: 10000,
+    source: 'house-plan-3d', appName: 'House Plan 3D', receiptPrefix: 'house' },
 };
 const DONATION_MIN_RUPEES = 10;
 const DONATION_MAX_RUPEES = 100000;
@@ -401,6 +407,13 @@ function verifiedResponse(record, product, alreadyVerified) {
       message: alreadyVerified
         ? `This support payment was already verified. Thank you for supporting ${product.appName || 'us'}.`
         : `Thank you for supporting ${product.appName || 'us'} with ₹${amountRupees.toLocaleString('en-IN')}. Your support helps keep ${product.appName || 'it'} free for everyone.` };
+  }
+  if (product.kind === 'download') {
+    return { ...base, amountPaise: product.amountPaise,
+      amountRupees: product.amountPaise / 100, downloadUnlocked: true,
+      message: alreadyVerified
+        ? 'This House Plan 3D download payment was already verified. Your model download is unlocked.'
+        : 'Payment verified. Your House Plan 3D model download is unlocked.' };
   }
   if (product.kind === 'mew_coins') {
     return { ...base, coins: product.coins,
