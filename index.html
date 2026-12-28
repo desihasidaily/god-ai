@@ -1359,6 +1359,7 @@ window.downloadAnimePack=downloadAnimePack;window.saveAnimeKeys=saveAnimeKeys;wi
 <div class="card"><h3>👑 Full Manager</h3><p style="font-size:32px;font-weight:800">₹2,499<span class="small">/month</span></p><p class="muted"><b>Before payment, write your channel name + channel niche (topic)</b> — both are needed, nothing else<br>Then just log in with a new Gmail; GOD AI does everything else<br>Channel setup — photo, banner, bio ready<br>1 premium video daily + full SEO<br>Trend watch + checking other AI channels<br>AI influencer character (with an AI label)<br>Comment/message reply, like/share<br>6 Manager assistants + 11 Pro assistants (17 in total)</p><p><label class="small" for="managerChannelName">Write your channel name</label><br><input id="managerChannelName" type="text" maxlength="50" autocomplete="off" placeholder="Example: Desi Hasi Daily" style="padding:12px;border-radius:12px;width:100%;box-sizing:border-box;margin-top:6px"></p><p><label class="small" for="managerChannelNiche">Write your channel niche (topic)</label><br><input id="managerChannelNiche" type="text" maxlength="60" autocomplete="off" placeholder="Example: Hindi comedy, moral story, devotional" style="padding:12px;border-radius:12px;width:100%;box-sizing:border-box;margin-top:6px"></p><p class="small">Full Manager works only when both are written — channel name + niche. GOD AI makes videos on this niche daily.</p><p><button class="gold" onclick="buyGodPlan('manager')">Buy Full Manager ₹2,499 — UPI / Card</button></p></div>
 </div>
 <p class="small">Full Manager, honestly: you log in to Gmail/YouTube yourself on the official page — GOD AI never takes your password. The AI influencer always carries an AI label. Other channels are studied only for trends, never copied. Views/income are not guaranteed. Agencies charge ₹5,000–15,000/month, which is why this is ₹2,499.</p>
+<p class="small"><b>One-time payment for 30 days. No auto-renew and no automatic charge.</b> Your plan simply ends after 30 days unless you choose to buy again, so there is nothing to cancel. To stop using a paid plan early, contact us and we will switch it off. Paid plans are for users aged 18 or older.</p>
 <p class="small" id="payStatus">Secure Razorpay payment — UPI, card, netbanking. The server verifies every payment, then your plan becomes active on your Login email.</p>
 </section>
 <script>
@@ -1398,6 +1399,8 @@ function godPayStatus(msg){
 }
 function buyGodPlan(plan){
   var p=GOD_PLANS[plan]; if(!p)return;
+  var ageOk=false; try{ageOk=localStorage.getItem('godai_age18')==='1'||!!(document.getElementById('uAge18')&&document.getElementById('uAge18').checked);}catch(e){}
+  if(!ageOk){godPayStatus('Please confirm in Login that you are 18 or older before paying. No money was charged.'); if(typeof openModal==='function')openModal('loginModal'); return;}
   var channelName=null,channelNiche=null;
   if(plan==="manager"){var step=managerChannelStep(); if(!step)return; channelName=step.name; channelNiche=step.niche;}
   var email=godPayEmail();
@@ -1530,6 +1533,7 @@ try{var savedChannel=localStorage.getItem("god_manager_channel_name");
 <label>Your name</label><input id="uName" placeholder="Your name">
 <label for="uEmail">Email</label><input id="uEmail" type="email" placeholder="you@example.com" autocomplete="email" oninput="syncGodEmail(this.value,'uEmail')">
 <label>Password</label><input id="uPass" type="password" placeholder="Create a password">
+<label class="small" style="display:flex;gap:8px;align-items:flex-start;margin-top:12px"><input id="uAge18" type="checkbox" style="width:auto;margin-top:3px"><span>I confirm I am 18 years or older. GOD AI paid plans and account connection are for adults.</span></label>
 <p><button class="gold" style="width:100%" onclick="login()">Continue</button></p>
 <button class="pill" type="button" style="width:100%" onclick="return closeLoginModal()">Close</button>
 <p class="small">Your login details stay on this device in this version. Server accounts keep each user's data separate.</p></div></div>
@@ -2146,7 +2150,7 @@ if(sp&&$('specialPrompt')){$('specialPrompt').value=sp;
 $('promptOut').innerHTML='<b>Your saved special request:</b> '+escHtml(sp)}
 renderAutopilot()})();
 
-function login(){const n=$('uName').value.trim(),e=syncGodEmail($('uEmail').value,'uEmail');if(!n||!e){toast('Please write name and email');return}
+function login(){const n=$('uName').value.trim(),e=syncGodEmail($('uEmail').value,'uEmail');if(!n||!e){toast('Please write name and email');return} if(!$('uAge18')||!$('uAge18').checked){toast('Please confirm you are 18 or older');return} try{localStorage.setItem('godai_age18','1')}catch(err){}
 store.set('user',{name:n,email:e});syncGodEmail(e,'login');closeModal('loginModal');if(typeof refreshGodServerState==='function')refreshGodServerState(true);toast('Welcome, '+n+' ✅ Login email saved for activation')}
 
 /* How to Use guide */
