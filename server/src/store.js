@@ -82,17 +82,26 @@ async function listJobs({ status, limit = 50 } = {}) {
 }
 
 async function updateJob(id, patch) {
-  const current = await getJob(id);
-  if (!current) return null;
-  const next = { ...current, ...patch, updatedAt: new Date().toISOString() };
   if (config.supabase.configured) {
-    const body = toRow(next);
-    delete body.id;
-    const [row] = await supabase(`jobs?id=eq.${encodeURIComponent(id)}`, {
+    // Disk-IO fix (29 Dec): pehle har update par poora job GET + poora
+    // payload/result dobara PATCH hota tha. Ab sirf badle hue column
+    // likhte hain, bina pehle padhe — WAL/IO bahut kam.
+    const col = { userId: 'user_id', type: 'type', status: 'status',
+      payload: 'payload', result: 'result', error: 'error',
+      attempts: 'attempts', maxAttempts: 'max_attempts', runAt: 'run_at' };
+    const body = {};
+    for (const [k, v] of Object.entries(patch || {})) {
+      if (col[k]) body[col[k]] = v;
+    }
+    if (!Object.keys(body).length) return getJob(id);
+    const rows = await supabase(`jobs?id=eq.${encodeURIComponent(id)}`, {
       method: 'PATCH', body: JSON.stringify(body),
     });
-    return fromRow(row);
+    return rows && rows[0] ? fromRow(rows[0]) : null;
   }
+  const current = memory.get(id);
+  if (!current) return null;
+  const next = { ...current, ...patch, updatedAt: new Date().toISOString() };
   memory.set(id, next);
   return next;
 }
@@ -135,18 +144,20 @@ async function saveUserRecord(user) {
 async function listUsers(limit = 200) {
   if (!config.supabase.configured) return [...memoryUsers.values()];
   try {
-    const rows = await supabase(`god_users?select=*&order=created_at.desc&limit=${limit}`);
+    const rows = await supabase('god_users?select=email,name,activated,connections,language,niche,settings,created_at,updated_at' +
+      `&order=created_at.desc&limit=${limit}`);
     const users = rows.map((r) => ({ email: r.email, name: r.name, activated: r.activated,
       connections: r.connections || {}, language: r.language, niche: r.niche, settings: r.settings || {},
       createdAt: r.created_at, updatedAt: r.updated_at, storage: 'god_users' }));
-    // Merge jobs_fallback activation rows (save may fall back when god_users insert fails)
-    try { const jr = await supabase('jobs?select=payload,created_at&order=created_at.desc&limit=500');
+    // Merge jobs_fallback rows — sirf god_user kind, max 50.
+    // (Pehle har minute 500 bade payload scan hote the = Disk IO/egress.)
+    try { const jr = await supabase('jobs?select=payload,created_at&payload->>kind=eq.god_user&order=created_at.desc&limit=50');
       const seen = new Set(users.map(u=>u.email));
       for (const r of jr||[]) { const u=r.payload; if(u&&u.kind==='god_user'&&u.email&&!seen.has(u.email)){seen.add(u.email);users.push({...u,createdAt:r.created_at,storage:'jobs_fallback'});} }
     } catch(e) {}
     return users.slice(0, limit);
   } catch (e) {
-    const rows = await supabase('jobs?select=payload,created_at&order=created_at.desc&limit=500');
+    const rows = await supabase('jobs?select=payload,created_at&payload->>kind=eq.god_user&order=created_at.desc&limit=200');
     const byEmail = new Map();
     for (const r of rows || []) {
       const u = r.payload;
@@ -159,8 +170,26 @@ async function listUsers(limit = 200) {
 }
 
 async function getUser(email) {
-  const all = await listUsers(500);
-  return all.find((u) => u.email === cleanEmail(email)) || null;
+  const em = cleanEmail(email);
+  if (!em) return null;
+  if (!config.supabase.configured) return memoryUsers.get(em) || null;
+  // Direct ek-row query (pehle listUsers(500) = har baar 500 payload).
+  try {
+    const rows = await supabase('god_users?select=email,name,activated,connections,language,niche,settings,created_at,updated_at' +
+      `&email=eq.${encodeURIComponent(em)}&limit=1`);
+    if (rows && rows[0]) { const r = rows[0];
+      return { email: r.email, name: r.name, activated: r.activated,
+        connections: r.connections || {}, language: r.language, niche: r.niche,
+        settings: r.settings || {}, createdAt: r.created_at,
+        updatedAt: r.updated_at, storage: 'god_users' }; }
+  } catch { /* fallback neeche */ }
+  try {
+    const rows = await supabase('jobs?select=payload,created_at&payload->>kind=eq.god_user' +
+      `&payload->>email=eq.${encodeURIComponent(em)}&order=created_at.desc&limit=1`);
+    const u = rows && rows[0] && rows[0].payload;
+    if (u && u.email) return { ...u, createdAt: rows[0].created_at, storage: 'jobs_fallback' };
+  } catch { /* koi user nahi */ }
+  return null;
 }
 
 async function upsertUser(input) {
@@ -317,22 +346,23 @@ async function listProblemReports(limit = 100) {
   if (!config.supabase.configured) {
     return [...memoryReports.values()].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,capped);
   }
-  const rows = await supabase('jobs?select=id,payload,created_at&order=created_at.desc&limit=500');
-  const out = [];
-  for (const r of rows || []) {
-    const u = r.payload;
-    if (u && u.kind === 'problem_report') out.push({ ...u, id: r.id, createdAt: u.createdAt || r.created_at });
-    if (out.length >= capped) break;
-  }
-  return out;
+  const rows = await supabase('jobs?select=id,payload,created_at&payload->>kind=eq.problem_report' +
+    `&order=created_at.desc&limit=${capped}`);
+  return (rows || []).map((r) => ({ ...r.payload, id: r.id,
+    createdAt: r.payload.createdAt || r.created_at }));
 }
 async function getProblemReport(id) {
-  const all = await listProblemReports(500);
-  return all.find((r) => r.id === id) || null;
+  if (config.supabase.configured) {
+    const rows = await supabase('jobs?select=id,payload,created_at&id=eq.' +
+      encodeURIComponent(id) + '&limit=1');
+    const r = rows && rows[0];
+    return r && r.payload && r.payload.kind === 'problem_report'
+      ? { ...r.payload, id: r.id, createdAt: r.payload.createdAt || r.created_at } : null;
+  }
+  return memoryReports.get(id) || null;
 }
 async function updateProblemReport(id, reportStatus, reply) {
-  const all = await listProblemReports(500);
-  const cur = all.find((r) => r.id === id);
+  const cur = await getProblemReport(id);
   if (!cur) return null;
   const now = new Date().toISOString();
   const next = { ...cur, reportStatus, updatedAt: now,
@@ -395,11 +425,12 @@ async function updatePaymentRecord(id, patch) {
     memoryPayments.set(id, next);
     return next;
   }
-  const all = await listPaymentRecords(500);
-  const cur = all.find((r) => r.id === id);
-  if (!cur) return null;
-  const next = { ...cur, ...patch, updatedAt: now };
+  const rows = await supabase('jobs?select=id,payload&id=eq.' +
+    encodeURIComponent(id) + '&limit=1');
+  if (!rows || !rows[0]) return null;
+  const next = { ...rows[0].payload, ...patch, updatedAt: now };
   await supabase(`jobs?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH',
+    headers: { Prefer: 'return=minimal' },
     body: JSON.stringify({ payload: next }) });
   return next;
 }
@@ -419,20 +450,32 @@ async function createRecord(kind, input) {
   return rec;
 }
 async function listRecords(kind, limit = 1000) {
+  const capped = Math.min(1000, Math.max(1, Number(limit) || 1000));
   if (!config.supabase.configured) {
     return [...memoryRecords.values()].filter((r) => r.kind === kind)
-      .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, limit);
+      .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, capped);
   }
   try {
     const rows = await supabase('jobs?select=id,payload,created_at' +
       '&payload->>kind=eq.' + encodeURIComponent(kind) +
-      '&order=created_at.desc&limit=' + limit);
+      '&order=created_at.desc&limit=' + capped);
     return (rows || []).map((r) => ({ ...r.payload, id: r.id }));
   } catch {
-    const rows = await supabase('jobs?select=id,payload,created_at&order=created_at.desc&limit=1000');
+    const rows = await supabase('jobs?select=id,payload,created_at&order=created_at.desc&limit=200');
     return (rows || []).filter((r) => r.payload && r.payload.kind === kind)
-      .map((r) => ({ ...r.payload, id: r.id })).slice(0, limit);
+      .map((r) => ({ ...r.payload, id: r.id })).slice(0, capped);
   }
+}
+/* Bina pehle padhe payload likho (Civilization world jaisa bada
+   record: read+write dono bade the). Caller poora payload deta hai. */
+async function patchRecord(id, payload) {
+  const now = new Date().toISOString();
+  const next = { ...payload, id, updatedAt: now };
+  if (!config.supabase.configured) { memoryRecords.set(id, next); return next; }
+  await supabase('jobs?id=eq.' + encodeURIComponent(id), { method: 'PATCH',
+    headers: { Prefer: 'return=minimal' },
+    body: JSON.stringify({ payload: next }) });
+  return next;
 }
 async function updateRecord(id, patch) {
   const now = new Date().toISOString();
@@ -453,7 +496,7 @@ async function updateRecord(id, patch) {
 
 module.exports = { createJob, getJob, listJobs, updateJob, upsertUser, listUsers, getUser,
   createPaymentRecord, getPaymentRecordByOrder, updatePaymentRecord, listPaymentRecords,
-  createRecord, listRecords, updateRecord,
+  createRecord, listRecords, updateRecord, patchRecord,
   createProblemReport, listProblemReports, getProblemReport, updateProblemReport,
   saveAccount, listAccounts, deleteAccount, saveSchedule, getSchedule, DEFAULT_SCHEDULE,
   KEY_PROVIDERS, saveProviderKey, getProviderKeyRecord, listProviderKeys };

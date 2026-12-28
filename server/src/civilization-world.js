@@ -46,6 +46,8 @@ let recordId = null;     // generic-record id once known
 let updatedAt = null;    // ISO string of last accepted upload
 let loadPromise = null;
 let saveChain = Promise.resolve(); // serialise POSTs, no clock races
+let lastPersistAt = 0; // Disk-IO fix: DB write max har 10 minute
+const PERSIST_EVERY_MS = 10 * 60 * 1000;
 
 function clockOf(snap) {
   if (!snap || typeof snap !== 'object') return null;
@@ -137,12 +139,20 @@ async function saveWorldNow(snap, auth) {
   }
   const now = new Date().toISOString();
   let persisted = false;
+  // RAM har upload par update; Supabase write sirf 10 min me ek baar
+  // (pehle har 60s poora world read+write = Disk IO budget kha raha tha).
+  // Device copy primary hai, restart par max 10 min purana snapshot.
+  const duePersist = !recordId || Date.now() - lastPersistAt >= PERSIST_EVERY_MS;
   try {
-    if (recordId) {
-      await store.updateRecord(recordId, { world: snap, clock, updatedAt: now });
-    } else {
-      const rec = await store.createRecord(KIND, { world: snap, clock, updatedAt: now });
-      recordId = rec.id;
+    if (duePersist) {
+      if (recordId) {
+        await store.patchRecord(recordId,
+          { kind: KIND, world: snap, clock, createdAt: updatedAt || now });
+      } else {
+        const rec = await store.createRecord(KIND, { world: snap, clock, updatedAt: now });
+        recordId = rec.id;
+      }
+      lastPersistAt = Date.now();
     }
     persisted = !!config.supabase.configured;
   } catch {
@@ -230,6 +240,7 @@ function civilizationWorldStatus() {
 function _resetForTest() {
   stored = null; storedClock = null; recordId = null; lastBackupClock = null; backupCount = 0;
   updatedAt = null; loadPromise = null; saveChain = Promise.resolve();
+  lastPersistAt = 0;
 }
 
 module.exports = {
