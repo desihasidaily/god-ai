@@ -1,4 +1,8 @@
 'use strict';
+// Safe .env file support (src/env.js): loaded before any env read below.
+// Host env always wins; allowlisted keys only; values never logged.
+// The .env file is private owner material — never commit it.
+const envFileStatus = require('./env').loadEnv();
 // Central config.
 //
 // Only essential secrets (plus PORT and PUBLIC_BASE_URL, which the host
@@ -114,6 +118,8 @@ function publicStatus() {
     service: 'god-ai-server',
     version: '0.1.0',
     env: config.nodeEnv,
+    // Counts only — env file values are never exposed.
+    envFile: { loaded: envFileStatus.loaded, keysLoaded: envFileStatus.keysLoaded },
     supabaseConfigured: config.supabase.configured,
     store: config.supabase.configured ? 'supabase' : 'memory (dev only, resets on restart)',
     // Booleans only — channel id and token are never exposed.
@@ -150,4 +156,4 @@ function publicStatus() {
   };
 }
 
-module.exports = { config, publicStatus };
+module.exports = { config, publicStatus, envFileStatus };
