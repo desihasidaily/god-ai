@@ -22,6 +22,7 @@ const mew = require('./mew');
 const editor = require('./editor');
 const verify = require('./verify'); // 5 verify agents gate
 const factory = require('./factory'); // 12-agent editing factory
+const contentAgent = require('./content-agent'); // full automatic content loop
 const style3d = require('./style3d'); // apna 3D style engine
 const brandLib = require('./brand'); // fixed brand style per user
 const mechanism = require('./mechanism'); // auto mechanism/growth/safety/promo
@@ -96,6 +97,7 @@ function healthBody() {
     verify: safeStatus(() => verify.verifyStatus()),
     editingFactory: safeStatus(() => factory.factoryStatus()),
     clipsMode: safeStatus(() => studioClips.studioClipsStatus()),
+    contentAgent: safeStatus(() => contentAgent.contentAgentStatus()),
     style3d: safeStatus(() => style3d.style3dStatus()),
     brandStyle: safeStatus(() => brandLib.brandStatus()),
     mechanism: safeStatus(() => mechanism.mechanismStatus()),

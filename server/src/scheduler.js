@@ -76,6 +76,25 @@ async function tick(now = new Date()) {
   }
   // Planner priority list: aaj ka post pehle, kal ka premake baad me.
   // Yahi GOD AI ka reminder hai — kiska video, kab, kyun.
+  // CONTENT AGENT 3-din analytics sweep: pending entry due ho gayi
+  // ho toh content_analytics job (Distributor lane, halka). Ek din
+  // me ek entry ek hi baar (lastCheck guard), duplicate nahi.
+  const queuedAnalytics = [];
+  for (const e of entries.filter(Boolean)) {
+    const pending = e.schedule.contentAgent?.pendingAnalytics || [];
+    for (const entry of pending) {
+      if (!entry.analyticsDue || entry.analyticsDue > e.date) continue;
+      if (entry.lastCheck === e.date) continue;
+      const job = await store.createJob({ type: 'content_analytics',
+        payload: { email: e.email, date: entry.date,
+          plannedBy: 'content_agent' } });
+      queuedAnalytics.push({ email: e.email, jobId: job.id,
+        date: entry.date, type: 'content_analytics',
+        agent: 'distributor', plannedBy: 'content_agent',
+        reason: '3 din baad analytics: hit=remake, flop=lesson' });
+      break; // ek user, ek din, ek analytics job
+    }
+  }
   const plan = agents.planWork(entries.filter(Boolean));
   const byEmail = new Map(entries.filter(Boolean).map((e) => [e.email, e]));
   const queued = [];
@@ -93,7 +112,7 @@ async function tick(now = new Date()) {
       type: item.type, agent: item.agent, plannedBy: 'planner',
       reason: item.reason });
   }
-  return queued;
+  return [...queuedAnalytics, ...queued];
 }
 
 let timer = null;

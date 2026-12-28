@@ -69,7 +69,8 @@ const AGENTS = [
 // Distributor (halka network kaam, parallel chal sakta hai).
 const MAKER_JOBS = new Set(['make_video', 'premake_video', 'daily_autopilot',
   'edit_video', 'raw_footage', 'analyse_video', 'studio_clip']);
-const DISTRIBUTOR_JOBS = new Set(['upload_post', 'reply_comments', 'seo']);
+const DISTRIBUTOR_JOBS = new Set(['upload_post', 'reply_comments', 'seo',
+  'content_analytics']); // 3-din analytics halka network/plan kaam
 const VOICE_JOBS = new Set(['make_voice']);
 const GUARDIAN_JOBS = new Set(['problem_solver']);
 

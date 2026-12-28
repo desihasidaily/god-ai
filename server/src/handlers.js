@@ -23,10 +23,11 @@ const verify = require('./verify');
 const brandLib = require('./brand'); // fixed brand style per user // 5 verify agents: approve bina distribution nahi
 const factory = require('./factory'); // 12-agent editing factory: plan/cuts/captions/sound/remake
 const studioClips = require('./studio-clips'); // andar ka clips mode: request par ready clips se video, website par kuch nahi dikhta
+const contentAgent = require('./content-agent'); // full automatic loop: research/hook bank/strategy/fact/frame/analytics
 
 const JOB_TYPES = ['make_video', 'edit_video', 'analyse_video', 'seo',
   'upload_post', 'reply_comments', 'problem_solver', 'daily_autopilot', 'premake_video', 'raw_footage',
-  'make_voice', 'studio_clip']; // voice halka alag lane; studio_clip Maker lane ek-ek (agents.js)
+  'make_voice', 'studio_clip', 'content_analytics']; // voice halka alag lane; studio_clip Maker lane ek-ek (agents.js)
 
 /** OWNER VIDEO LIFECYCLE RULE (2026-12-28, internal only — website par
  * kuch nahi badalta): video 1 din pehle premake karo (scheduler 20:00
@@ -157,6 +158,8 @@ async function buildPack(email, schedule, date, topicKey) {
         (j.result || {}).topic)
       .slice(0, 14)
       .map((j) => ({ topic: j.result.topic,
+        hook: j.result.pack?.hook || j.result.title || null,
+        date: j.result.date || j.payload?.date || null,
         views: j.result.views || j.result.viewCount || 0,
         likes: j.result.likes || j.result.likeCount || 0,
         comments: j.result.comments || j.result.commentCount || 0 }));
@@ -177,12 +180,45 @@ async function buildPack(email, schedule, date, topicKey) {
           instagramTrendSignals.status !== 'checked') instagramTrendSignals = null;
     }
   }
+  // CONTENT AGENT LOOP (28 Dec): research outlier + hook bank +
+  // strategy content-map se aaj ka topic; kal wala repeat nahi.
+  // Loop state schedule.contentAgent me rehta hai (seekhna restart
+  // ke baad bhi chalta hai). Topic user ne diya ho toh wahi chalega.
+  const loopState = schedule.contentAgent || {};
+  const yesterdayTopic = topicHistory[0]?.topic || null;
+  const loopPlan = contentAgent.planDay({ email, date,
+    niche: schedule.niche, allowedTopics: schedule.topics,
+    history: topicHistory, lessons: loopState.lessons || [],
+    hookBank: loopState.hookBank || [], topics: content.TOPICS,
+    liveSignals: liveTrendSignals, instagramSignals: instagramTrendSignals,
+    brand: schedule.brand || null,
+    postTime: schedule.postTime || '18:30',
+    platforms: schedule.platforms || ['youtube'], yesterdayTopic });
   // Seed = email, date = target date: different video per user per day.
-  const pack = await content.makePack({ topicKey,
+  const pack = await content.makePack({ topicKey: topicKey || loopPlan.strategy.topicKey,
     language: schedule.language || 'hi', long, seconds, allowedTopics: schedule.topics,
     niche: schedule.niche, topicHistory, liveTrendSignals, instagramTrendSignals,
     seed: email, date, qualityTier: plan.qualityTier, ...aiKeys(keys) });
-  return { pack, long, seconds, keys, plan };
+  // FACT CHECK gate: bina source ke dawa script se sudhar/hata kar
+  // hi aage jayega. Cover/caption bhi loop se final.
+  const fact = contentAgent.factCheck(pack.scriptLines || []);
+  if (fact.flagged.length && fact.cleanLines.length >= 2) {
+    pack.scriptLines = fact.cleanLines;
+  }
+  const cover = contentAgent.coverCaption({ pack,
+    hookPattern: loopPlan.hookBank.bestPattern.pattern });
+  if (cover.thumbnailText) pack.thumbnailText = cover.thumbnailText;
+  pack.contentAgent = { engine: loopPlan.engine, date,
+    research: { status: loopPlan.research.status,
+      outliers: loopPlan.research.outliers.length,
+      winningTopics: loopPlan.research.winningTopics },
+    hookPattern: loopPlan.hookBank.bestPattern,
+    strategy: { topicKey: loopPlan.strategy.topicKey,
+      reasons: loopPlan.strategy.reasons },
+    factCheck: { pass: fact.pass, flagged: fact.flagged },
+    style: loopPlan.style, coverCaption: cover,
+    schedule: loopPlan.schedule, analyticsDue: loopPlan.analytics.dueDate };
+  return { pack, long, seconds, keys, plan, loopPlan };
 }
 /** Every AI key the user connected — content tries them in order. */
 const aiKeys = (keys) => ({ geminiKey: keys.gemini, claudeKey: keys.claude,
@@ -514,9 +550,28 @@ async function dailyAutopilot(payload, jobId) {
       require('./queue').enqueue(cj.id, 'reply_comments'); // lazy: circular-safe
     } catch { commentsJobId = null; }
   }
+  // CONTENT AGENT loop state: hook bank me aaj ka hook, 3-din baad
+  // analytics ke liye pending entry. Scheduler due date par
+  // content_analytics job chalega (asli metrics par remake/lesson).
+  let loopStateSaved = null;
+  if (results.some((u) => u.ok)) {
+    try {
+      const fresh = await store.getSchedule(email).catch(() => schedule);
+      loopStateSaved = contentAgent.nextLoopState(fresh.contentAgent || {}, {
+        hook: pack.hook || pack.title, topic: pack.topic,
+        pendingPost: { date, topic: pack.topic, hook: pack.hook || pack.title,
+          title: pack.title, postIds,
+          analyticsDue: pack.contentAgent?.analyticsDue ||
+            contentAgent.planDay({ date }).analytics.dueDate,
+          attempts: 0 } });
+      await store.saveSchedule(email, { contentAgent: loopStateSaved });
+    } catch { loopStateSaved = null; }
+  }
   return { email, date, long, seconds, usedPremake,
     topic: pack.topic, title: pack.title, contentSource: pack.source,
     scriptQuality: pack.quality || null, plan: video.plan || null,
+    contentAgent: pack.contentAgent || null,
+    loopStateSaved: !!loopStateSaved,
     video: videoMeta(video), uploads: results, blocker, localCleanup,
     comments: commentsJobId ? 'distributor_background' : [], commentsJobId,
     agents: { plannedBy: payload.plannedBy || 'planner', madeBy: 'maker',
@@ -691,6 +746,57 @@ async function runJob(job) {
       return { placeholder: false, ...(await premakeVideo(p, job.id)) };
     case 'daily_autopilot':
       return { placeholder: false, ...(await dailyAutopilot(p, job.id)) };
+    case 'content_analytics': {
+      // 3-DIN ANALYTICS (content agent loop ka aakhri stage): asli
+      // metrics mile toh hit=3 hook remake plan, flop=lesson content
+      // map me. Metrics na mile toh honest waiting — fake views kabhi
+      // nahi; pending entry rehti hai, scheduler kal phir try karega
+      // (7 try ke baad entry band, lesson "metrics nahi mile").
+      const email = String(p.email || '').toLowerCase();
+      if (!email) throw new Error('email_required');
+      const schedule = await store.getSchedule(email).catch(() => null);
+      const state = (schedule && schedule.contentAgent) || {};
+      const pending = state.pendingAnalytics || [];
+      const entry = pending.find((x) => x.date === p.date) || p.post || null;
+      if (!entry) return { placeholder: false, status: 'no_pending_entry' };
+      const jobs = await store.listJobs({ limit: 200 }).catch(() => []);
+      const history = jobs
+        .filter((j) => j.status === 'done' &&
+          String((j.payload || {}).email || '').toLowerCase() === email &&
+          (j.result || {}).topic)
+        .map((j) => ({ topic: j.result.topic, date: j.result.date,
+          hook: j.result.pack?.hook || j.result.title,
+          views: j.result.views || j.result.viewCount || 0,
+          likes: j.result.likes || 0, comments: j.result.comments || 0,
+          shares: j.result.shares || 0, saves: j.result.saves || 0 }));
+      const own = history.find((h) => h.date === entry.date);
+      const metrics = p.metrics || (own && own.views > 0 ? own : null);
+      const review = contentAgent.analyticsReview({
+        post: { ...entry, postedAt: entry.date }, metrics, history });
+      let nextState = state;
+      if (review.status === 'hit' || review.status === 'flop') {
+        nextState = contentAgent.nextLoopState(state, {
+          hook: entry.hook, topic: entry.topic,
+          views: review.views || 0, medianViews: review.medianViews || 0,
+          lesson: review.lesson });
+        nextState.pendingAnalytics = pending.filter((x) => x.date !== entry.date);
+      } else {
+        const attempts = (entry.attempts || 0) + 1;
+        nextState = { ...state, pendingAnalytics: attempts >= 7
+          ? pending.filter((x) => x.date !== entry.date)
+          : pending.map((x) => x.date === entry.date
+              ? { ...x, attempts, lastCheck: istDate() } : x),
+          lessons: attempts >= 7
+            ? [...(state.lessons || []), { topic: entry.topic,
+                lesson: '3 din baad bhi asli metrics nahi mile — analytics sync baki hai',
+                at: istDate() }].slice(-30)
+            : (state.lessons || []) };
+      }
+      await store.saveSchedule(email, { contentAgent: nextState }).catch(() => null);
+      return { placeholder: false, email, date: entry.date, review,
+        remakeQueued: review.status === 'hit'
+          ? 'remake_plan_ready_next_premake_uses_it' : null };
+    }
     case 'reply_comments': {
       const email = String(p.email || '').toLowerCase();
       if (!email) throw new Error('email_required');
