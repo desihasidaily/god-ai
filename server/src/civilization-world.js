@@ -24,10 +24,12 @@
  * newer server snapshot, so an empty/older server can never wipe a
  * device world.
  *
- * Honest limit: there is no auth. Anyone who knows this URL could
- * POST a snapshot with a newer clock and overwrite the stored world.
- * The only mitigation is clock-monotonic acceptance (older = 409).
+ * Save lock: when CIVILIZATION_WORLD_TOKEN is set in host env, POST
+ * needs header x-world-token matching it (GET stays public). The
+ * token is never in public page code; owner device stores it once.
+ * Until env is set, clock-monotonic + max-jump cap limit damage.
  */
+const { timingSafeEqual } = require('node:crypto');
 const store = require('./store');
 const { config } = require('./config');
 
@@ -93,7 +95,18 @@ async function getWorld() {
   return { status: 200, body: stored };
 }
 
-async function saveWorldNow(snap) {
+const MAX_CLOCK_JUMP = Number(process.env.CIVILIZATION_MAX_CLOCK_JUMP || 12600); // 20 world-years
+function saveAuthorized(auth) {
+  const want = config.civilizationWorldToken || '';
+  if (!want) return true; // lock activates when owner sets env token
+  const got = String((auth && auth.token) || '');
+  const a = Buffer.from(got), b = Buffer.from(want);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+async function saveWorldNow(snap, auth) {
+  if (!saveAuthorized(auth)) {
+    return { status: 401, body: { ok: false, error: 'world save locked: owner token required' } };
+  }
   if (!snap || typeof snap !== 'object' || Array.isArray(snap)) {
     return { status: 400, body: { ok: false, error: 'snapshot must be a JSON object' } };
   }
@@ -113,6 +126,11 @@ async function saveWorldNow(snap) {
       storedClock, storedYear: yearOf(storedClock), storedDay: dayOf(storedClock),
       incomingClock: clock,
     } };
+  }
+  if (storedClock != null && clock - storedClock > MAX_CLOCK_JUMP) {
+    return { status: 409, body: { ok: false,
+      error: 'clock jump too large rejected (possible fake world)',
+      storedClock, incomingClock: clock, maxJump: MAX_CLOCK_JUMP } };
   }
   const now = new Date().toISOString();
   let persisted = false;
@@ -138,8 +156,8 @@ async function saveWorldNow(snap) {
   } };
 }
 
-function saveWorld(snap) {
-  const run = saveChain.then(() => saveWorldNow(snap));
+function saveWorld(snap, auth) {
+  const run = saveChain.then(() => saveWorldNow(snap, auth));
   saveChain = run.catch(() => {});
   return run;
 }
@@ -152,6 +170,7 @@ function civilizationWorldStatus() {
     worldDay: dayOf(storedClock),
     updatedAt,
     persistent: !!config.supabase.configured,
+    saveLockConfigured: !!config.civilizationWorldToken,
     note: config.supabase.configured
       ? 'World snapshot Supabase me durable hai; device copy primary hai.'
       : 'Supabase configured nahi: snapshot sirf RAM me, restart par reset. Device copy primary hai.',
@@ -166,5 +185,5 @@ function _resetForTest() {
 
 module.exports = {
   getWorld, saveWorld, civilizationWorldStatus,
-  _test: { clockOf, validSnapshot, _resetForTest },
+  _test: { clockOf, validSnapshot, _resetForTest, saveAuthorized, MAX_CLOCK_JUMP },
 };

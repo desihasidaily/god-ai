@@ -66,6 +66,9 @@ const config = {
   // Real posting backend
   tokenEncryptionKey: process.env.TOKEN_ENCRYPTION_KEY || '',
   cronSecret: process.env.CRON_SECRET || '',
+  // AI Civilization world SAVE lock (GET stays public). Owner sets this
+  // in host env + once on owner device; never in public page code.
+  civilizationWorldToken: String(process.env.CIVILIZATION_WORLD_TOKEN || '').trim(),
   mediaDir: '', // render.js falls back to os.tmpdir()/god-ai-media
   siteUrl: 'https://desihasidaily.github.io',
   // MEW LIVE LiveKit token endpoint (/api/mew/token)

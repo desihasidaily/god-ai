@@ -37,6 +37,13 @@ const MIN_PAYOUT_PAISE = 50000;        // Rs 500
 const HOLD_DAYS = 7;
 const UPI_RE = /^[a-zA-Z0-9._-]{2,}@[a-zA-Z]{2,}$/;
 const ID_RE = /^[A-Za-z0-9-]{8,64}$/;
+/* Server gift catalog: price yahi se decide hoga, client jo coins
+   bheje us par bharosa nahi. App ke 10 gift se match. Unknown gift
+   (Android ke extra gift) cap ke andar allowed, catalogVerified:false. */
+const GIFT_CATALOG = { rose: 10, 'cat paw': 50, heart: 100, mic: 250,
+  crown: 500, rocket: 1000, diamond: 2500, castle: 5000, lion: 10000,
+  galaxy: 25000 };
+const MAX_GIFT_COINS = 25000;
 
 const storeOf = (deps) => (deps && deps.storeImpl) || store;
 const nowOf = (deps) => (deps && deps.now ? new Date(deps.now) : new Date());
@@ -153,7 +160,8 @@ function publicPayout(p) {
 /** Called by payments.js after Razorpay signature verify. Idempotent
  *  per paymentId so re-verify never double-credits coins. */
 async function creditPaidCoins({ mewUserId, coins, paymentId, orderId }, deps) {
-  if (!ID_RE.test(String(mewUserId || '')) || !(coins > 0)) return null;
+  if (!ID_RE.test(String(mewUserId || '')) || !paymentId ||
+      !Number.isInteger(coins) || coins < 1 || coins > 100000) return null;
   return withLock(mewUserId, async () => {
     const rows = await ledger(deps);
     if (rows.some((r) => r.type === 'coin_credit' && r.paymentId === paymentId)) {
@@ -171,10 +179,13 @@ async function sendGift(input = {}, deps) {
   const sender = await authAccount(input, deps);
   const receiverId = String(input.receiverId || '').trim();
   const giftName = cleanText(input.giftName, 60);
-  const coins = Number(input.coins);
+  let coins = Number(input.coins);
+  const catalogPrice = GIFT_CATALOG[giftName.toLowerCase()];
+  const catalogVerified = catalogPrice != null;
+  if (catalogVerified) coins = catalogPrice; // client price ignored
   const clientGiftId = cleanText(input.clientGiftId, 80);
   if (!giftName) throw fail(400, 'gift_name_required', 'Gift choose karo.');
-  if (!Number.isInteger(coins) || coins < 1 || coins > 100000) {
+  if (!Number.isInteger(coins) || coins < 1 || coins > MAX_GIFT_COINS) {
     throw fail(400, 'gift_coins_invalid', 'Gift coins sahi nahi hain.');
   }
   if (receiverId === sender.mewUserId) {
@@ -187,7 +198,7 @@ async function sendGift(input = {}, deps) {
     if (clientGiftId && rows.some((r) => r.type === 'gift_spend' &&
         r.mewUserId === sender.mewUserId && r.clientGiftId === clientGiftId)) {
       return { ok: true, alreadySent: true, giftName, coins,
-        receiverName: receiver.name, diamondsToCreator: coins,
+        receiverName: receiver.name, diamondsToCreator: coins, catalogVerified,
         balance: await balanceOf(sender.mewUserId, deps) };
     }
     const bal = await balanceOf(sender.mewUserId, deps);
@@ -207,7 +218,7 @@ async function sendGift(input = {}, deps) {
       availableAt, clientGiftId: clientGiftId || null,
     });
     return { ok: true, giftName, coins, receiverName: receiver.name,
-      diamondsToCreator: coins, creatorSharePercent: CREATOR_SHARE_PERCENT,
+      diamondsToCreator: coins, catalogVerified, creatorSharePercent: CREATOR_SHARE_PERCENT,
       balance: await balanceOf(sender.mewUserId, deps) };
   });
 }
@@ -286,7 +297,7 @@ async function adminUpdatePayout(id, input = {}, deps) {
   });
 }
 
-module.exports = { DIAMOND_PAISE, CREATOR_SHARE_PERCENT, MIN_PAYOUT_PAISE,
+module.exports = { DIAMOND_PAISE, CREATOR_SHARE_PERCENT, MIN_PAYOUT_PAISE, GIFT_CATALOG, MAX_GIFT_COINS,
   HOLD_DAYS, registerAccount, listCreators, wallet, balanceOf,
   creditPaidCoins, sendGift, requestPayout, adminListPayouts,
   adminUpdatePayout };

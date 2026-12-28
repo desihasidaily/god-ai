@@ -199,7 +199,7 @@ async function handler(req, res) {
   // secret nahi — sirf world snapshot, clock-monotonic rule ke saath).
   if (path === '/api/civilization-world') {
     res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-world-token');
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
     res.setHeader('Access-Control-Max-Age', '86400');
   }
@@ -250,7 +250,7 @@ async function handler(req, res) {
         }
         return send(res, 400, { ok: false, error: 'body is not valid JSON' });
       }
-      const r = await civilizationWorld.saveWorld(body);
+      const r = await civilizationWorld.saveWorld(body, { token: req.headers['x-world-token'] });
       return send(res, r.status, r.body);
     }
     // Visitor agent ko asli chhota kaam de sakta hai (whitelist type hi).

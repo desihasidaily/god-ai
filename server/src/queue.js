@@ -23,10 +23,18 @@ const clones = require('./clones');
 
 const lanes = {
   maker: { pending: [], active: 0, clonesSpawnedTotal: 0, peakWorkers: 0 },
+  // Voice lane (halki): render ke saath parallel 2. Maker memory par
+  // ruke tab bhi voice chalta hai — sirf critical RSS par thoda wait.
+  voice: { pending: [], active: 0, clonesSpawnedTotal: 0, peakWorkers: 0 },
   distributor: { pending: [], active: 0, clonesSpawnedTotal: 0, peakWorkers: 0 },
   guardian: { pending: [], active: 0, clonesSpawnedTotal: 0, peakWorkers: 0 },
 };
 const queuedIds = new Set();
+/* Scale safeguard: lane pending cap. Cap se zyada job drop nahi hota —
+   store me queued rehta hai, resumeQueued baad me uthata hai. RAM me
+   hazaaron id jama nahi hote jab 100 user ek saath aaye. */
+const LANE_PENDING_CAPS = { maker: 50, voice: 200, distributor: 200, guardian: 100 };
+function laneFull(lane) { return lanes[lane].pending.length >= (LANE_PENDING_CAPS[lane] || 200); }
 // Memory guard: Node RSS zyada ho toh naya Maker (render) job queue
 // me rukega, GC + temp cleanup hoga, fir dobara try. Zyada se zyada
 // ~10 minute rukega — uske baad job chalega hi, hamesha atka nahi
@@ -36,6 +44,11 @@ const MAKER_MEMORY_MAX_WAITS = 20;
 let makerMemoryWaits = 0;
 let makerMemoryTimer = null;
 let makerPausedForMemory = false;
+const VOICE_MEMORY_WAIT_MS = 15000;
+const VOICE_MEMORY_MAX_WAITS = 8; // ~2 min max, fir voice chalega hi
+let voiceMemoryWaits = 0;
+let voiceMemoryTimer = null;
+let voicePausedForMemory = false;
 
 function mediaDirPath() {
   return config.mediaDir || path.join(os.tmpdir(), 'god-ai-media');
@@ -48,20 +61,25 @@ async function cleanupRenderTemp(maxAgeMs) {
 }
 
 function enqueue(jobId, type) {
-  if (queuedIds.has(jobId)) return;
-  queuedIds.add(jobId);
-  // Type pata ho toh seedha sahi lane; nahi toh job padh kar decide hoga.
+  if (queuedIds.has(jobId)) return true;
   const lane = type ? agents.agentForJob(type) : null;
-  if (lane && lanes[lane]) { lanes[lane].pending.push(jobId); drain(lane); }
-  else route(jobId);
+  if (lane && lanes[lane]) {
+    if (laneFull(lane)) return false; // store-queued, resume later
+    queuedIds.add(jobId);
+    lanes[lane].pending.push(jobId); drain(lane); return true;
+  }
+  queuedIds.add(jobId);
+  route(jobId); return true;
 }
 async function route(jobId) {
   try {
     const job = await store.getJob(jobId);
     const lane = agents.agentForJob(job && job.type);
+    if (laneFull(lane)) { queuedIds.delete(jobId); return; }
     lanes[lane].pending.push(jobId);
     drain(lane);
   } catch {
+    if (laneFull('maker')) { queuedIds.delete(jobId); return; }
     lanes.maker.pending.push(jobId);
     drain('maker');
   }
@@ -89,6 +107,24 @@ function drain(lane) {
     }
     makerPausedForMemory = false;
     makerMemoryWaits = 0;
+  }
+  if (lane === 'voice' && L.pending.length && L.active === 0) {
+    const mem = memory.memoryStatus();
+    if (!mem.voiceAllowed && voiceMemoryWaits < VOICE_MEMORY_MAX_WAITS) {
+      voicePausedForMemory = true;
+      voiceMemoryWaits += 1;
+      memory.tryGc();
+      if (!voiceMemoryTimer) {
+        voiceMemoryTimer = setTimeout(() => {
+          voiceMemoryTimer = null;
+          drain('voice');
+        }, VOICE_MEMORY_WAIT_MS);
+        voiceMemoryTimer.unref?.();
+      }
+      return;
+    }
+    voicePausedForMemory = false;
+    voiceMemoryWaits = 0;
   }
   // CLONE system: waiting job zyada ho toh assistant khud clone
   // (extra worker) banata hai, hard limit tak (clones.js). Waiting
@@ -152,11 +188,40 @@ function laneStats() {
       clonesActive: clones.activeClones(k, v.active),
       cloneLimit: clones.cloneLimit(k), maxWorkers: clones.maxWorkers(k),
       clonesSpawnedTotal: v.clonesSpawnedTotal, peakWorkers: v.peakWorkers,
+      pendingCap: LANE_PENDING_CAPS[k] || 200,
       ...(k === 'maker' ? { memoryPaused: makerPausedForMemory,
         memoryWaits: makerMemoryWaits } : {}) }]));
 }
 
+/** Backpressure status (health): pressure level, kaun si lane ruki
+ * hai, naya render/voice job abhi chalega ya queue me rukega, aur
+ * voice cache hit-rate. Koi secret/personal data nahi. */
+function backpressureStatus() {
+  const mem = memory.memoryStatus();
+  const stats = laneStats();
+  let voiceCache = null;
+  try { voiceCache = require('./voice').voiceCacheStatus(); } catch { /* ignore */ }
+  return {
+    level: mem.pressure, // ok | warn | high | critical
+    rssMb: mem.rssMb, limitMb: mem.limitMb, headroomMb: mem.headroomMb,
+    thresholds: mem.thresholds,
+    render: { active: stats.maker.active, waiting: stats.maker.waiting,
+      maxWorkers: 1, pausedForMemory: makerPausedForMemory,
+      acceptNow: mem.makerAllowed && stats.maker.active === 0,
+      queuedNotDropped: true },
+    voice: { active: stats.voice.active, waiting: stats.voice.waiting,
+      maxWorkers: stats.voice.maxWorkers,
+      pausedForMemory: voicePausedForMemory,
+      acceptNow: mem.voiceAllowed, cache: voiceCache },
+    distributor: { active: stats.distributor.active,
+      waiting: stats.distributor.waiting },
+    note: 'Render 1-ek karke + memory guard se queue me ruk sakta hai, ' +
+      'drop nahi hota. Voice alag halki lane me parallel chalta hai.',
+  };
+}
+
 module.exports = { enqueue, resumeQueued, laneStats, cleanupRenderTemp,
-  _test: { lanes, drain,
+  backpressureStatus,
+  _test: { lanes, drain, laneFull, LANE_PENDING_CAPS, queuedIds,
     setMakerMemoryWaits(n) { makerMemoryWaits = n; },
     getMakerMemoryWaits: () => makerMemoryWaits } };
