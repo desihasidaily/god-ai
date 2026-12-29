@@ -117,7 +117,12 @@ function healthBody() {
     civilization: safeStatus(() => civilization.civilizationStatus()),
     civilizationWorld: safeStatus(() => civilizationWorld.civilizationWorldStatus()),
     clones: safeStatus(() => clones.clonesStatus(lanes)),
-    rateLimit: safeStatus(() => ratelimit.status()) };
+    rateLimit: safeStatus(() => ratelimit.status()),
+    // Synthetic monitoring: bahar ka uptime checker /health?synthetic=1
+    // par ye fields padh kar alert kar sakta hai (koi secret nahi).
+    synthetic: { ready: true, check: 'GET /health',
+      expect: { ok: true, maxQueueAgeSec: 1800 },
+      queueAgeSec: safeStatus(() => queue.queueAgeSec()) } };
   healthCache = { at: now, body };
   const bp = safeStatus(() => queue.backpressureStatus());
   return { ...body, memory: memory.memoryStatus(),
@@ -206,7 +211,11 @@ async function handler(req, res) {
   // aata hai; is ek public route par CORS * hai (koi auth nahi, koi
   // secret nahi — sirf world snapshot, clock-monotonic rule ke saath).
   if (path.startsWith('/api/civilization-world')) {
-    res.setHeader('Access-Control-Allow-Origin', '*');
+    // CORS allowlist: sirf apni site ka origin echo, '*' nahi.
+    if (origin && config.corsOrigins.includes(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+    }
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-world-token');
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
     res.setHeader('Access-Control-Max-Age', '86400');
@@ -470,7 +479,7 @@ async function handler(req, res) {
 
     // MEW LIVE: LiveKit access token (real streaming)
     if (req.method === 'GET' && path === '/api/mew/token') {
-      res.setHeader('Access-Control-Allow-Origin', '*');
+      // CORS: upar allowlist origin hi milega, '*' nahi (token route).
       const key = config.livekit.apiKey, secret = config.livekit.apiSecret;
       const ws = config.livekit.url;
       if (!key || !secret) return send(res, 503, { error: 'livekit_not_configured' });

@@ -30,6 +30,7 @@ const lanes = {
   guardian: { pending: [], active: 0, clonesSpawnedTotal: 0, peakWorkers: 0 },
 };
 const queuedIds = new Set();
+const enqueuedAt = new Map(); // jobId -> ms, queue age/lag health ke liye
 /* Scale safeguard: lane pending cap. Cap se zyada job drop nahi hota —
    store me queued rehta hai, resumeQueued baad me uthata hai. RAM me
    hazaaron id jama nahi hote jab 100 user ek saath aaye. */
@@ -65,10 +66,10 @@ function enqueue(jobId, type) {
   const lane = type ? agents.agentForJob(type) : null;
   if (lane && lanes[lane]) {
     if (laneFull(lane)) return false; // store-queued, resume later
-    queuedIds.add(jobId);
+    queuedIds.add(jobId); enqueuedAt.set(jobId, Date.now());
     lanes[lane].pending.push(jobId); drain(lane); return true;
   }
-  queuedIds.add(jobId);
+  queuedIds.add(jobId); enqueuedAt.set(jobId, Date.now());
   route(jobId); return true;
 }
 async function route(jobId) {
@@ -76,10 +77,12 @@ async function route(jobId) {
     const job = await store.getJob(jobId);
     const lane = agents.agentForJob(job && job.type);
     if (laneFull(lane)) { queuedIds.delete(jobId); return; }
+    if (!enqueuedAt.has(jobId)) enqueuedAt.set(jobId, Date.now());
     lanes[lane].pending.push(jobId);
     drain(lane);
   } catch {
     if (laneFull('maker')) { queuedIds.delete(jobId); return; }
+    if (!enqueuedAt.has(jobId)) enqueuedAt.set(jobId, Date.now());
     lanes.maker.pending.push(jobId);
     drain('maker');
   }
@@ -149,7 +152,7 @@ function drain(lane) {
     L.peakWorkers = Math.max(L.peakWorkers, L.active);
     processJob(id).finally(async () => {
       L.active -= 1;
-      queuedIds.delete(id);
+      queuedIds.delete(id); enqueuedAt.delete(id);
       if (lane === 'maker') {
         // Render ke bache intermediate temp saaf + GC ki koshish,
         // taaki agla job saaf RAM/disk se shuru ho.
@@ -192,9 +195,24 @@ async function resumeQueued() {
   }
 }
 
+function oldestPendingAgeSec(lane) {
+  const ids = lane ? lanes[lane].pending
+    : Object.values(lanes).flatMap((v) => v.pending);
+  let oldest = null;
+  for (const id of ids) { const t = enqueuedAt.get(id);
+    if (t && (!oldest || t < oldest)) oldest = t; }
+  return oldest ? Math.round((Date.now() - oldest) / 1000) : 0;
+}
+function queueAgeSec() {
+  return { oldestSec: oldestPendingAgeSec(null),
+    perLane: Object.fromEntries(Object.keys(lanes)
+      .map((k) => [k, oldestPendingAgeSec(k)])),
+    lagAlert: oldestPendingAgeSec(null) > 1800 };
+}
 function laneStats() {
   return Object.fromEntries(Object.entries(lanes).map(([k, v]) =>
     [k, { active: v.active, waiting: v.pending.length,
+      oldestWaitingSec: oldestPendingAgeSec(k),
       clonesActive: clones.activeClones(k, v.active),
       cloneLimit: clones.cloneLimit(k), maxWorkers: clones.maxWorkers(k),
       clonesSpawnedTotal: v.clonesSpawnedTotal, peakWorkers: v.peakWorkers,
@@ -230,7 +248,7 @@ function backpressureStatus() {
   };
 }
 
-module.exports = { enqueue, resumeQueued, laneStats, cleanupRenderTemp,
+module.exports = { enqueue, resumeQueued, laneStats, queueAgeSec, cleanupRenderTemp,
   backpressureStatus,
   _test: { lanes, drain, laneFull, LANE_PENDING_CAPS, queuedIds,
     setMakerMemoryWaits(n) { makerMemoryWaits = n; },

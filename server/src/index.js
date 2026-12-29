@@ -1,4 +1,5 @@
 'use strict';
+require('./redact').installConsoleRedaction(); // secret/password log me kabhi nahi
 const http = require('node:http');
 const { config, envFileStatus } = require('./config');
 const { handler } = require('./app');
