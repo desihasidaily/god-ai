@@ -22,6 +22,7 @@
  */
 const { config } = require('./config');
 const store = require('./store');
+const memory = require('./memory'); // render ke beech snapshot save band (512MB OOM)
 
 const NAMES = [['Aarav','Farmer','🧑‍🌾'],['Meera','Teacher','👩‍🏫'],['Kabir','Builder','👷'],
   ['Zoya','Doctor','👩‍⚕️'],['Rohan','Coder','🧑‍💻'],['Priya','Artist','🎨'],
@@ -447,6 +448,9 @@ function catchUp() {
 }
 async function save(force = false) {
   if (!W || saving) return;
+  // Render chal raha ho toh snapshot stringify+upload render ke
+  // baad — duniya RAM me zinda hai, agla tick save kar dega.
+  if (memory.isRenderActive()) return;
   if (!force && Date.now() - lastSaveAt < 15 * 60 * 1000) return; // 29 Dec: bada snapshot render ke time RAM dabav
   saving = true;
   try {
@@ -469,7 +473,8 @@ function start() {
     tickOnce(false);
     save(false);
     // Har 15 moments (~5 minute) me ek asli real-world job, khud se.
-    if (W.tick % 15 === 0) doRealWork().catch(() => {});
+    // Render ke beech nahi (network+parse RAM render ko dabata tha).
+    if (W.tick % 15 === 0 && !memory.isRenderActive()) doRealWork().catch(() => {});
   }, TICK_MS);
   if (timer.unref) timer.unref();
 }

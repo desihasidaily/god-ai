@@ -154,8 +154,14 @@ function expandPunchCuts(scenes, seconds, qualityTier = 'normal', transition = 0
   const list = (scenes || []).filter(Boolean);
   if (!list.length || list.some((s) => s.gradient)) return list;
   const premium = qualityTier === 'premium';
-  let cutEvery = seconds > 60 ? 3.2 : premium ? 1.7 : 2.0;
-  const maxShots = seconds > 60 ? (premium ? 36 : 28) : (premium ? 24 : 18);
+  // 512MB (29 Dec OOM): har punch shot = ek aur ffmpeg input +
+  // xfade frame buffer. 45s par 19 shots peak ~750MB gaya tha.
+  // Chhote server par shots cap 6/8 — cuts rahenge, crash nahi.
+  const small = memory.SMALL_SERVER;
+  let cutEvery = small ? (seconds > 60 ? 9 : 6)
+    : seconds > 60 ? 3.2 : premium ? 1.7 : 2.0;
+  const maxShots = small ? (premium ? 8 : 6)
+    : seconds > 60 ? (premium ? 36 : 28) : (premium ? 24 : 18);
   if (seconds / cutEvery > maxShots) cutEvery = seconds / maxShots;
   const durOf = (sc) => (sc.cartoon && sc.cartoon.duration) || sc.duration
     || seconds / list.length;
@@ -1013,8 +1019,8 @@ function renderProfile(seconds, width, height, light = false, qualityTier = 'nor
   // bada server (GOD_MEMORY_LIMIT_MB zyada) aate hi pura quality khud wapas.
   const small = memory.LIMIT_MB <= 640;
   const caps = small
-    ? { maxrateKbps: qualityTier === 'premium' ? 3000 : 1800,
-        bufsizeKbps: qualityTier === 'premium' ? 6000 : 3600,
+    ? { maxrateKbps: qualityTier === 'premium' ? 1800 : 1200,
+        bufsizeKbps: qualityTier === 'premium' ? 3600 : 2400,
         x264Params: 'threads=1:rc-lookahead=0:sync-lookahead=0:ref=1:bframes=0' }
     : qualityTier === 'premium'
     ? { maxrateKbps: 6000, bufsizeKbps: 12000,
@@ -1023,10 +1029,11 @@ function renderProfile(seconds, width, height, light = false, qualityTier = 'nor
         x264Params: 'threads=2:rc-lookahead=8:sync-lookahead=0:ref=2:bframes=2' };
   if (!long) {
     const landscape = width > height;
-    // Small server: Premium bhi 720 box (1080 frame buffer OOM karta tha),
-    // phir bhi Normal se saaf (CRF20 vs 24, zyada scenes).
-    const boxPlan = small && qualityTier === 'premium'
-      ? { width: 720, height: 1280 } : plan;
+    // Small server (512MB): dono plan 540x960 box. 720x1280 par
+    // 45s render ka peak ~750MB tha (29 Dec OOM loop) — frame
+    // buffer pixel count ke saath badhta hai, 540 par ~44% kam.
+    // Premium phir bhi saaf (CRF21 vs 25, 24fps vs 20, zyada scenes).
+    const boxPlan = small ? { width: 540, height: 960 } : plan;
     const boxW = landscape ? boxPlan.height : boxPlan.width;
     const boxH = landscape ? boxPlan.width : boxPlan.height;
     const fit = Math.min(1, boxW / Math.max(1, width),
@@ -1034,18 +1041,20 @@ function renderProfile(seconds, width, height, light = false, qualityTier = 'nor
     const even = (n) => Math.max(2, Math.round(n / 2) * 2);
     return { width: even(width * fit), height: even(height * fit),
       fps: small ? Math.min(plan.fps, qualityTier === 'premium' ? 24 : 20) : plan.fps,
-      preset: small ? (qualityTier === 'premium' ? 'veryfast' : 'ultrafast') : plan.preset,
-      crf: small ? (qualityTier === 'premium' ? 20 : 24) : plan.crf,
+      preset: small ? 'ultrafast' : plan.preset,
+      crf: small ? (qualityTier === 'premium' ? 21 : 25) : plan.crf,
       audioBitrate: plan.audioBitrate, qualityTier: plan.qualityTier,
       ...caps, lightProfile: small,
-      maxScenes: small ? Math.min(plan.maxScenes, qualityTier === 'premium' ? 8 : 6) : plan.maxScenes,
+      maxScenes: small ? Math.min(plan.maxScenes, qualityTier === 'premium' ? 5 : 4) : plan.maxScenes,
+      smallServer: small,
       timeoutMs: qualityTier === 'premium' ? 14*60*1000 : 10*60*1000 };
   }
   // Long video: Premium phir bhi Normal se bada/saaf (720/CRF20 vs 540/CRF26).
   // Landscape long (16:9, longform.js) 720p se neeche nahi girta:
   // Normal 854 wide, Premium 1280 wide — warna TV par dhundla lagega.
   const landscape = width > height;
-  const targetW = light ? 540
+  const targetW = light ? 432
+    : small ? (landscape ? 640 : 540)
     : landscape ? (qualityTier === 'premium' ? 1280 : 854)
     : plan.longWidth;
   const scale = Math.min(1, targetW / Math.max(1, width));
@@ -1057,7 +1066,8 @@ function renderProfile(seconds, width, height, light = false, qualityTier = 'nor
     maxrateKbps: light ? 1200 : caps.maxrateKbps,
     bufsizeKbps: light ? 2400 : caps.bufsizeKbps,
     x264Params: caps.x264Params,
-    maxScenes: light ? 1 : small ? (qualityTier === 'premium' ? 10 : 8) : (qualityTier === 'premium' ? 18 : 14), timeoutMs: 12*60*1000 }; // lambi kahani me bhi multiple clips/cuts
+    maxScenes: light ? 1 : small ? (qualityTier === 'premium' ? 6 : 5) : (qualityTier === 'premium' ? 18 : 14),
+    smallServer: small, timeoutMs: 12*60*1000 }; // lambi kahani me bhi multiple clips/cuts
 }
 const hashSeed = (t) => Math.abs([...String(t || '')]
   .reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7));
@@ -1152,7 +1162,7 @@ function captionFontSize(W, H, text) {
   const fit = Math.floor(W * 0.92 / Math.max(1, String(text || '').length * 0.58));
   return Math.max(20, Math.min(Math.round(base), fit));
 }
-async function renderVideo(opts = {}) {
+async function renderVideoInner(opts = {}) {
   const qualityTier = opts.qualityTier === 'premium' ? 'premium' : 'normal';
   const plan = qualityTier === 'premium' ? PLANS.premium : PLANS.free;
   opts = { ...opts, qualityTier };
@@ -1168,8 +1178,10 @@ async function renderVideo(opts = {}) {
   // nahi udta, aur disk khali hone se website nonstop chalta hai.
   // Transfer fail ho toh file server par hi rehti hai, agle sweep me
   // dobara try hoga. Sweep render ko kabhi block/fail nahi karta.
+  // 512MB par render se pehle Telegram sweep nahi (upload buffer +
+  // render ek saath OOM) — guardian apne time par sweep karta hai.
   try {
-    await storage.transferDirectory(dir,
+    if (!memory.SMALL_SERVER) await storage.transferDirectory(dir,
       { olderThanMs: 36 * 3600 * 1000, maxFiles: 10,
         caption: 'GOD AI old render transfer (copy-first)' });
   } catch { /* sweep best-effort; source files kept on any failure */ }
@@ -1316,7 +1328,7 @@ async function renderVideo(opts = {}) {
     // Owner rule (26 Dec 2026): NO watermark for anyone — Normal ho ya
     // Premium, video par 'GOD AI' ya koi badge/logo nahi lagega.
     // Progress bar in 12 segments (drawbox size expressions are static).
-    const segs = clean ? 0 : qualityTier === 'premium' ? 24 : 12;
+    const segs = clean ? 0 : memory.SMALL_SERVER ? 6 : qualityTier === 'premium' ? 24 : 12;
     for (let i = 0; i < segs; i++) {
       fx += `,drawbox=x=${Math.floor(W * i / segs)}:y=in_h-9:w=${Math.ceil(W / segs)}:h=9` +
         `:color=${qualityTier === 'premium' ? '0xff2e88@0.95' : 'yellow@0.92'}:t=fill:enable='gte(t,${f2(seconds * i / segs)})'`;
@@ -1342,13 +1354,13 @@ async function renderVideo(opts = {}) {
         // sirf camera paas aata hai).
         const shot = Math.max(1, Math.min(1.3, scene.cartoon.shotScale || 1));
         if (shot <= 1.01) {
-          move = `scale=${W}:${H}:flags=lanczos`;
+          move = `scale=${W}:${H}:flags=${memory.SMALL_SERVER ? 'bilinear' : 'lanczos'}`;
         } else {
           const sw = Math.round(W * shot / 2) * 2;
           const sh = Math.round(H * shot / 2) * 2;
           const focusY = Math.max(0.3, Math.min(0.85,
             scene.cartoon.shotFocusY ?? 0.55));
-          move = `scale=${sw}:${sh}:flags=lanczos,` +
+          move = `scale=${sw}:${sh}:flags=${memory.SMALL_SERVER ? 'bilinear' : 'lanczos'},` +
             `crop=${W}:${H}:(in_w-out_w)/2:(in_h-out_h)*${focusY.toFixed(2)}`;
         }
       } else {
@@ -1358,14 +1370,15 @@ async function renderVideo(opts = {}) {
           scene.cartoon.shotFocusY ?? 0.62));
         const sw = Math.round(W * shot / 2) * 2;
         const sh = Math.round(H * shot / 2) * 2;
-        move = `scale=${sw}:${sh}:force_original_aspect_ratio=increase:flags=lanczos,` +
+        move = `scale=${sw}:${sh}:force_original_aspect_ratio=increase:flags=${memory.SMALL_SERVER ? 'bilinear' : 'lanczos'},` +
           `crop=${W}:${H}:(in_w-out_w)/2:(in_h-out_h)*${focusY.toFixed(2)}`;
       }
     } else if (scene.gradient) {
       move = `scale=${W}:${H}:force_original_aspect_ratio=increase,` +
         `crop=${W}:${H}`;
     } else if (scene.stock.isImage) {
-      const iw = Math.round(W * 1.5 / 2) * 2; const ih = Math.round(H * 1.5 / 2) * 2;
+      const zf = memory.SMALL_SERVER ? 1.2 : 1.5; // zoompan buffer cap (512MB)
+      const iw = Math.round(W * zf / 2) * 2; const ih = Math.round(H * zf / 2) * 2;
       const zoomAmt = qualityTier === 'premium' ? 0.11 : 0.16;
       const z = [`min(1+${zoomAmt}*on/${frames},${1 + zoomAmt})`, `max(${1 + zoomAmt}-${zoomAmt}*on/${frames},1)`,
         String(1 + zoomAmt - 0.02), String(1 + zoomAmt - 0.02)][variant];
@@ -1380,7 +1393,8 @@ async function renderVideo(opts = {}) {
       move = `scale=${iw}:${ih}:force_original_aspect_ratio=increase,crop=${iw}:${ih},` +
         `zoompan=z='${z}':x='${x}':y='${y}':d=${frames}:s=${W}x${H}:fps=${FPS}`;
     } else {
-      const sw = Math.round(W * 1.16 / 2) * 2; const sh = Math.round(H * 1.16 / 2) * 2;
+      const pf = memory.SMALL_SERVER ? 1.06 : 1.16;
+      const sw = Math.round(W * pf / 2) * 2; const sh = Math.round(H * pf / 2) * 2;
       const p = `min(t/${D.toFixed(2)},1)`;
       const fx = scene.cropFocus ? scene.cropFocus.x : 0.5;
       const fy = scene.cropFocus ? scene.cropFocus.y : 0.5;
@@ -1481,7 +1495,12 @@ async function renderVideo(opts = {}) {
         // Fresh illustration saaf pastel rehta hai: bhaari grade,
         // grain, vignette nahi — warna rang bigad jata hai.
         ? `eq=saturation=1.03:brightness=0.01,`
-        : (isStock && seconds > 60
+        : (memory.SMALL_SERVER
+          // 512MB: vgraphics 11-layer chain + denoise + unsharp +
+          // vignette ek saath frame buffer kha jata tha. Halka eq
+          // grade wahi rang deta hai, RAM aadhi.
+          ? `eq=saturation=1.08:contrast=1.04,`
+          : isStock && seconds > 60
           // Lambi clip-kahani: bhaari grade/grain se encode fail aur
           // file 100MB+ ho jati thi — halka saaf grade, tez encode.
           ? `eq=saturation=1.06:contrast=1.03,vibrance=intensity=0.08,` +
@@ -1513,7 +1532,7 @@ async function renderVideo(opts = {}) {
     parts.push(`[${musicIdx}:a]aresample=44100,` +
       `aformat=sample_fmts=fltp:channel_layouts=stereo,` +
       `atrim=4:${(seconds + 4).toFixed(2)},asetpts=PTS-STARTPTS,` +
-      `loudnorm=I=-19:TP=-2:LRA=11,` +
+      (memory.SMALL_SERVER ? `volume=1.15,` : `loudnorm=I=-19:TP=-2:LRA=11,`) +
       (qualityTier === 'premium'
         ? `extrastereo=m=1.4,equalizer=f=90:t=q:w=1:g=2,lowpass=f=12000[mus]`
         : `lowpass=f=8500[mus]`));
@@ -1531,7 +1550,7 @@ async function renderVideo(opts = {}) {
     }
     parts.push(`${mixIns.join('')}amix=inputs=${mixIns.length}:duration=first:` +
       `dropout_transition=0:normalize=0,` +
-      (qualityTier === 'premium' ? `loudnorm=I=-14:TP=-1.5:LRA=11,` : '') +
+      (qualityTier === 'premium' && !memory.SMALL_SERVER ? `loudnorm=I=-14:TP=-1.5:LRA=11,` : '') +
       `alimiter=limit=0.95[a]`);
     await run('ffmpeg', ['-y', ...inputArgs,
       '-filter_complex', parts.join(';'),
@@ -1544,7 +1563,9 @@ async function renderVideo(opts = {}) {
       '-maxrate', `${profile.maxrateKbps || 2500}k`,
       '-bufsize', `${profile.bufsizeKbps || 5000}k`,
       '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-g', String(FPS * 2),
-      '-c:a', 'aac', '-b:a', profile.audioBitrate || '128k', '-movflags', '+faststart', out], profile.timeoutMs);
+      '-c:a', 'aac', '-b:a', profile.audioBitrate || '128k',
+      '-max_muxing_queue_size', '256', // mux buffer cap (512MB)
+      '-movflags', '+faststart', out], profile.timeoutMs);
     return { plan, transitions, shots: scenes.length,
       cuts: Math.max(0, scenes.length - 1),
       punchCuts: scenes.filter((s) => s.punchCut).length };
@@ -2085,5 +2106,10 @@ function publicMediaUrl(fileName) {
   return `${config.publicBaseUrl}/media/${encodeURIComponent(fileName)}`;
 }
 
+async function renderVideo(opts = {}) {
+  memory.beginRender();
+  try { return await renderVideoInner(opts); }
+  finally { memory.endRender(); memory.tryGc(); }
+}
 module.exports = { renderVideo, renderProfile, captionFontSize, scenePlan, captionChunks, fitSeconds, probeDuration, freeMusic, musicQueries, allowedMusicLicense, openverseMusicCandidates, wikimediaMusicSearch, wikimediaMusicCategory, makeThumbnail, findStockClip, findStockCandidates, stockQueries, queryStems, stockSceneTarget, expandPunchCuts, lineStockQueries, pickStockScenes, stockSceneDurations, wikimediaMedia, openverseImage, makeVoice, speakableText, ttsChunks,
   ffmpegAvailable, mediaDir, publicMediaUrl, _setFetch };

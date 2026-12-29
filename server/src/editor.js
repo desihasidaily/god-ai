@@ -38,6 +38,7 @@ const { randomUUID } = require('node:crypto');
 const { config } = require('./config');
 const vgraphics = require('./vgraphics'); // free virtual graphics polish
 const sound = require('./sound'); // free SFX + listen-back loudness/balance QC
+const memory = require('./memory'); // 512MB: QC decode halka, threads 1
 
 function mediaDir() {
   const dir = config.mediaDir || path.join(os.tmpdir(), 'god-ai-media');
@@ -45,10 +46,12 @@ function mediaDir() {
   return dir;
 }
 function runCapture(cmd, args, timeoutMs = 3 * 60 * 1000) {
-  // Memory cap: ffmpeg threads 2 (render.js jaisa hi rule, 512MB).
+  // Memory cap: 512MB par threads 1, bade server par 2.
   if (cmd === 'ffmpeg' && args.length > 2 && !args.includes('-threads')) {
-    args = [...args.slice(0, -1), '-threads', '2',
-      '-filter_threads', '2', args[args.length - 1]];
+    const th = memory.SMALL_SERVER ? '1' : '2';
+    args = [...args.slice(0, -1), '-threads', th,
+      '-filter_threads', th, '-filter_complex_threads', th,
+      args[args.length - 1]];
   }
   return new Promise((resolve, reject) => {
     const child = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'] });
@@ -273,9 +276,17 @@ async function qcVideo(filePath, expect = {}) {
       skipped: 'ffprobe_failed', issues: [], retryable: false,
       note: 'QC check nahi ho paya — video ko pass nahi mana gaya' };
   }
+  // 512MB light verify: black/freeze chhote frame par (180 wide,
+  // 5fps — verdict wahi, decode buffer ~1/9), loudnorm analysis
+  // band (192kHz buffer); volumedetect se volume check rehta hai.
+  const vf = memory.SMALL_SERVER
+    ? 'fps=5,scale=180:-2,blackdetect=d=0.5:pix_th=0.10,freezedetect=n=-50dB:d=2.5'
+    : 'blackdetect=d=0.5:pix_th=0.10,freezedetect=n=-50dB:d=2.5';
+  const af = memory.SMALL_SERVER
+    ? 'silencedetect=noise=-45dB:d=1.2,volumedetect'
+    : 'silencedetect=noise=-45dB:d=1.2,volumedetect,loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json';
   const analysis = await runCapture('ffmpeg', ['-hide_banner', '-i', filePath,
-    '-vf', 'blackdetect=d=0.5:pix_th=0.10,freezedetect=n=-50dB:d=2.5',
-    '-af', 'silencedetect=noise=-45dB:d=1.2,volumedetect,loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json',
+    '-vf', vf, '-af', af,
     '-f', 'null', '-'], 3 * 60 * 1000).catch((e) => ({ code: -1, err: e.message }));
   const parsed = parseQcStderr(analysis.err);
   const duration = info.duration || expect.seconds || 0;
@@ -399,27 +410,33 @@ async function polishVideo(inputPath, opts = {}) {
   const plan = editPlan({ ...opts, qualityTier: opts.qualityTier });
   const info = await probe(inputPath);
   const duration = info?.duration || opts.seconds || 45;
-  const W = premium ? 1080 : 720; const H = premium ? 1920 : 1280;
+  const W = memory.SMALL_SERVER ? 540 : premium ? 1080 : 720;
+  const H = memory.SMALL_SERVER ? 960 : premium ? 1920 : 1280;
   const id = randomUUID();
   const out = path.join(mediaDir(), `${id}-edited.mp4`);
   const vf = `scale=${W}:${H}:force_original_aspect_ratio=increase,` +
-    `crop=${W}:${H},fps=${premium ? 30 : 25},${plan.grade},` +
-    (premium ? 'hqdn3d=2:1.5:3:2.25,' : '') +
-    `${vgraphics.ffmpegChain({ premium })},` +
+    `crop=${W}:${H},fps=${memory.SMALL_SERVER ? 20 : premium ? 30 : 25},${plan.grade},` +
+    (premium && !memory.SMALL_SERVER ? 'hqdn3d=2:1.5:3:2.25,' : '') +
+    (memory.SMALL_SERVER ? '' : `${vgraphics.ffmpegChain({ premium })},`) +
     `unsharp=5:5:${plan.sharpen}:5:5:0,vignette=angle=${plan.vignette},` +
     `fade=t=in:st=0:d=0.35,fade=t=out:st=${Math.max(0, duration - 0.45).toFixed(2)}:d=0.45,format=yuv420p`;
   const af = 'aresample=44100,highpass=f=80,' +
     (premium ? 'afftdn=nf=-25,equalizer=f=3000:t=q:w=1:g=3,' : '') +
     'acompressor=threshold=0.12:ratio=3:attack=5:release=140:makeup=1.6,' +
-    (premium ? 'loudnorm=I=-14:TP=-1.5:LRA=11,' : '') + 'alimiter=limit=0.95';
+    (premium && !memory.SMALL_SERVER ? 'loudnorm=I=-14:TP=-1.5:LRA=11,' : '') + 'alimiter=limit=0.95';
   const args = ['-y', '-i', inputPath, '-vf', vf];
   if (info?.hasAudio) args.push('-af', af);
   else args.push('-f', 'lavfi', '-i',
     'anullsrc=channel_layout=stereo:sample_rate=44100', '-shortest');
-  args.push('-c:v', 'libx264', '-preset', premium ? 'faster' : 'veryfast',
-    '-x264-params', 'threads=2:rc-lookahead=10:sync-lookahead=0:ref=2:bframes=2',
-    '-maxrate', premium ? '6000k' : '2500k', '-bufsize', premium ? '12000k' : '5000k',
-    '-crf', premium ? '18' : '23', '-profile:v', 'high', '-pix_fmt', 'yuv420p',
+  args.push('-c:v', 'libx264',
+    '-preset', memory.SMALL_SERVER ? 'ultrafast' : premium ? 'faster' : 'veryfast',
+    '-x264-params', memory.SMALL_SERVER
+      ? 'threads=1:rc-lookahead=0:sync-lookahead=0:ref=1:bframes=0'
+      : 'threads=2:rc-lookahead=10:sync-lookahead=0:ref=2:bframes=2',
+    '-maxrate', memory.SMALL_SERVER ? '1200k' : premium ? '6000k' : '2500k',
+    '-bufsize', memory.SMALL_SERVER ? '2400k' : premium ? '12000k' : '5000k',
+    '-crf', memory.SMALL_SERVER ? '25' : premium ? '18' : '23',
+    '-profile:v', 'high', '-pix_fmt', 'yuv420p',
     '-c:a', 'aac', '-b:a', premium ? '192k' : '128k',
     '-movflags', '+faststart', out);
   const { code, err } = await runCapture('ffmpeg', args, 12 * 60 * 1000);

@@ -145,6 +145,10 @@ function drain(lane) {
   if (lanes.maker.active > 0 && lane === 'distributor') limit = Math.min(limit, 2);
   if (lanes.maker.active > 0 && lane === 'voice') limit = Math.min(limit, 1);
   if (lanes.maker.active > 0 && lane === 'guardian') limit = Math.min(limit, 1);
+  // 512MB: render ke beech dusri lane bilkul serial-band (clone bhi
+  // nahi) — job queue me safe rehta hai, maker khatam hote hi
+  // neeche sab lane dobara drain hoti hain. OOM loop rokna pehle.
+  if (memory.SMALL_SERVER && lanes.maker.active > 0 && lane !== 'maker') limit = 0;
   while (L.active < limit && L.pending.length) {
     const id = L.pending.shift();
     if (L.active >= clones.BASE_WORKERS[lane]) L.clonesSpawnedTotal += 1;
@@ -160,6 +164,10 @@ function drain(lane) {
         memory.tryGc();
       }
       drain(lane);
+      if (lane === 'maker') {
+        // Render khatam: ruki hui lane ab chal sakti hain.
+        drain('distributor'); drain('voice'); drain('guardian');
+      }
     });
   }
 }

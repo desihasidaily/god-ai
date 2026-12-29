@@ -33,6 +33,7 @@
  * karte hain, alag bhaari lane nahi.
  */
 const editor = require('./editor');
+const memory = require('./memory'); // 512MB profile 540 wide hai, warn/remake nahi
 const sound = require('./sound'); // listen-back loudness/balance verdict
 
 const VERIFY_AGENTS = [
@@ -198,7 +199,7 @@ function verifyVisual({ video, qc, qualityTier } = {}) {
   }
   const w = m.width || video?.editing?.width || null;
   const h = m.height || video?.editing?.height || null;
-  const wantW = premium ? 1080 : 720;
+  const wantW = memory.SMALL_SERVER ? 540 : premium ? 1080 : 720;
   c.check('resolution', !!w && w >= wantW * 0.9, 15,
     w ? `${w}x${h}` : 'resolution measure nahi hui');
   if (w && w < wantW * 0.9) {

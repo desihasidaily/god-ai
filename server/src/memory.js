@@ -32,6 +32,22 @@ const VOICE_MAX_RSS_RATIO = HIGH_RATIO;
 
 const round1 = (n) => Math.round(n * 10) / 10;
 
+// Chhota server (Render free 512MB): render profile, verify, clones
+// aur civilization save — sab isi ek flag se halke mode me jate hain.
+// Bada server (GOD_MEMORY_LIMIT_MB > 640) aate hi pura quality wapas.
+const SMALL_SERVER = LIMIT_MB <= 640;
+
+// Render chal raha hai ya nahi (counter, nested-safe). Civilization
+// snapshot save aur dusri lane isse dekh kar render ke beech me
+// bhaari kaam nahi karte — 29 Dec OOM loop ki ek wajah yahi thi.
+let renderActiveCount = 0;
+function beginRender() { renderActiveCount += 1; return renderActiveCount; }
+function endRender() {
+  renderActiveCount = Math.max(0, renderActiveCount - 1);
+  return renderActiveCount;
+}
+function isRenderActive() { return renderActiveCount > 0; }
+
 function memoryStatus(usage = process.memoryUsage(), limitMb = LIMIT_MB) {
   const rssMb = usage.rss / MB;
   const ratio = rssMb / limitMb;
@@ -249,7 +265,8 @@ async function cleanupTemp(dir, { maxAgeMs = 2 * 3600 * 1000,
 }
 
 module.exports = {
-  LIMIT_MB, MAKER_MAX_RSS_RATIO, VOICE_MAX_RSS_RATIO, WARN_RATIO,
+  LIMIT_MB, SMALL_SERVER, beginRender, endRender, isRenderActive,
+  MAKER_MAX_RSS_RATIO, VOICE_MAX_RSS_RATIO, WARN_RATIO,
   HIGH_RATIO, memoryStatus, tryGc, pruneMap,
   hashFile, hashFileRange, fileBlob, fileRangeBlob, downloadToFile,
   cleanupTemp, isTempName,
