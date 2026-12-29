@@ -658,6 +658,15 @@ async function handler(req, res) {
           message: e.message2 || 'Payment abhi start nahi ho paya. Paisa nahi kata hai — thodi der baad phir try karo.' });
       }
     }
+    // GOD AI live donation shoutouts (public, naam+amount sirf):
+    // vertical-live encoder poll karta hai, paisa confirm hote hi
+    // donor ka naam live par announce hota hai. Rate-limit normal
+    // bucket (120/min/IP) + payments.js me 10s cache.
+    if (req.method === 'GET' && path === '/api/donation-shoutouts') {
+      return send(res, 200, await payments.listDonationShoutouts(null, {
+        since: url.searchParams.get('since') || '',
+        limit: url.searchParams.get('limit') || 20 }));
+    }
     if (req.method === 'POST' && path === '/api/payments/verify') {
       const body = await readJson(req);
       try {
@@ -860,6 +869,7 @@ async function handler(req, res) {
         'POST /api/activate', 'GET /api/activate/status', 'POST /api/report', 'GET /api/report/:id', 'GET /api/admin/reports (x-admin-key)', 'POST /api/connect-key', 'GET /api/connect-key/status', 'GET /api/admin/overview (x-admin-key)',
         'GET /api/accounts?email=', 'GET|POST /api/schedule', 'POST /api/cron/tick (x-cron-secret)',
         'POST /api/payments/create-order', 'POST /api/payments/verify',
+        'GET /api/donation-shoutouts',
         'GET /media/:file.(mp4|mp3|wav|ogg) (Range stream)', 'GET /privacy', 'GET /terms', 'GET /data-deletion', 'GET /api/cron/wake'],
     });
   } catch (err) {

@@ -22,7 +22,7 @@
  * owner ne khud dala). Key ID public hai, website/app me reh sakta hai.
  * Secret kabhi code, website, app ya chat me nahi jata.
  */
-const { createHmac, timingSafeEqual, randomUUID } = require('node:crypto');
+const { createHmac, createHash, timingSafeEqual, randomUUID } = require('node:crypto');
 const { config } = require('./config');
 const store = require('./store');
 const { channelNameStep } = require('./manager');
@@ -71,6 +71,15 @@ const PRODUCTS = {
   civ_donation: { id: 'civ_donation', kind: 'donation',
     label: 'AI Civilization Support', amountPaise: null,
     source: 'ai-civilization', appName: 'AI Civilization', receiptPrefix: 'civ',
+    minAmountPaise: 1000, maxAmountPaise: 10000000 },
+  /* GOD AI voluntary support / live gift — chhota amount (₹10 se),
+     donor choose karta hai, server validate karta hai. Donation se koi
+     plan/premium unlock nahi hota; free plan free rehta hai. Donor ka
+     naam/message record hota hai taaki live par shoutout diya ja sake
+     (payment confirm hone ke baad, instant guarantee nahi). */
+  god_donation: { id: 'god_donation', kind: 'donation',
+    label: 'GOD AI Support Donation', amountPaise: null,
+    source: 'god-ai-live', appName: 'GOD AI', receiptPrefix: 'god',
     minAmountPaise: 1000, maxAmountPaise: 10000000 },
   /* House Plan 3D model download — fixed ₹100, server-locked amount.
      Viewing/editing/screenshot stay free; verified payment unlocks
@@ -385,6 +394,9 @@ async function verifyPayment(input = {}, deps) {
       status: 'verified', paymentId, verifiedAt: now.toISOString(),
       premiumUntil, activePlan, paymentFetch,
     });
+    if (product.id === 'god_donation') {
+      await recordDonationShoutout(deps, record, paymentId, now);
+    }
     if (product.id === 'civ_donation') {
       // Paisa owner ke Razorpay me gaya; civilization ko khabar + coins.
       try { await require('./civilization').recordSupport(product.amountPaise / 100); }
@@ -395,6 +407,74 @@ async function verifyPayment(input = {}, deps) {
     if (mewBalance) resp.paidCoinBalance = mewBalance.paidCoins;
     return resp;
   });
+}
+
+
+/* ---------- GOD AI live donation shoutout ----------
+   Paisa confirm (signature verified) hote hi shoutout event record
+   hota hai; vertical-live encoder public endpoint poll karke naam
+   screen + awaaz me announce karta hai. Public jawab me sirf naam +
+   amount + time — email/payment id kabhi nahi. Naam wahi safety
+   filter se guzarta hai jo live chat names par lagta hai. */
+function safeShoutoutName(raw) {
+  const n = String(raw || '').normalize('NFC')
+    .replace(/https?:\/\/\S+/gi, '')
+    .replace(/[<>{}[\]\\|@#$%^*_=+~`]/g, '')
+    .replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (!n || /^(.)\1{5,}$/.test(n)) return null;
+  if (/\b(fuck|sex|porn|randi|madarchod|bhenchod|chutiya|gandu)\b/i.test(n)) return null;
+  return n;
+}
+async function recordDonationShoutout(deps, record, paymentId, now) {
+  const st = storeOf(deps);
+  if (typeof st.createRecord !== 'function') return null;
+  const event = {
+    eventId: createHash('sha256').update(String(paymentId)).digest('hex').slice(0, 24),
+    donorName: safeShoutoutName(record.donorName) || 'Ek Supporter',
+    amountRupees: record.amountPaise / 100,
+    verifiedAt: now.toISOString(),
+  };
+  try { await st.createRecord('donation_shoutout', event); return event; }
+  catch { return null; } // shoutout record fail ho toh payment phir bhi verified hai
+}
+let shoutoutCache = { at: 0, events: null };
+async function listDonationShoutouts(deps, opts = {}) {
+  const sinceMs = Date.parse(opts.since || '');
+  const limit = Math.min(20, Math.max(1, Number(opts.limit) || 20));
+  let events = shoutoutCache.events;
+  if (!events || Date.now() - shoutoutCache.at > 10000) {
+    const st = storeOf(deps);
+    let rows = [];
+    if (typeof st.listRecords === 'function') {
+      rows = await st.listRecords('donation_shoutout', 50).catch(() => []);
+    }
+    if (!rows || !rows.length) {
+      // Fallback: verified god_donation payment records se banao
+      // (purana store / event record miss ho gaya ho toh bhi naam aaye).
+      const pays = typeof st.listPaymentRecords === 'function'
+        ? await st.listPaymentRecords(200).catch(() => []) : [];
+      rows = (pays || []).filter((r) => r && r.product === 'god_donation' &&
+        r.status === 'verified' && r.verifiedAt).map((r) => ({
+        eventId: createHash('sha256').update(String(r.paymentId || r.orderId))
+          .digest('hex').slice(0, 24),
+        donorName: safeShoutoutName(r.donorName) || 'Ek Supporter',
+        amountRupees: r.amountPaise / 100, verifiedAt: r.verifiedAt }));
+    }
+    const seen = new Set();
+    events = (rows || []).filter((r) => r && r.eventId && !seen.has(r.eventId) &&
+      seen.add(r.eventId)).map((r) => ({
+      id: String(r.eventId),
+      name: safeShoutoutName(r.donorName) || 'Ek Supporter',
+      amountRupees: Number(r.amountRupees) || 0,
+      at: r.verifiedAt || r.createdAt || null }))
+      .filter((e) => e.at && e.amountRupees > 0)
+      .sort((a, b) => String(a.at).localeCompare(String(b.at)));
+    shoutoutCache = { at: Date.now(), events };
+  }
+  const fresh = Number.isFinite(sinceMs)
+    ? events.filter((e) => Date.parse(e.at) > sinceMs) : events;
+  return { ok: true, shoutouts: fresh.slice(-limit),
+    serverTime: new Date().toISOString() };
 }
 
 function verifiedResponse(record, product, alreadyVerified) {
@@ -431,4 +511,5 @@ function verifiedResponse(record, product, alreadyVerified) {
 }
 
 module.exports = { PRODUCTS, DONATION_MIN_RUPEES, DONATION_MAX_RUPEES,
-  configured, createOrder, verifyPayment, expectedSignature, signatureOk };
+  configured, createOrder, verifyPayment, expectedSignature, signatureOk,
+  safeShoutoutName, listDonationShoutouts };
