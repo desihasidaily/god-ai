@@ -142,7 +142,10 @@ async function planForEmail(email, schedule) {
 async function buildPack(email, schedule, date, topicKey) {
   const plan = await planForEmail(email, schedule);
   const dayNumber = Math.floor(Date.parse(`${date}T12:00:00Z`) / 86400000);
-  const long = schedule.longVideoEveryDays > 0 &&
+  // 29 Dec: 150s long render OOM-killed the 512MB server repeatedly;
+  // long only on a bigger server, short daily until then.
+  const long = require('./memory').LIMIT_MB > 640 &&
+    schedule.longVideoEveryDays > 0 &&
     dayNumber % schedule.longVideoEveryDays === 0;
   const seconds = Math.min(schedule.maxDurationSeconds || 180,
     long ? 150 : (schedule.durationSeconds || 45));
@@ -151,7 +154,7 @@ async function buildPack(email, schedule, date, topicKey) {
   // se seekhne ke liye) aur live category signal (fail ho toh null).
   let topicHistory = [];
   if (!topicKey) {
-    const jobs = await store.listJobs({ limit: 200 }).catch(() => []);
+    const jobs = await store.listJobs({ limit: 60 }).catch(() => []);
     topicHistory = jobs
       .filter((j) => j.status === 'done' &&
         String((j.payload || {}).email || '').toLowerCase() === email &&
@@ -229,7 +232,8 @@ async function buildPack(email, schedule, date, topicKey) {
 }
 /** Every AI key the user connected — content tries them in order. */
 const aiKeys = (keys) => ({ geminiKey: keys.gemini, claudeKey: keys.claude,
-  grokKey: keys.grok, openaiKey: keys.openai, hfToken: keys.huggingface });
+  grokKey: keys.grok, openaiKey: keys.openai, groqKey: keys.groq,
+  hfToken: keys.huggingface });
 
 async function renderPack(email, schedule, pack, seconds, keys, date) {
   const plan = await planForEmail(email, schedule);
@@ -390,7 +394,7 @@ const videoMeta = (video) => ({ fileName: video.fileName, plan: video.plan || nu
   storage: video.storage || null });
 
 async function findJob(type, email, date, excludeId) {
-  const jobs = await store.listJobs({ limit: 200 }).catch(() => []);
+  const jobs = await store.listJobs({ limit: 60 }).catch(() => []);
   return jobs.find((j) => j.type === type && j.status === 'done' && j.id !== excludeId &&
     String((j.payload || {}).email || '').toLowerCase() === email &&
     ((j.payload || {}).date === date || (j.result || {}).date === date ||
@@ -766,7 +770,7 @@ async function runJob(job) {
       const pending = state.pendingAnalytics || [];
       const entry = pending.find((x) => x.date === p.date) || p.post || null;
       if (!entry) return { placeholder: false, status: 'no_pending_entry' };
-      const jobs = await store.listJobs({ limit: 200 }).catch(() => []);
+      const jobs = await store.listJobs({ limit: 60 }).catch(() => []);
       const history = jobs
         .filter((j) => j.status === 'done' &&
           String((j.payload || {}).email || '').toLowerCase() === email &&

@@ -15,9 +15,9 @@ async function userKey(email, provider) {
 }
 /** All keys a render/content job for this user may use (per-user connected keys). */
 async function keysFor(email) {
-  const [eleven, gemini, claude, openai, grok, hf, pexels, pixabay] = await Promise.all([
+  const [eleven, gemini, claude, openai, grok, groq, hf, pexels, pixabay] = await Promise.all([
     userKey(email, 'elevenlabs'), userKey(email, 'gemini'), userKey(email, 'claude'),
-    userKey(email, 'openai'), userKey(email, 'grok'),
+    userKey(email, 'openai'), userKey(email, 'grok'), userKey(email, 'groq'),
     userKey(email, 'huggingface'), userKey(email, 'pexels'), userKey(email, 'pixabay')]);
   return {
     elevenlabs: eleven.key || config.keys.elevenlabs,
@@ -26,6 +26,8 @@ async function keysFor(email) {
     claude: claude.key || config.keys.claude,
     openai: openai.key || config.keys.openai,
     grok: grok.key || config.keys.grok,
+    // User's own Groq key first, else owner GROQ_API_KEY free tier.
+    groq: groq.key || config.keys.groq,
     huggingface: hf.key || config.keys.huggingface,
     pexels: pexels.key || config.keys.pexels,
     pixabay: pixabay.key || config.keys.pixabay,

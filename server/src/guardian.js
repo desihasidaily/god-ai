@@ -238,11 +238,14 @@ async function runGuardian(deps = {}) {
   const actions = [];
   const queued = [];
   try {
-    const [jobs, reports, users] = await Promise.all([
-      db.listJobs({ limit: 200 }).catch(() => []),
+    const [runningJobs, failedJobs, recentJobs, reports, users] = await Promise.all([
+      db.listJobs({ status: 'running', limit: 50 }).catch(() => []),
+      db.listJobs({ status: 'failed', limit: 50 }).catch(() => []),
+      db.listJobs({ limit: 60 }).catch(() => []),
       db.listProblemReports(100).catch(() => []),
       db.listUsers(200).catch(() => []),
     ]);
+    const jobs = [...new Map([...runningJobs, ...failedJobs, ...recentJobs].map((j) => [j.id, j])).values()];
     const issues = diagnose({ jobs, reports, users, now: nowMs });
     const byId = new Map(jobs.map((j) => [j.id, j]));
 

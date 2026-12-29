@@ -14,6 +14,11 @@ const envFileStatus = require('./env').loadEnv();
 // HuggingFace) are NOT server env vars: each user connects their own key
 // in GOD AI and it is stored encrypted (see keys.js). The empty strings
 // below keep the config shape for those per-user fallbacks.
+// ONE exception (29 Dec 2026): owner Groq free tier (GROQ_API_KEY env).
+// It is tried only AFTER a user's own connected AI keys, so users with
+// their own key never burn the owner's shared free quota; users with no
+// AI key get a real Groq script instead of the story-bank template.
+// Absent env = exactly the old behaviour. Value never logged/returned.
 const bool = (v) => Boolean(v && String(v).trim());
 
 const config = {
@@ -62,6 +67,7 @@ const config = {
     claude: false,
     openai: false,
     grok: false,
+    groq: bool(process.env.GROQ_API_KEY), // owner free tier, see above
     elevenlabs: false,
     pexels: false,
     pixabay: false,
@@ -86,6 +92,8 @@ const config = {
     claude: '',
     openai: '',
     grok: '',
+    groq: String(process.env.GROQ_API_KEY || '').trim(),
+    groqModel: String(process.env.GROQ_MODEL || 'llama-3.3-70b-versatile').trim(),
     claudeModel: 'claude-3-5-haiku-latest',
     openaiModel: 'gpt-4o-mini',
     grokModel: 'grok-3-mini',
@@ -95,6 +103,30 @@ const config = {
     huggingface: '',
     hfModel: 'meta-llama/Llama-3.1-8B-Instruct',
     elevenVoiceId: '21m00Tcm4TlvDq8ikWAM',
+  },
+  // Free-server integrations (29 Dec 2026). Every entry is OPTIONAL and
+  // gated by its env vars: unset = feature off, old behaviour unchanged.
+  // These are SEPARATE services, not pooled RAM: Upstash=shared cache,
+  // Turso=small SQLite data (JyotirAI/GOD lookups), Neon/Aiven=Postgres
+  // backup/overflow (no pg driver bundled; Supabase stays source of
+  // truth until a migration is deliberately done), Lightning=premake
+  // render worker (see free-servers/INTEGRATION-PLAN.md; do NOT run a
+  // second full server until job claiming is atomic).
+  freeServers: {
+    upstash: {
+      url: String(process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/$/, ''),
+      token: String(process.env.UPSTASH_REDIS_REST_TOKEN || '').trim(),
+    },
+    turso: {
+      url: String(process.env.TURSO_DATABASE_URL || '').trim().replace(/\/$/, ''),
+      authToken: String(process.env.TURSO_AUTH_TOKEN || '').trim(),
+    },
+    neon: { databaseUrl: String(process.env.NEON_DATABASE_URL || '').trim() },
+    aiven: { databaseUrl: String(process.env.AIVEN_DATABASE_URL || '').trim() },
+    lightning: {
+      workerUrl: String(process.env.LIGHTNING_WORKER_URL || '').trim().replace(/\/$/, ''),
+      workerToken: String(process.env.LIGHTNING_WORKER_TOKEN || '').trim(),
+    },
   },
   render: {
     width: 720,
@@ -108,6 +140,13 @@ const config = {
 };
 
 config.supabase.configured = bool(config.supabase.url && config.supabase.serviceRoleKey);
+config.freeServers.upstash.configured = bool(
+  config.freeServers.upstash.url && config.freeServers.upstash.token);
+config.freeServers.turso.configured = bool(
+  config.freeServers.turso.url && config.freeServers.turso.authToken);
+config.freeServers.neon.configured = bool(config.freeServers.neon.databaseUrl);
+config.freeServers.aiven.configured = bool(config.freeServers.aiven.databaseUrl);
+config.freeServers.lightning.configured = bool(config.freeServers.lightning.workerUrl);
 config.telegramStorage.configured = bool(
   config.telegramStorage.botToken && config.telegramStorage.channelId);
 
@@ -135,6 +174,15 @@ function publicStatus() {
       meta: bool(config.oauth.metaAppId && config.oauth.metaAppSecret),
     },
     providersConfigured: config.providers,
+    // Booleans only — free-server URLs/tokens/keys never leave the server.
+    freeServers: {
+      groq: bool(config.keys.groq),
+      upstashCache: config.freeServers.upstash.configured,
+      turso: config.freeServers.turso.configured,
+      neon: config.freeServers.neon.configured,
+      aiven: config.freeServers.aiven.configured,
+      lightningWorker: config.freeServers.lightning.configured,
+    },
     apiKeyRequired: bool(config.apiKey),
     adminConfigured: bool(config.adminKey),
     tokenEncryptionConfigured: bool(config.tokenEncryptionKey),

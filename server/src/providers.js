@@ -42,6 +42,7 @@ async function youtubeUpload(account, { filePath, title, description, tags, cate
         snippet: { title: String(title).slice(0, 100), description: description || '',
           tags: tags || [], categoryId: categoryId || '24' },
         status: { privacyStatus: publishAt ? 'private' : privacy, selfDeclaredMadeForKids: false,
+          containsSyntheticMedia: true,
           ...(publishAt ? { publishAt } : {}) },
       }),
     });

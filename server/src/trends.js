@@ -1,5 +1,6 @@
 'use strict';
 const memory = require('./memory'); // cache cap
+const cache = require('./cache'); // optional Upstash shared cache (fail-open)
 /**
  * Trend Topic Picker — GOD AI khud topic chunta hai (owner rule
  * 26 Dec 2026), poora original system:
@@ -127,6 +128,11 @@ let liveCache = { at: 0, value: null };
 async function fetchLiveTrendSignals({ fetchImpl = fetch, geo = 'IN',
   timeoutMs = 4000, now = Date.now() } = {}) {
   if (liveCache.value && now - liveCache.at < 6 * 3600 * 1000) return liveCache.value;
+  // Shared cache: another free server (Render/Cloady/Lightning) may have
+  // fetched this in the last 6h. Unconfigured/failing Upstash = null here
+  // and the normal RSS fetch below runs. Never blocks the post.
+  const shared = await cache.getJSON(`god:trends:live:${geo}`).catch(() => null);
+  if (shared && shared.weights) { liveCache = { at: now, value: shared }; return shared; }
   try {
     const res = await fetchImpl(
       `https://trends.google.com/trending/rss?geo=${encodeURIComponent(geo)}`,
@@ -139,6 +145,7 @@ async function fetchLiveTrendSignals({ fetchImpl = fetch, geo = 'IN',
     if (!titles.length) return null;
     const value = { ...liveSignalsFromTitles(titles), source: 'google_trends_rss_categories' };
     liveCache = { at: now, value };
+    cache.setJSON(`god:trends:live:${geo}`, value, 6 * 3600).catch(() => {});
     return value;
   } catch { return null; }
 }

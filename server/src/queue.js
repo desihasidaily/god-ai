@@ -189,7 +189,20 @@ async function resumeQueued() {
   try {
     const jobs = await store.listJobs({ status: 'queued', limit: 100 });
     jobs.forEach((j) => enqueue(j.id, j.type));
-    return jobs.length;
+    // 29 Dec: OOM/restart leaves jobs 'running' forever (maker idle,
+    // users waiting). On boot, stale running maker jobs are orphans
+    // from the dead process — requeue them (not civilization records).
+    let revived = 0;
+    const running = await store.listJobs({ status: 'running', limit: 50 }).catch(() => []);
+    for (const j of running) {
+      const age = Date.now() - (Date.parse(j.updatedAt || j.createdAt) || 0);
+      if (age > 15 * 60 * 1000 && j.type !== 'problem_solver' &&
+          !(j.payload && j.payload.kind)) {
+        await store.updateJob(j.id, { status: 'queued', attempts: 0, error: null }).catch(() => {});
+        enqueue(j.id, j.type); revived += 1;
+      }
+    }
+    return jobs.length + revived;
   } catch {
     return 0; // store not ready yet; API still serves
   }

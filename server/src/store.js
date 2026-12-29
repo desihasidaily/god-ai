@@ -72,7 +72,10 @@ async function listJobs({ status, limit = 50 } = {}) {
   const capped = Math.min(200, Math.max(1, Number(limit) || 50));
   if (config.supabase.configured) {
     const filter = status ? `&status=eq.${encodeURIComponent(status)}` : '';
-    const rows = await supabase(`jobs?select=*&order=created_at.desc&limit=${capped}${filter}`);
+    // 29 Dec OOM: civilization world backups (huge payload, every 15m)
+    // were inside every listJobs(200) — Node RAM + Supabase timeout.
+    const noCiv = '&or=(payload->>kind.is.null,payload->>kind.neq.civilization_world_backup)';
+    const rows = await supabase(`jobs?select=*&order=created_at.desc&limit=${capped}${filter}${noCiv}`);
     return rows.map(fromRow);
   }
   return [...memory.values()]
@@ -301,7 +304,7 @@ async function getSchedule(email) {
    Stored in god_connected_accounts as provider='key:<name>', the key
    AES-256-GCM encrypted in access_token_encrypted (crypto.js, encrypted
    by the caller). This layer never sees or logs the plaintext key. */
-const KEY_PROVIDERS = ['elevenlabs', 'gemini', 'claude', 'openai', 'grok',
+const KEY_PROVIDERS = ['elevenlabs', 'gemini', 'claude', 'openai', 'grok', 'groq',
   'pexels', 'pixabay', 'huggingface', 'googletts'];
 async function saveProviderKey(email, provider, encryptedKey, meta = {}) {
   const rec = await saveAccount({ email, provider: `key:${provider}`, accountId: '',

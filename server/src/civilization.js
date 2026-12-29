@@ -447,7 +447,7 @@ function catchUp() {
 }
 async function save(force = false) {
   if (!W || saving) return;
-  if (!force && Date.now() - lastSaveAt < 5 * 60 * 1000) return; // 29 Dec: har minute bada snapshot = RAM dabav
+  if (!force && Date.now() - lastSaveAt < 15 * 60 * 1000) return; // 29 Dec: bada snapshot render ke time RAM dabav
   saving = true;
   try {
     if (recordId) await store.updateRecord(recordId, { world: W }); // deep-copy nahi, stringify sync hai

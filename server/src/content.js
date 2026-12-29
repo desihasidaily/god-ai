@@ -7,7 +7,8 @@
  *   -> CTA (one genuine comment question)
  *
  * Sources, in order: whichever AI key the user really connected
- * (Gemini -> Claude -> Grok -> OpenAI -> HuggingFace), else the
+ * (Gemini -> Claude -> Grok -> OpenAI -> owner Groq free tier ->
+ * HuggingFace), else the
  * built-in original story bank. A provider is only claimed in
  * pack.source when its API really returned the pack — never faked.
  *
@@ -423,13 +424,16 @@ const grokPack = (topic, opts) => chatPack(topic, opts, { source: 'grok',
 const openaiPack = (topic, opts) => chatPack(topic, opts, { source: 'openai',
   url: 'https://api.openai.com/v1/chat/completions', key: opts.openaiKey,
   model: opts.openaiModel || config.keys.openaiModel });
+const groqPack = (topic, opts) => chatPack(topic, opts, { source: 'groq',
+  url: 'https://api.groq.com/openai/v1/chat/completions', key: opts.groqKey,
+  model: opts.groqModel || config.keys.groqModel });
 const huggingFacePack = (topic, opts) => chatPack(topic, opts, { source: 'huggingface',
   url: 'https://router.huggingface.co/v1/chat/completions', key: opts.hfToken,
   model: opts.hfModel || config.keys.hfModel });
 
 const QUALITY_PASS = 75;
 async function makePack({ topicKey, language = 'hi', long = false, seconds, allowedTopics,
-  seed, geminiKey, claudeKey, grokKey, openaiKey, hfToken, date, qualityTier,
+  seed, geminiKey, claudeKey, grokKey, openaiKey, groqKey, hfToken, date, qualityTier,
   niche, topicHistory, topicPerformance, liveTrendSignals,
   instagramTrendSignals } = {}) {
   // Premium: script gate 90 aur saare connected AI try karke BEST script
@@ -453,6 +457,8 @@ async function makePack({ topicKey, language = 'hi', long = false, seconds, allo
     claudeKey: claudeKey || config.keys.claude,
     grokKey: grokKey || config.keys.grok,
     openaiKey: openaiKey || config.keys.openai,
+    // Owner Groq free tier (env) or the user's own connected Groq key.
+    groqKey: groqKey || config.keys.groq,
     hfToken: hfToken || config.keys.huggingface };
   // Only providers the user really connected (or owner env) are tried;
   // any failure (quota/billing/model) falls through, post never stops.
@@ -464,6 +470,7 @@ async function makePack({ topicKey, language = 'hi', long = false, seconds, allo
     opts.claudeKey && (() => claudePack(topic, opts)),
     opts.grokKey && (() => grokPack(topic, opts)),
     opts.openaiKey && (() => openaiPack(topic, opts)),
+    opts.groqKey && (() => groqPack(topic, opts)),
     opts.hfToken && (() => huggingFacePack(topic, opts)),
   ].filter(Boolean);
   let best = null;
@@ -504,4 +511,4 @@ module.exports = { TOPICS, STORIES, topicForDate, templatePack, makePack, hookFo
   CINEMATIC_3D_KEYWORDS, cinematicVisualPrompt, packPrompt,
   WORDS_PER_SEC, OUTRO_SECONDS, targetWords, scriptWords, estVoiceSeconds, expandScript,
   trendAngle, scorePack, improvePack, QUALITY_PASS,
-  claudePack, grokPack, openaiPack, huggingFacePack, replyFor, _setFetch };
+  claudePack, groqPack, grokPack, openaiPack, huggingFacePack, replyFor, _setFetch };
