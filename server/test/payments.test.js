@@ -364,3 +364,27 @@ test('god donation shoutout: verify par event, public list me naam+amount sirf',
   assert.equal(payments.safeShoutoutName('http://spam.example'), null);
   assert.equal(payments.safeShoutoutName('Rahul Sharma'), 'Rahul Sharma');
 });
+
+test('sanatan + civ shoutout: product filter, god list me nahi aata', async () => {
+  for (const [product, name, amount] of [
+    ['sanatan_donation', 'Meena Devi', 51],
+    ['civ_donation', 'Arjun', 20]]) {
+    const st = fakeStore();
+    await payments.createOrder({ product, amountRupees: amount,
+      donorName: name, email: 'donor@example.com' }, deps(st, amount * 100));
+    const body = { razorpay_order_id: 'order_TEST123',
+      razorpay_payment_id: 'pay_' + product.replace('_','').toUpperCase() + '1',
+      razorpay_signature: sig('order_TEST123', 'pay_' + product.replace('_','').toUpperCase() + '1') };
+    // fakeFetch payment id alag hai; signature-only path chalega
+    await payments.verifyPayment(body, deps(st, amount * 100));
+    const list = await payments.listDonationShoutouts({ storeImpl: st },
+      { product });
+    assert.equal(list.product, product);
+    assert.equal(list.shoutouts.length, 1);
+    assert.equal(list.shoutouts[0].name, name);
+    assert.equal(list.shoutouts[0].product, product);
+    assert.ok(!JSON.stringify(list).includes('donor@example.com'));
+    const god = await payments.listDonationShoutouts({ storeImpl: st }, {});
+    assert.equal(god.shoutouts.length, 0, 'default god list alag rehti hai');
+  }
+});
