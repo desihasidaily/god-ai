@@ -665,6 +665,7 @@ async function handler(req, res) {
     if (req.method === 'GET' && path === '/api/donation-shoutouts') {
       return send(res, 200, await payments.listDonationShoutouts(null, {
         since: url.searchParams.get('since') || '',
+        product: url.searchParams.get('product') || 'god_donation',
         limit: url.searchParams.get('limit') || 20 }));
     }
     if (req.method === 'POST' && path === '/api/payments/verify') {

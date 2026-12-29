@@ -398,7 +398,7 @@ async function verifyPayment(input = {}, deps) {
       status: 'verified', paymentId, verifiedAt: now.toISOString(),
       premiumUntil, activePlan, paymentFetch,
     });
-    if (product.id === 'god_donation') {
+    if (SHOUTOUT_PRODUCTS.has(product.id)) {
       await recordDonationShoutout(deps, record, paymentId, now);
     }
     if (product.id === 'civ_donation') {
@@ -420,6 +420,7 @@ async function verifyPayment(input = {}, deps) {
    screen + awaaz me announce karta hai. Public jawab me sirf naam +
    amount + time — email/payment id kabhi nahi. Naam wahi safety
    filter se guzarta hai jo live chat names par lagta hai. */
+const SHOUTOUT_PRODUCTS = new Set(['god_donation', 'sanatan_donation', 'civ_donation']);
 function safeShoutoutName(raw) {
   const n = String(raw || '').normalize('NFC')
     .replace(/https?:\/\/\S+/gi, '')
@@ -434,15 +435,19 @@ async function recordDonationShoutout(deps, record, paymentId, now) {
   if (typeof st.createRecord !== 'function') return null;
   const event = {
     eventId: createHash('sha256').update(String(paymentId)).digest('hex').slice(0, 24),
+    product: record.product,
+    source: record.source || (PRODUCTS[record.product] || {}).source || null,
     donorName: safeShoutoutName(record.donorName) || 'Ek Supporter',
     amountRupees: record.amountPaise / 100,
     verifiedAt: now.toISOString(),
   };
-  try { await st.createRecord('donation_shoutout', event); return event; }
+  try { await st.createRecord('donation_shoutout', event);
+    shoutoutCache = { at: 0, events: null }; return event; }
   catch { return null; } // shoutout record fail ho toh payment phir bhi verified hai
 }
 let shoutoutCache = { at: 0, events: null };
 async function listDonationShoutouts(deps, opts = {}) {
+  const product = SHOUTOUT_PRODUCTS.has(opts.product) ? opts.product : 'god_donation';
   const sinceMs = Date.parse(opts.since || '');
   const limit = Math.min(20, Math.max(1, Number(opts.limit) || 20));
   let events = shoutoutCache.events;
@@ -452,32 +457,35 @@ async function listDonationShoutouts(deps, opts = {}) {
     if (typeof st.listRecords === 'function') {
       rows = await st.listRecords('donation_shoutout', 50).catch(() => []);
     }
-    if (!rows || !rows.length) {
-      // Fallback: verified god_donation payment records se banao
-      // (purana store / event record miss ho gaya ho toh bhi naam aaye).
-      const pays = typeof st.listPaymentRecords === 'function'
-        ? await st.listPaymentRecords(200).catch(() => []) : [];
-      rows = (pays || []).filter((r) => r && r.product === 'god_donation' &&
-        r.status === 'verified' && r.verifiedAt).map((r) => ({
-        eventId: createHash('sha256').update(String(r.paymentId || r.orderId))
-          .digest('hex').slice(0, 24),
-        donorName: safeShoutoutName(r.donorName) || 'Ek Supporter',
-        amountRupees: r.amountPaise / 100, verifiedAt: r.verifiedAt }));
-    }
+    // Fallback merge: verified donation payment records (purane event
+    // records me product nahi tha = god_donation maana jata hai).
+    const pays = typeof st.listPaymentRecords === 'function'
+      ? await st.listPaymentRecords(200).catch(() => []) : [];
+    const fromPays = (pays || []).filter((r) => r &&
+      SHOUTOUT_PRODUCTS.has(r.product) && r.status === 'verified' &&
+      r.verifiedAt).map((r) => ({
+      eventId: createHash('sha256').update(String(r.paymentId || r.orderId))
+        .digest('hex').slice(0, 24),
+      product: r.product, source: r.source || null,
+      donorName: safeShoutoutName(r.donorName) || 'Ek Supporter',
+      amountRupees: r.amountPaise / 100, verifiedAt: r.verifiedAt }));
     const seen = new Set();
-    events = (rows || []).filter((r) => r && r.eventId && !seen.has(r.eventId) &&
-      seen.add(r.eventId)).map((r) => ({
-      id: String(r.eventId),
-      name: safeShoutoutName(r.donorName) || 'Ek Supporter',
-      amountRupees: Number(r.amountRupees) || 0,
-      at: r.verifiedAt || r.createdAt || null }))
+    events = [...(rows || []), ...fromPays]
+      .filter((r) => r && r.eventId && !seen.has(r.eventId) && seen.add(r.eventId))
+      .map((r) => ({
+        id: String(r.eventId),
+        name: safeShoutoutName(r.donorName) || 'Ek Supporter',
+        amountRupees: Number(r.amountRupees) || 0,
+        product: SHOUTOUT_PRODUCTS.has(r.product) ? r.product : 'god_donation',
+        at: r.verifiedAt || r.createdAt || null }))
       .filter((e) => e.at && e.amountRupees > 0)
       .sort((a, b) => String(a.at).localeCompare(String(b.at)));
     shoutoutCache = { at: Date.now(), events };
   }
+  const mine = events.filter((e) => e.product === product);
   const fresh = Number.isFinite(sinceMs)
-    ? events.filter((e) => Date.parse(e.at) > sinceMs) : events;
-  return { ok: true, shoutouts: fresh.slice(-limit),
+    ? mine.filter((e) => Date.parse(e.at) > sinceMs) : mine;
+  return { ok: true, product, shoutouts: fresh.slice(-limit),
     serverTime: new Date().toISOString() };
 }
 
