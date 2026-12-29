@@ -450,7 +450,7 @@ else{cur=saved;builtIn=false}
 #godDonateNoticeClose{flex:0 0 auto;background:none;border:1px solid #2e6b3e;color:#d8ecd8;border-radius:99px;width:32px;height:32px;font-size:16px;line-height:1;cursor:pointer}
 @media(max-width:640px){#godDonateNotice{margin:10px 12px 0;padding:11px 13px}#godDonateNotice p{font-size:13px;min-width:100%}}
 </style>
-<div id="godDonateNotice" role="status" aria-live="polite"><p><b id="godDonateNoticeTitle">Please support GOD AI:</b> <span id="godDonateNoticeText">GOD AI is free for everyone. Running the server and maintenance costs money every month. If GOD AI helps you, a small donation of any amount will help keep it running for everyone. Donating is fully your choice — the free plan stays free, always.</span></p><button type="button" id="godDonateNoticeBtn" onclick="var p=document.getElementById('pricing');if(p)p.scrollIntoView({behavior:'smooth'})">Donate / Support</button><button type="button" id="godDonateNoticeClose" aria-label="Close notice" onclick="document.getElementById('godDonateNotice').remove()">×</button></div>
+<div id="godDonateNotice" role="status" aria-live="polite"><p><b id="godDonateNoticeTitle">Please support GOD AI:</b> <span id="godDonateNoticeText">GOD AI is free for everyone. Running the server and maintenance costs money every month. If GOD AI helps you, a small donation of any amount will help keep it running for everyone. Donating is fully your choice — the free plan stays free, always.</span></p><button type="button" id="godDonateNoticeBtn" onclick="var p=document.getElementById('donate')||document.getElementById('pricing');if(p)p.scrollIntoView({behavior:'smooth'})">Donate / Support</button><button type="button" id="godDonateNoticeClose" aria-label="Close notice" onclick="document.getElementById('godDonateNotice').remove()">×</button></div>
 <script>
 /* god-donate-notice-i18n-v1: built-in donation notice translations.
    Other website languages use the Google-Translate fallback below. */
@@ -1462,6 +1462,141 @@ window.buyGodPlan=buyGodPlan;
 try{var savedChannel=localStorage.getItem("god_manager_channel_name");
   var channelInput=document.getElementById("managerChannelName");
   if(savedChannel&&channelInput)channelInput.value=savedChannel;}catch(e){}
+</script>
+
+<!-- GOD AI donate / live gift (small amount, voluntary) -->
+<section id="donate" aria-label="Support GOD AI with a voluntary donation" style="border:1px solid #2e6b3e;border-radius:22px;padding:22px;margin:28px 0;background:linear-gradient(160deg,rgba(13,36,19,.65),rgba(16,22,15,.95))">
+<h2 style="margin-top:0">❤️ Support GOD AI — Gift / Donate</h2>
+<p class="small"><b>Voluntary support, from ₹10.</b> GOD AI's free plan stays free for everyone. If GOD AI helps you, a small gift helps pay the server and keep it running. Donating does not buy a plan and unlocks nothing extra — plans are above.</p>
+<p class="small">🎁 Watching the live? Write your name below — after your payment is confirmed, your name will be announced on the live as a thank-you. (Announcement happens after confirmation, so it may take a little time — it is not instant.)</p>
+<div role="group" aria-label="Donation amount" style="display:flex;flex-wrap:wrap;gap:8px;margin:14px 0">
+<button type="button" class="pill god-donate-chip" data-god-donate-amount="10">₹10</button>
+<button type="button" class="pill god-donate-chip" data-god-donate-amount="20">₹20</button>
+<button type="button" class="pill god-donate-chip" data-god-donate-amount="50">₹50</button>
+<button type="button" class="pill god-donate-chip" data-god-donate-amount="100">₹100</button>
+<button type="button" class="pill" id="godDonateCustom">Your amount</button>
+</div>
+<p><label class="small" for="godDonateAmount">Donation amount (₹, minimum 10)</label><br><input id="godDonateAmount" type="number" min="10" max="100000" step="1" value="50" inputmode="numeric" autocomplete="off" style="padding:12px;border-radius:12px;width:100%;box-sizing:border-box;margin-top:6px"></p>
+<p><label class="small" for="godDonateName">Your name for the live shoutout (optional)</label><br><input id="godDonateName" type="text" maxlength="60" autocomplete="name" placeholder="Example: Rahul" style="padding:12px;border-radius:12px;width:100%;box-sizing:border-box;margin-top:6px"></p>
+<p><label class="small" for="godDonateMessage">Message (optional)</label><br><input id="godDonateMessage" type="text" maxlength="200" autocomplete="off" placeholder="A short message" style="padding:12px;border-radius:12px;width:100%;box-sizing:border-box;margin-top:6px"></p>
+<p><label class="small"><input type="checkbox" id="godDonateAge18"> I confirm I am 18 or older.</label></p>
+<p><button type="button" class="gold" id="godDonateBtn" onclick="donateGodAI()">❤️ Donate — UPI / QR / Card / NetBanking</button></p>
+<p class="small" id="godDonateStatus" aria-live="polite">Secure Razorpay payment — UPI, card and netbanking. Enter payment details only on Razorpay's secure page, never on this page. The server verifies every payment before it is recorded.</p>
+</section>
+<script>
+/* GOD AI voluntary support donation (god_donation).
+   Server creates + locks the order amount and verifies the Razorpay
+   signature. No payment secret is present in this page; the public
+   Key ID comes from the server order response. */
+(function(){
+  var busy=false;
+  function el(id){return document.getElementById(id)}
+  function status(msg){var b=el('godDonateStatus');if(b)b.textContent=msg}
+  function setBusy(v){busy=v;var btn=el('godDonateBtn');
+    if(btn){btn.disabled=v;btn.textContent=v?'Please wait…':'❤️ Donate — UPI / QR / Card / NetBanking'}}
+  function mark(amount){
+    document.querySelectorAll('[data-god-donate-amount]').forEach(function(btn){
+      var on=Number(btn.getAttribute('data-god-donate-amount'))===amount;
+      btn.style.outline=on?'2px solid #22c55e':'';
+      btn.style.fontWeight=on?'800':'';
+    });
+  }
+  document.querySelectorAll('[data-god-donate-amount]').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var amount=Number(btn.getAttribute('data-god-donate-amount'));
+      el('godDonateAmount').value=amount;mark(amount);
+      status('You selected ₹'+amount.toLocaleString('en-IN')+'. Press Donate when you are ready.');
+    });
+  });
+  var custom=el('godDonateCustom');
+  if(custom)custom.addEventListener('click',function(){
+    mark(0);el('godDonateAmount').focus();el('godDonateAmount').select();
+    status('Write your own support amount between ₹10 and ₹100,000.');
+  });
+  var amountInput=el('godDonateAmount');
+  if(amountInput){amountInput.addEventListener('input',function(){mark(Number(amountInput.value))});mark(50);}
+  function loadCheckout(cb){
+    if(window.Razorpay){cb();return}
+    var sc=document.createElement('script');
+    sc.src='https://checkout.razorpay.com/v1/checkout.js';
+    sc.onload=cb;
+    sc.onerror=function(){setBusy(false);
+      status('The secure payment page did not load. Check your internet and try again. No money was charged.');};
+    document.head.appendChild(sc);
+  }
+  window.donateGodAI=function(){
+    if(busy)return;
+    var ageOk=false;
+    try{ageOk=localStorage.getItem('godai_age18')==='1'||
+      !!(el('godDonateAge18')&&el('godDonateAge18').checked)||
+      !!(document.getElementById('uAge18')&&document.getElementById('uAge18').checked);}catch(e){}
+    if(!ageOk){status('Please confirm you are 18 or older before donating. No money was charged.');
+      if(el('godDonateAge18'))el('godDonateAge18').focus();return;}
+    var amount=Number(amountInput?amountInput.value:'');
+    if(!Number.isInteger(amount)||amount<10||amount>100000){
+      status('Please choose a whole-rupee support amount between ₹10 and ₹100,000. No money was charged.');
+      if(amountInput){amountInput.focus();amountInput.select()}return;
+    }
+    var donorName=String((el('godDonateName')||{}).value||'').trim().slice(0,60);
+    var message=String((el('godDonateMessage')||{}).value||'').trim().slice(0,200);
+    var email='';try{email=(typeof godPayEmail==='function')?godPayEmail():'';}catch(e){}
+    if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))email='';
+    var base=(typeof GOD_SERVER_URL!=="undefined"&&GOD_SERVER_URL)?GOD_SERVER_URL:"https://god-ai-server.onrender.com";
+    setBusy(true);
+    status('Creating your secure ₹'+amount.toLocaleString('en-IN')+' support order…');
+    fetch(base+'/api/payments/create-order',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({product:'god_donation',amountRupees:amount,
+        donorName:donorName||undefined,message:message||undefined,
+        email:email||undefined})})
+    .then(function(r){return r.json().catch(function(){return{}}).then(function(d){return{status:r.status,data:d}})})
+    .then(function(res){
+      var order=res.data||{};
+      if(res.status!==200||!order.orderId||!order.keyId){
+        setBusy(false);
+        status(order.message||'The donation order did not start. No money was charged. Please try again in a little while.');
+        return;
+      }
+      loadCheckout(function(){
+        var rz=new Razorpay({key:order.keyId,order_id:order.orderId,
+          amount:order.amount,currency:order.currency||'INR',name:'GOD AI',
+          description:'Voluntary support donation — keep GOD AI free',
+          prefill:{name:donorName||undefined,email:email||undefined},
+          notes:{product:'god_donation',source:'god-ai-live'},
+          theme:{color:'#2e6b3e'},
+          handler:function(p){
+            status('Payment received. Verifying it securely on the server…');
+            fetch(base+'/api/payments/verify',{method:'POST',
+              headers:{'Content-Type':'application/json'},
+              body:JSON.stringify({
+                razorpay_order_id:p.razorpay_order_id||order.orderId,
+                razorpay_payment_id:p.razorpay_payment_id,
+                razorpay_signature:p.razorpay_signature})})
+            .then(function(r){return r.json().catch(function(){return{}}).then(function(d){return{status:r.status,data:d}})})
+            .then(function(v){
+              setBusy(false);
+              if(v.status===200&&v.data&&v.data.verified){
+                status('✅ '+(v.data.message||'Thank you for supporting GOD AI.')+
+                  (donorName?' Your name will be announced on the live after confirmation.':'')+
+                  ' Payment ID: '+(p.razorpay_payment_id||''));
+              }else{
+                status('Payment was received, but verification did not complete. Please keep this Payment ID and report it: '+(p.razorpay_payment_id||''));
+              }
+            })
+            .catch(function(){setBusy(false);
+              status('Payment was received, but the server could not be reached for verification. Please keep this Payment ID and report it: '+(p.razorpay_payment_id||''));});
+          },
+          modal:{ondismiss:function(){setBusy(false);
+            status('Payment window closed. No donation was completed.');}}});
+        rz.on('payment.failed',function(){setBusy(false);
+          status('Payment failed or was cancelled. No successful donation was recorded. You can try again.');});
+        rz.open();
+      });
+    })
+    .catch(function(){setBusy(false);
+      status('The payment server is waking up. Wait a minute and press Donate again. No money was charged.');});
+  };
+})();
 </script>
 
 <h2>Install on Android</h2><div class="card"><h3>Install GOD AI like an app</h3>
