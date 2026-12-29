@@ -36,23 +36,28 @@ const fresh = require('./fresh'); // fresh illustration (normal default)
 const civilization = require('./civilization'); // AI Civilization: 25 agents + memory, isi free server par
 const civilizationWorld = require('./civilization-world'); // 3D world sync (https, mixed-content fix)
 const memory = require('./memory'); // 512MB guard + health me RAM report
+const ratelimit = require('./ratelimit'); // token bucket + load shedding
 const studioClips = require('./studio-clips'); // andar ka clips mode (website UI nahi)
 
-const hits = new Map(); // simple per-IP rate limit
-const reportHits = new Map(); // problem reports: max 5/hour/IP
-const paymentHits = new Map(); // payment order create: max 20/hour/IP
-function rateLimited(ip) {
-  const now = Date.now();
-  const windowMs = 60 * 1000;
-  const list = (hits.get(ip) || []).filter((t) => now - t < windowMs);
-  list.push(now);
-  hits.set(ip, list);
-  // Cap: bot flood me map bina ruke nahi badhega (purane IP bahar).
-  if (hits.size > 5000) memory.pruneMap(hits, { max: 5000 });
-  return list.length > 120; // 120 req/min/IP
+/* Secret compare timing-safe: galat key kitni der me reject hua,
+   isse key ka andaza nahi lag sakta. */
+function secretEqual(given, want) {
+  const a = Buffer.from(String(given || ''));
+  const b = Buffer.from(String(want || ''));
+  return a.length === b.length && a.length > 0 && timingSafeEqual(a, b);
 }
-function pruneHitMap(map) {
-  if (map.size > 2000) memory.pruneMap(map, { max: 2000 });
+const adminFailHits = new Map(); // galat admin key: max 10/min/IP
+function adminFailLimited(ip) {
+  const now = Date.now();
+  const list = (adminFailHits.get(ip) || []).filter((t) => now - t < 60 * 1000);
+  adminFailHits.set(ip, list);
+  if (adminFailHits.size > 2000) memory.pruneMap(adminFailHits, { max: 2000 });
+  return list.length >= 10;
+}
+function noteAdminFail(ip) {
+  const list = adminFailHits.get(ip) || [];
+  list.push(Date.now());
+  adminFailHits.set(ip, list);
 }
 
 /* Safety headers har response par: clickjacking, MIME-sniffing aur
@@ -65,10 +70,10 @@ function securityHeaders(res) {
   // Media website (dusri origin) se chalta hai, isliye CORP cross-origin.
   res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
 }
-function send(res, status, body) {
+function send(res, status, body, extraHeaders = {}) {
   const data = JSON.stringify(body);
   securityHeaders(res);
-  res.writeHead(status, { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data), 'Cache-Control': 'no-store' });
+  res.writeHead(status, { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data), 'Cache-Control': 'no-store', ...extraHeaders });
   res.end(data);
 }
 
@@ -111,7 +116,8 @@ function healthBody() {
     fresh: safeStatus(() => fresh.freshStatus()),
     civilization: safeStatus(() => civilization.civilizationStatus()),
     civilizationWorld: safeStatus(() => civilizationWorld.civilizationWorldStatus()),
-    clones: safeStatus(() => clones.clonesStatus(lanes)) };
+    clones: safeStatus(() => clones.clonesStatus(lanes)),
+    rateLimit: safeStatus(() => ratelimit.status()) };
   healthCache = { at: now, body };
   const bp = safeStatus(() => queue.backpressureStatus());
   return { ...body, memory: memory.memoryStatus(),
@@ -211,8 +217,15 @@ async function handler(req, res) {
   if (req.method === 'GET' && (path === '/' || path === '/health' || path === '/api/health')) {
     return send(res, 200, healthBody());
   }
-  if (rateLimited(req.socket.remoteAddress || 'unknown')) {
-    return send(res, 429, { error: 'rate_limited', message: 'Too many requests, try again in a minute.' });
+  // Token bucket (per-IP, sensitive route sakht) + load shedding:
+  // RAM critical ho toh non-essential 503, health/payment-verify/
+  // oauth-callback hamesha chalenge (ratelimit.js).
+  const gate = ratelimit.check(req, req.method, path,
+    { pressure: memory.memoryStatus().pressure });
+  if (!gate.allowed) {
+    return send(res, gate.status,
+      { error: gate.error, message: gate.message, retryAfterSec: gate.retryAfterSec },
+      { 'Retry-After': String(gate.retryAfterSec) });
   }
 
   try {
@@ -598,11 +611,7 @@ async function handler(req, res) {
 
     // Report a problem: user writes, owner/Muse reads in admin panel.
     if (req.method === 'POST' && path === '/api/report') {
-      const ip = req.socket.remoteAddress || 'unknown';
-      const now = Date.now();
-      const recent = (reportHits.get(ip) || []).filter((t) => now - t < 3600 * 1000);
-      if (recent.length >= 5) return send(res, 429, { error: 'report_rate_limited',
-        message: 'Bahut reports bhej diye. 1 ghante baad phir try karo.' });
+      // report limit token bucket se upar lag chuka (5/ghanta/IP)
       const body = await readJson(req);
       if (body.website) return send(res, 200, { ok: true }); // honeypot: silently drop bots
       const email = String(body.email || '').trim().toLowerCase();
@@ -614,7 +623,6 @@ async function handler(req, res) {
       const message = String(body.message || '').trim().slice(0, 2000);
       if (message.length < 10) return send(res, 400, { error: 'message_too_short',
         message: 'Problem thoda detail me likho (kam se kam 10 akshar).' });
-      recent.push(now); reportHits.set(ip, recent); pruneHitMap(reportHits);
       const report = await store.createProblemReport({ email, category, message,
         reply: reportAutoReply(category),
         page: String(body.page || '').slice(0, 200),
@@ -630,15 +638,10 @@ async function handler(req, res) {
     // ke baad signature verify — tabhi Pro/Team/Full Manager active ya
     // MEW coins confirm. Secret sirf server env me (payments.js).
     if (req.method === 'POST' && path === '/api/payments/create-order') {
-      const ip = req.socket.remoteAddress || 'unknown';
-      const now = Date.now();
-      const recent = (paymentHits.get(ip) || []).filter((t) => now - t < 3600 * 1000);
-      if (recent.length >= 20) return send(res, 429, { error: 'payment_rate_limited',
-        message: 'Bahut payment try ho gaye. 1 ghante baad phir try karo.' });
+      // payment limit token bucket se upar lag chuka (20/ghanta/IP, attempt ginna jata hai)
       const body = await readJson(req);
       try {
         const order = await payments.createOrder(body);
-        recent.push(now); paymentHits.set(ip, recent); pruneHitMap(paymentHits);
         return send(res, 200, order);
       } catch (e) {
         // Andar ka error (function naam wagera) user ki screen par kabhi nahi.
@@ -686,7 +689,12 @@ async function handler(req, res) {
         return send(res, 503, { error: 'admin_not_configured',
           message: 'Server par ADMIN_KEY set karo (Render > Environment), phir admin panel khulega.' });
       }
-      if (req.headers['x-admin-key'] !== config.adminKey) {
+      const adminIp = ratelimit.clientIp(req);
+      if (adminFailLimited(adminIp)) {
+        return send(res, 429, { error: 'admin_rate_limited', message: 'Bahut galat try. Ek minute baad try karo.' });
+      }
+      if (!secretEqual(req.headers['x-admin-key'], config.adminKey)) {
+        noteAdminFail(adminIp);
         return send(res, 401, { error: 'admin_unauthorized', message: 'Galat admin key.' });
       }
       if (req.method === 'GET' && path === '/api/admin/overview') {
@@ -738,7 +746,7 @@ async function handler(req, res) {
     }
 
     // Everything below needs the API key when one is configured.
-    if (config.apiKey && req.headers['x-api-key'] !== config.apiKey) {
+    if (config.apiKey && !secretEqual(req.headers['x-api-key'], config.apiKey)) {
       return send(res, 401, { error: 'unauthorized', message: 'Send header x-api-key.' });
     }
 
