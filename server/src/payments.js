@@ -81,6 +81,10 @@ const PRODUCTS = {
     label: 'GOD AI Support Donation', amountPaise: null,
     source: 'god-ai-live', appName: 'GOD AI', receiptPrefix: 'god',
     minAmountPaise: 1000, maxAmountPaise: 10000000 },
+  sanatan_donation: { id: 'sanatan_donation', kind: 'donation',
+    label: 'Sanatan Bhakti Live Support Donation', amountPaise: null,
+    source: 'sanatan-bhakti-live', appName: 'Sanatan Bhakti Live', receiptPrefix: 'sanatan',
+    minAmountPaise: 1000, maxAmountPaise: 10000000 },
   /* House Plan 3D model download — fixed ₹100, server-locked amount.
      Viewing/editing/screenshot stay free; verified payment unlocks
      GLB/OBJ export for that plan in the browser. */
