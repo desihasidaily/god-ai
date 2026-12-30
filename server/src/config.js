@@ -29,6 +29,12 @@ const config = {
   publicBaseUrl: (process.env.PUBLIC_BASE_URL || 'https://god-ai-server.onrender.com').replace(/\/$/, ''),
   corsOrigins: ['https://desihasidaily.github.io'],
   apiKey: '', // not used: public API is open, admin/cron have own keys
+  // GOD_WORKER_ROLE: 'all' (Render main API+scheduler+every job) or
+  // 'premake' (Lightning 16GB studio: ONLY premake_video/daily_autopilot
+  // renders, no scheduler/civilization — Render stays the public API).
+  // Atomic claim (store.claimJob) makes the two-server split safe.
+  workerRole: String(process.env.GOD_WORKER_ROLE || 'all').trim().toLowerCase() === 'premake'
+    ? 'premake' : 'all',
   adminKey: process.env.ADMIN_KEY || '', // owner-only admin panel key (host env, never in browser code)
   supabase: {
     url: (process.env.SUPABASE_URL || '').replace(/\/$/, ''),
@@ -184,6 +190,7 @@ function publicStatus() {
       lightningWorker: config.freeServers.lightning.configured,
     },
     apiKeyRequired: bool(config.apiKey),
+    workerRole: config.workerRole, // 'all' | 'premake' — not a secret
     adminConfigured: bool(config.adminKey),
     tokenEncryptionConfigured: bool(config.tokenEncryptionKey),
     cronConfigured: bool(config.cronSecret),

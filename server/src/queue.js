@@ -172,14 +172,33 @@ function drain(lane) {
   }
 }
 
+const PREMAKE_TYPES = new Set(['premake_video', 'daily_autopilot']);
+function roleAllows(type) {
+  return config.workerRole !== 'premake' || PREMAKE_TYPES.has(type);
+}
+
 async function processJob(id) {
   const job = await store.getJob(id);
   if (!job || job.status === 'cancelled' || job.status === 'done') return;
+  // Lightning premake worker: dusre type ke job Render ke liye chhodo,
+  // claim bhi mat karo (job queued safe rehta hai).
+  if (!roleAllows(job.type)) return;
   const attempts = (job.attempts || 0) + 1;
-  await store.updateJob(id, { status: 'running', attempts, error: null });
+  // Atomic claim: Render + Lightning dono ek hi job uthaye toh sirf
+  // ek jeetega; haarne wala chup-chaap skip (double upload band).
+  const claimed = await store.claimJob(id, attempts);
+  if (!claimed) return;
   try {
     const result = await runJob({ ...job, attempts });
     await store.updateJob(id, { status: 'done', result });
+    // Turso topic-history mirror (env-gated, fail-open, email hashed):
+    // Render + Lightning dono ka premake history ek jagah dikhega.
+    if (PREMAKE_TYPES.has(job.type)) {
+      require('./turso').recordJobTopic({
+        email: (job.payload || {}).email, type: job.type,
+        date: (job.payload || {}).date,
+        title: result && result.title }).catch(() => {});
+    }
   } catch (err) {
     const message = String(err && err.message || err).slice(0, 500);
     if (attempts < (job.maxAttempts || config.queue.maxAttempts)) {
@@ -196,18 +215,22 @@ async function processJob(id) {
 async function resumeQueued() {
   try {
     const jobs = await store.listJobs({ status: 'queued', limit: 100 });
-    jobs.forEach((j) => enqueue(j.id, j.type));
+    jobs.filter((j) => roleAllows(j.type))
+      .forEach((j) => enqueue(j.id, j.type));
     // 29 Dec: OOM/restart leaves jobs 'running' forever (maker idle,
     // users waiting). On boot, stale running maker jobs are orphans
     // from the dead process — requeue them (not civilization records).
     let revived = 0;
     const running = await store.listJobs({ status: 'running', limit: 50 }).catch(() => []);
+    const cutoff = new Date(Date.now() - 15 * 60 * 1000).toISOString();
     for (const j of running) {
       const age = Date.now() - (Date.parse(j.updatedAt || j.createdAt) || 0);
       if (age > 15 * 60 * 1000 && j.type !== 'problem_solver' &&
-          !(j.payload && j.payload.kind)) {
-        await store.updateJob(j.id, { status: 'queued', attempts: 0, error: null }).catch(() => {});
-        enqueue(j.id, j.type); revived += 1;
+          !(j.payload && j.payload.kind) && roleAllows(j.type)) {
+        // Atomic: dusra server pehle revive kar chuka ho toh hum skip.
+        const won = await store.requeueStaleRunning(j.id, cutoff)
+          .catch(() => false);
+        if (won) { enqueue(j.id, j.type); revived += 1; }
       }
     }
     return jobs.length + revived;
@@ -269,7 +292,7 @@ function backpressureStatus() {
   };
 }
 
-module.exports = { enqueue, resumeQueued, laneStats, queueAgeSec, cleanupRenderTemp,
+module.exports = { enqueue, resumeQueued, roleAllows, PREMAKE_TYPES, laneStats, queueAgeSec, cleanupRenderTemp,
   backpressureStatus,
   _test: { lanes, drain, laneFull, LANE_PENDING_CAPS, queuedIds,
     setMakerMemoryWaits(n) { makerMemoryWaits = n; },

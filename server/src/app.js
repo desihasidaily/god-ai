@@ -46,6 +46,27 @@ function secretEqual(given, want) {
   const b = Buffer.from(String(want || ''));
   return a.length === b.length && a.length > 0 && timingSafeEqual(a, b);
 }
+/* Public job shape (30 Dec 2026 security fix): payload/result me user
+   email, schedule, file path hote hain — bahar sirf status + upload
+   link jayega. Poora job sirf admin overview (x-admin-key) me. */
+const SENSITIVE_KINDS = ['god_user','problem_report','payment',
+  'mew_account','mew_ledger','mew_payout','civilization_world_backup'];
+function publicJob(j) {
+  if (!j) return null;
+  const r = j.result || {};
+  const uploads = Array.isArray(r.uploads) ? r.uploads.slice(0, 5).map((u) => ({
+    platform: u.platform || null, id: u.id || null, url: u.url || null,
+    scheduled: Boolean(u.scheduled), publishAt: u.publishAt || null })) : [];
+  return { id: j.id, type: j.type, status: j.status,
+    attempts: j.attempts || 0,
+    date: (j.payload && j.payload.date) || null,
+    error: j.status === 'failed' ? 'job_failed' : null,
+    createdAt: j.createdAt || null, updatedAt: j.updatedAt || null,
+    result: { title: r.title || (r.pack && r.pack.title) || null, uploads,
+      scheduled: Boolean(r.scheduled), publishAt: r.publishAt || null } };
+}
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const adminFailHits = new Map(); // galat admin key: max 10/min/IP
 function adminFailLimited(ip) {
   const now = Date.now();
@@ -823,7 +844,7 @@ async function handler(req, res) {
             ['queued', 'running', 'done'].includes(j.status) &&
             String((j.payload || {}).email || '').toLowerCase() === email &&
             (j.payload || {}).date === body.payload.date);
-        if (existing) return send(res, 200, { job: existing, duplicatePrevented: true });
+        if (existing) return send(res, 200, { job: publicJob(existing), duplicatePrevented: true });
       }
       const job = await store.createJob({
         type: body.type,
@@ -832,33 +853,60 @@ async function handler(req, res) {
         runAt: body.runAt || null,
       });
       queue.enqueue(job.id, job.type);
-      return send(res, 202, { job });
+      return send(res, 202, { job: publicJob(job) });
     }
 
     if (req.method === 'GET' && path === '/api/jobs') {
+      // Security: pehle bina login poori job list (sab user ke email
+      // samet, 12MB+) bahar jati thi. Ab sirf apne email ke job,
+      // max 20, safe shape me. Poori list = admin overview only.
+      const email = String(url.searchParams.get('email') || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return send(res, 400, { error: 'valid_email_required' });
+      }
+      const limit = Math.min(20, Math.max(1,
+        Number(url.searchParams.get('limit')) || 20));
       const jobs = await store.listJobs({
-        status: url.searchParams.get('status') || undefined,
-        limit: url.searchParams.get('limit') || 50,
+        status: url.searchParams.get('status') || undefined, limit: 200,
       });
-      return send(res, 200, { jobs: jobs.filter((j) => !(j.payload && ['god_user','problem_report','payment','mew_account','mew_ledger','mew_payout'].includes(j.payload.kind))) });
+      const mine = jobs.filter((j) =>
+        !(j.payload && SENSITIVE_KINDS.includes(j.payload.kind)) &&
+        String((j.payload || {}).email || '').toLowerCase() === email)
+        .slice(0, limit).map(publicJob);
+      return send(res, 200, { jobs: mine });
     }
 
     const jobMatch = path.match(/^\/api\/jobs\/([\w-]+)(\/cancel|\/retry)?$/);
     if (jobMatch) {
       const [, id, action] = jobMatch;
+      // Galat id par Supabase ka raw error bahar jata tha — pehle format.
+      if (!UUID_RE.test(id)) return send(res, 400, { error: 'invalid_job_id' });
       const job = await store.getJob(id);
-      if (!job) return send(res, 404, { error: 'job_not_found' });
-      if (req.method === 'GET' && !action) return send(res, 200, { job });
-      if (req.method === 'POST' && action === '/cancel') {
-        if (['done', 'failed', 'cancelled'].includes(job.status)) {
-          return send(res, 409, { error: 'job_already_finished', job });
-        }
-        return send(res, 200, { job: await store.updateJob(id, { status: 'cancelled' }) });
+      if (!job || (job.payload && SENSITIVE_KINDS.includes(job.payload.kind))) {
+        return send(res, 404, { error: 'job_not_found' });
       }
-      if (req.method === 'POST' && action === '/retry') {
+      if (req.method === 'GET' && !action) {
+        return send(res, 200, { job: publicJob(job) });
+      }
+      if (req.method === 'POST' && (action === '/cancel' || action === '/retry')) {
+        // Cancel/retry owner-only: bina admin key koi dusre ka video
+        // band/dobara nahi kar sakta.
+        if (!config.adminKey) return send(res, 503, { error: 'admin_not_configured' });
+        const ip = ratelimit.clientIp(req);
+        if (adminFailLimited(ip)) return send(res, 429, { error: 'admin_rate_limited' });
+        if (!secretEqual(req.headers['x-admin-key'], config.adminKey)) {
+          noteAdminFail(ip);
+          return send(res, 401, { error: 'admin_unauthorized' });
+        }
+        if (action === '/cancel') {
+          if (['done', 'failed', 'cancelled'].includes(job.status)) {
+            return send(res, 409, { error: 'job_already_finished', job: publicJob(job) });
+          }
+          return send(res, 200, { job: publicJob(await store.updateJob(id, { status: 'cancelled' })) });
+        }
         const updated = await store.updateJob(id, { status: 'queued', attempts: 0, error: null, result: null });
-        queue.enqueue(id);
-        return send(res, 202, { job: updated });
+        queue.enqueue(id, job.type);
+        return send(res, 202, { job: publicJob(updated) });
       }
     }
 
@@ -875,7 +923,8 @@ async function handler(req, res) {
     });
   } catch (err) {
     const code = err.message === 'invalid_json' || err.message === 'body_too_large' ? 400 : 500;
-    return send(res, code, { error: err.message || 'server_error' });
+    if (code === 500) console.error('api error:', String(err && err.message || err).slice(0, 300));
+    return send(res, code, { error: code === 400 ? err.message : 'server_error' });
   }
 }
 

@@ -7,8 +7,7 @@
  * lookups, GOD trend/topic history, MEW gift catalog. It is NOT the
  * job/user store: Supabase stays the source of truth for jobs, users,
  * payments and MEW ledger until a deliberate, tested migration.
- * Nothing calls this yet except a future caller choosing to; adding
- * the client changes no current behaviour.
+ * First caller: recordJobTopic() topic-history mirror (fail-open).
  *
  * Gated by TURSO_DATABASE_URL (libsql://... or https://...) +
  * TURSO_AUTH_TOKEN env. Unset = configured() false and execute()
@@ -87,4 +86,30 @@ async function ping() {
   } catch { return false; }
 }
 
-module.exports = { configured, execute, ping, _setFetch };
+/* First real caller (30 Dec 2026): premake topic history shared
+   between Render + Lightning, so duplicate-topic checks can see both
+   servers' work. Email is stored only as a short SHA-256 hash.
+   Fail-open: history mirror kabhi video job ko fail nahi karega. */
+let topicTableReady = false;
+async function recordJobTopic({ email, type, date, title } = {}) {
+  if (!configured()) return false;
+  try {
+    if (!topicTableReady) {
+      await execute('CREATE TABLE IF NOT EXISTS god_topic_history (' +
+        'id INTEGER PRIMARY KEY AUTOINCREMENT, email_hash TEXT, ' +
+        'job_type TEXT, job_date TEXT, title TEXT, ' +
+        'created_at TEXT DEFAULT CURRENT_TIMESTAMP)');
+      topicTableReady = true;
+    }
+    const { createHash } = require('node:crypto');
+    const hash = createHash('sha256')
+      .update(String(email || '').toLowerCase()).digest('hex').slice(0, 16);
+    await execute(
+      'INSERT INTO god_topic_history (email_hash, job_type, job_date, title) VALUES (?, ?, ?, ?)',
+      [hash, String(type || ''), String(date || ''),
+       String(title || '').slice(0, 200)]);
+    return true;
+  } catch { return false; }
+}
+
+module.exports = { configured, execute, ping, recordJobTopic, _setFetch };

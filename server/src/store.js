@@ -110,6 +110,49 @@ async function updateJob(id, patch) {
 }
 
 
+/* ---- Atomic job claim (30 Dec 2026, Lightning premake worker) ----
+   Two servers (Render API + Lightning 16GB premake) share one jobs
+   table. claimJob PATCHes only while status='queued', so exactly one
+   server wins a job; the loser gets null and skips — no double
+   render, no double upload. Memory store: same check, single process. */
+async function claimJob(id, attempts) {
+  if (config.supabase.configured) {
+    const rows = await supabase(
+      `jobs?id=eq.${encodeURIComponent(id)}&status=eq.queued`,
+      { method: 'PATCH',
+        body: JSON.stringify({ status: 'running', attempts, error: null }) });
+    return rows && rows[0] ? fromRow(rows[0]) : null;
+  }
+  const current = memory.get(id);
+  if (!current || current.status !== 'queued') return null;
+  const next = { ...current, status: 'running', attempts, error: null,
+    updatedAt: new Date().toISOString() };
+  memory.set(id, next);
+  return next;
+}
+
+/* Stale-running revival, atomic: only requeue if the row is STILL
+   running and untouched since cutoff (touch_updated_at trigger keeps
+   updated_at fresh on every write, so a live long render on the other
+   server is never stolen). Returns true only for the winning server. */
+async function requeueStaleRunning(id, cutoffIso) {
+  if (config.supabase.configured) {
+    const rows = await supabase(
+      `jobs?id=eq.${encodeURIComponent(id)}&status=eq.running` +
+      `&updated_at=lt.${encodeURIComponent(cutoffIso)}`,
+      { method: 'PATCH',
+        body: JSON.stringify({ status: 'queued', attempts: 0, error: null }) });
+    return Boolean(rows && rows[0]);
+  }
+  const current = memory.get(id);
+  if (!current || current.status !== 'running') return false;
+  if ((Date.parse(current.updatedAt || current.createdAt) || 0) >=
+      Date.parse(cutoffIso)) return false;
+  memory.set(id, { ...current, status: 'queued', attempts: 0, error: null,
+    updatedAt: new Date().toISOString() });
+  return true;
+}
+
 /* ---- GOD AI users / activation ----
    Preferred storage: public.god_users (supabase/002_god_users.sql).
    Until that migration is run, records fall back to the existing jobs
@@ -497,7 +540,7 @@ async function updateRecord(id, patch) {
   return next;
 }
 
-module.exports = { createJob, getJob, listJobs, updateJob, upsertUser, listUsers, getUser,
+module.exports = { createJob, getJob, listJobs, updateJob, claimJob, requeueStaleRunning, upsertUser, listUsers, getUser,
   createPaymentRecord, getPaymentRecordByOrder, updatePaymentRecord, listPaymentRecords,
   createRecord, listRecords, updateRecord, patchRecord,
   createProblemReport, listProblemReports, getProblemReport, updateProblemReport,

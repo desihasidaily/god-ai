@@ -38,8 +38,17 @@ server.listen(config.port, async () => {
   }, 30 * 60 * 1000).unref?.();
   voiceEngine.pruneVoiceCache(path.join(mediaPath, 'voice-cache'))
     .catch(() => {});
-  scheduler.start((queued) => queued.forEach((q) => queue.enqueue(q.jobId, q.type)));
-  civilization.start(); // 25 agents isi free server par non-stop jeete hain
+  if (config.workerRole === 'premake') {
+    // Lightning 16GB premake worker: scheduler + civilization Render
+    // par hi rahenge (ek hi scheduler = duplicate job nahi banta).
+    // Ye server sirf queued premake/daily render claim karke chalata hai.
+    console.log('worker role: premake-only (scheduler/civilization off)');
+    setInterval(() => { queue.resumeQueued().catch(() => {}); },
+      2 * 60 * 1000).unref?.(); // naye premake job ke liye halki poll
+  } else {
+    scheduler.start((queued) => queued.forEach((q) => queue.enqueue(q.jobId, q.type)));
+    civilization.start(); // 25 agents isi free server par non-stop jeete hain
+  }
   const resumed = await queue.resumeQueued();
   if (resumed) console.log(`resumed ${resumed} queued job(s)`);
 });
