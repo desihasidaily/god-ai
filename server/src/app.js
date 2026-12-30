@@ -28,6 +28,7 @@ const brandLib = require('./brand'); // fixed brand style per user
 const mechanism = require('./mechanism'); // auto mechanism/growth/safety/promo
 const world = require('./world'); // World Engine
 const director = require('./director'); // Clean Director training
+const heartbeat = require('./heartbeat'); // Lightning worker alive saboot
 const voiceEngine = require('./voice'); // human-like neural voice
 const vgraphics = require('./vgraphics'); // free virtual graphics
 const storage = require('./storage'); // copy-first backup (Telegram/Supabase)
@@ -116,7 +117,12 @@ function healthBody() {
       time: new Date(now).toISOString() };
   }
   const lanes = safeStatus(() => queue.laneStats());
-  const body = { ...publicStatus(), jobTypes: JOB_TYPES,
+  const pub = publicStatus();
+  const hb = safeStatus(() => heartbeat.status());
+  // lightningWorker = fresh heartbeat (serving), sirf URL configured nahi.
+  pub.freeServers = { ...pub.freeServers,
+    lightningWorker: Boolean(hb && hb.alive) };
+  const body = { ...pub, lightningHeartbeat: hb, jobTypes: JOB_TYPES,
     assistants: safeStatus(() => agents.agentsStatus(lanes)),
     guardian: safeStatus(() => guardian.guardianStatus()),
     editor: safeStatus(() => editor.editorStatus()),

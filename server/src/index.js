@@ -8,6 +8,7 @@ const scheduler = require('./scheduler');
 const civilization = require('./civilization');
 const memory = require('./memory');
 const voiceEngine = require('./voice');
+const heartbeat = require('./heartbeat');
 const os = require('node:os');
 const path = require('node:path');
 
@@ -38,6 +39,8 @@ server.listen(config.port, async () => {
   }, 30 * 60 * 1000).unref?.();
   voiceEngine.pruneVoiceCache(path.join(mediaPath, 'voice-cache'))
     .catch(() => {});
+  heartbeat.start({ role: config.workerRole,
+    memoryLimitMb: Number(process.env.GOD_MEMORY_LIMIT_MB) || 512 });
   if (config.workerRole === 'premake') {
     // Lightning 16GB premake worker: scheduler + civilization Render
     // par hi rahenge (ek hi scheduler = duplicate job nahi banta).
