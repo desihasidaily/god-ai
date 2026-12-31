@@ -189,7 +189,7 @@ function expandScript(lines, topic, opts = {}) {
   const target = targetWords(opts.seconds || (opts.long ? 75 : 40));
   const out = [...lines];
   let added = 0;
-  if (scriptWords(out) >= target * 0.8) return { lines: out, added };
+  if (scriptWords(out) >= target * 0.95) return { lines: out, added };
   const pool = [...(EXPANDERS[topic?.key] || EXPANDERS.relatable_comedy)];
   const rot = seedNum(opts.seed, opts.date) % pool.length;
   const ordered = [...pool.slice(rot), ...pool.slice(0, rot)];
@@ -205,7 +205,7 @@ function expandScript(lines, topic, opts = {}) {
     'Ye kahani yahi khatam nahi hoti, doston.',
     'Kal ka din ek nayi umeed lekar aayega.'];
   for (const extra of [...ordered, ...generic]) {
-    if (scriptWords(out) >= target * 0.8) break;
+    if (scriptWords(out) >= target * 0.95) break;
     if (out.includes(extra)) continue;
     out.splice(Math.max(1, out.length - 2), 0, extra);
     added++;
@@ -383,7 +383,7 @@ async function geminiPack(topic, opts) {
     `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(opts.geminiKey)}`,
     { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ contents: [{ parts: [{ text: packPrompt(topic, opts) }] }] }),
-      signal: timeout(60000) });
+      signal: timeout(10000) });
   if (!res.ok) throw new Error(`gemini_${res.status}`);
   const data = await res.json();
   return parsePack(topic, opts, 'gemini', data?.candidates?.[0]?.content?.parts?.[0]?.text || '');
@@ -397,7 +397,7 @@ async function claudePack(topic, opts) {
       'Content-Type': 'application/json' },
     body: JSON.stringify({ model: opts.claudeModel || config.keys.claudeModel, max_tokens: 900,
       messages: [{ role: 'user', content: packPrompt(topic, opts) }] }),
-    signal: timeout(60000) });
+    signal: timeout(10000) });
   if (!res.ok) throw new Error(`claude_${res.status}`);
   const data = await res.json();
   const text = (data?.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('');
@@ -413,7 +413,7 @@ async function chatPack(topic, opts, { source, url, key, model }) {
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ model, max_tokens: 900,
       messages: [{ role: 'user', content: packPrompt(topic, opts) }] }),
-    signal: timeout(60000) });
+    signal: timeout(10000) });
   if (!res.ok) throw new Error(`${source}_${res.status}`);
   const data = await res.json();
   return parsePack(topic, opts, source, data?.choices?.[0]?.message?.content || '');
@@ -432,7 +432,7 @@ const huggingFacePack = (topic, opts) => chatPack(topic, opts, { source: 'huggin
   model: opts.hfModel || config.keys.hfModel });
 
 const QUALITY_PASS = 75;
-async function makePack({ topicKey, language = 'hi', long = false, seconds, allowedTopics,
+async function makePackInner({ topicKey, language = 'hi', long = false, seconds, allowedTopics,
   seed, geminiKey, claudeKey, grokKey, openaiKey, groqKey, hfToken, date, qualityTier,
   niche, topicHistory, topicPerformance, liveTrendSignals,
   instagramTrendSignals } = {}) {
@@ -473,8 +473,8 @@ async function makePack({ topicKey, language = 'hi', long = false, seconds, allo
     opts.groqKey && (() => groqPack(topic, opts)),
     opts.hfToken && (() => huggingFacePack(topic, opts)),
   ].filter(Boolean);
-  let best = null;
-  for (const attempt of attempts) {
+  const deadline = Date.now() + 20000; let best = null;
+  for (const attempt of attempts) { if (Date.now() > deadline) break;
     try {
       const pack = await attempt();
       if (!best || pack.quality.score > best.quality.score) best = pack;
@@ -507,7 +507,7 @@ function replyFor(commentText, seed = 0) {
   return REPLIES[Math.abs(seed) % REPLIES.length];
 }
 
-module.exports = { TOPICS, STORIES, topicForDate, templatePack, makePack, hookFor,
+async function makePack(o={}){const f=new Promise(r=>setTimeout(()=>r(templatePack(o)),25000));return Promise.race([makePackInner(o),f]);} module.exports = { TOPICS, STORIES, topicForDate, templatePack, makePack, hookFor,
   CINEMATIC_3D_KEYWORDS, cinematicVisualPrompt, packPrompt,
   WORDS_PER_SEC, OUTRO_SECONDS, targetWords, scriptWords, estVoiceSeconds, expandScript,
   trendAngle, scorePack, improvePack, QUALITY_PASS,

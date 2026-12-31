@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const editor = require('../src/editor');
+const editor = require('../src/editor'); const hasFfmpeg=(()=>{try{execFileSync('ffmpeg',['-version']);return true;}catch{return false;}})();
 
 test('editor: mood se sahi pro preset chunta hai', () => {
   assert.equal(editor.editPlan({ topic: 'mandir bhakti aarti' }).preset,
@@ -69,7 +69,7 @@ function makeVideo(file, { color = '0x3366cc', audio = 'sine=frequency=440:sampl
   return file;
 }
 
-test('editor: QC achhe video ko pass, black+silent ko critical deta hai', async () => {
+test('editor: QC achhe video ko pass, black+silent ko critical deta hai', {skip:!hasFfmpeg}, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'god-editor-'));
   try {
     const good = makeVideo(path.join(dir, 'good.mp4'));
@@ -97,7 +97,7 @@ test('editor: QC achhe video ko pass, black+silent ko critical deta hai', async 
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('editor: polish raw video ko vertical pro bana kar QC deta hai', async () => {
+test('editor: polish raw video ko vertical pro bana kar QC deta hai', {skip:!hasFfmpeg}, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'god-editor-'));
   try {
     const raw = makeVideo(path.join(dir, 'raw.mp4'), { size: '640x360' });

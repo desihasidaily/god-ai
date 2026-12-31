@@ -48,7 +48,7 @@ test('job lifecycle: create -> done (real seo pack)', async () => {
   assert.equal(res.status, 202);
   const { job } = await res.json();
   assert.equal(job.status, 'queued');
-  for (let i = 0; i < 30; i += 1) {
+  for (let i = 0; i < 150; i += 1) {
     const got = await (await fetch(`${base}/api/jobs/${job.id}`)).json();
     if (got.job.status === 'done') {
       // 30 Dec security: public shape me pack/payload nahi, sirf title

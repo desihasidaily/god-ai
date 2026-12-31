@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { renderProfile } = require('../src/render');
+process.env.GOD_MEMORY_LIMIT_MB='512'; const { renderProfile } = require('../src/render');
 test('short on 512MB uses memory-light 540x960 profile (29 Dec OOM)', () => {
   const p = renderProfile(45, 720, 1280);
   assert.equal(p.width, 540); assert.equal(p.height, 960);
