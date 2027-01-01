@@ -84,6 +84,21 @@ async function listJobs({ status, limit = 50 } = {}) {
     .slice(0, capped);
 }
 
+async function listJobsByEmail(email, { status = null, limit = 50 } = {}) {
+  const wanted = String(email || '').trim().toLowerCase();
+  if (!wanted) return [];
+  const capped = Math.min(200, Math.max(1, Number(limit) || 50));
+  if (config.supabase.configured) {
+    const filter = status ? '&status=eq.' + encodeURIComponent(status) : '';
+    const rows = await supabase('jobs?select=*&order=created_at.desc&limit=' + capped + filter + '&payload->>email=eq.' + encodeURIComponent(wanted));
+    return rows.map(fromRow);
+  }
+  return [...memory.values()]
+    .filter((j) => String((j.payload && j.payload.email) || '').trim().toLowerCase() === wanted && (!status || j.status === status))
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+    .slice(0, capped);
+}
+
 async function updateJob(id, patch) {
   if (config.supabase.configured) {
     // Disk-IO fix (29 Dec): pehle har update par poora job GET + poora
@@ -540,7 +555,7 @@ async function updateRecord(id, patch) {
   return next;
 }
 
-module.exports = { createJob, getJob, listJobs, updateJob, claimJob, requeueStaleRunning, upsertUser, listUsers, getUser,
+module.exports = { createJob, getJob, listJobs, listJobsByEmail, updateJob, claimJob, requeueStaleRunning, upsertUser, listUsers, getUser,
   createPaymentRecord, getPaymentRecordByOrder, updatePaymentRecord, listPaymentRecords,
   createRecord, listRecords, updateRecord, patchRecord,
   createProblemReport, listProblemReports, getProblemReport, updateProblemReport,
