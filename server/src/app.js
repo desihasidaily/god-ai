@@ -849,7 +849,7 @@ async function handler(req, res) {
           .find((j) => j.type === body.type &&
             ['queued', 'running', 'done'].includes(j.status) &&
             String((j.payload || {}).email || '').toLowerCase() === email &&
-            (j.payload || {}).date === body.payload.date);
+            (j.payload || {}).date === body.payload.date && !(body.type === 'premake_video' && j.status === 'done' && !(j.result || {}).scheduled));
         if (existing) return send(res, 200, { job: publicJob(existing), duplicatePrevented: true });
       }
       const job = await store.createJob({
