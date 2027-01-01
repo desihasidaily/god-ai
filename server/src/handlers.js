@@ -266,7 +266,7 @@ async function renderPack(email, schedule, pack, seconds, keys, date) {
     height: plan.qualityTier === 'premium' ? plan.height : schedule.renderHeight, title: pack.title, scriptLines: pack.scriptLines,
     stockQuery: pack.stockQuery, stockQueries: pack.stockQueries,
     hook: pack.hook, thumbnailText: pack.thumbnailText, topic: pack.topic,
-    backgroundStyle: pack.animationStyle || undefined,
+    backgroundStyle: pack.animationStyle === 'emotional' ? 'emotional' : 'fresh', multiClip: true, maxScenes: 8,
     emotionalStory: pack.animationStyle === 'emotional',
     language: schedule.language || 'hi', niche: schedule.niche,
     voiceSeed: email, channelName: schedule.channelName,
