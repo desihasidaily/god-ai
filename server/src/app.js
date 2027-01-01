@@ -55,6 +55,10 @@ const SENSITIVE_KINDS = ['god_user','problem_report','payment',
 function publicJob(j) {
   if (!j) return null;
   const r = j.result || {};
+  const scheduledUploads = Array.isArray(r.scheduledUploads) ? r.scheduledUploads.slice(0, 5).map((u) => ({
+    platform: u.platform || null, id: u.id || null, url: u.url || null,
+    ok: Boolean(u.ok), scheduled: Boolean(u.scheduled),
+    publishAt: u.publishAt || null, error: u.error || null })) : [];
   const uploads = Array.isArray(r.uploads) ? r.uploads.slice(0, 5).map((u) => ({
     platform: u.platform || null, id: u.id || null, url: u.url || null,
     scheduled: Boolean(u.scheduled), publishAt: u.publishAt || null })) : [];
@@ -64,7 +68,7 @@ function publicJob(j) {
     error: j.status === 'failed' ? 'job_failed' : null,
     createdAt: j.createdAt || null, updatedAt: j.updatedAt || null,
     result: { title: r.title || (r.pack && r.pack.title) || null, uploads,
-      scheduled: Boolean(r.scheduled), publishAt: r.publishAt || null } };
+      scheduledUploads, scheduledError: r.scheduledError || null, scheduled: Boolean(r.scheduled), publishAt: r.publishAt || null } };
 }
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -872,7 +876,7 @@ async function handler(req, res) {
       }
       const limit = Math.min(20, Math.max(1,
         Number(url.searchParams.get('limit')) || 20));
-      const jobs = await store.listJobs({
+      const jobs = await store.listJobsByEmail(email, {
         status: url.searchParams.get('status') || undefined, limit: 200,
       });
       const mine = jobs.filter((j) =>
