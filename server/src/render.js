@@ -1233,7 +1233,7 @@ async function renderVideoInner(opts = {}) {
   // Explicit 'cartoon'/'stock'/3D/emotional purani pasand waisi hi.
   const explicitFresh = opts.fresh === true || fresh.isFreshStyle(bgStyle);
   const wantFresh = !landscape && !providedUrlsEarly && bgStyle !== 'stock' &&
-    !explicit3d && (explicitFresh ||
+    !explicit3d && (explicitFresh || (opts.multiClip === true && bgStyle !== 'emotional') ||
       (qualityTier === 'normal' && !['cartoon', 'emotional'].includes(bgStyle)));
   const emotionalPlan = (!landscape && !providedUrlsEarly && !explicit3d && !wantFresh && opts.backgroundStyle !== 'stock' &&
     emotional.isEmotionalStory({ topic: opts.topic, title: opts.title,
@@ -1666,7 +1666,7 @@ async function renderVideoInner(opts = {}) {
               sourcePage: s.stock.sourcePage || null })) }
         : { source: 'code_animation', isImage: false, query: queries[0] || null,
             scenes: [], fallbackReason: fallbackReason || 'no_stock_candidate' },
-      editing: { musicVolume: edit.audio.musicVolume, duckRatio: edit.audio.duckRatio, scenes: real.length || 1, backgroundStyle: freshScene ? (freshScene.cartoon.pro ? 'fresh_illustration_pro' : 'fresh_illustration') : style3dScene ? (style3dScene.cartoon.realistic ? (style3dScene.cartoon.pro ? 'blender_style_realistic_pro' : 'blender_style_realistic') : (style3dScene.cartoon.pro ? '3d_style_pro' : '3d_style')) : emotionalScene ? (emotionalScene.cartoon.pro ? 'emotional_pro' : 'emotional') : cartoonScene ? (cartoonScene.cartoon.pro ? 'cartoon_pro' : 'cartoon') : (first ? 'stock' : 'gradient'), cartoonTheme: cartoonScene ? cartoonScene.cartoon.theme : null, fps: FPS, width: W, height: H,
+      editing: { multiClip: opts.multiClip === true, scriptMatched: true, musicVolume: edit.audio.musicVolume, duckRatio: edit.audio.duckRatio, scenes: real.length || 1, backgroundStyle: freshScene ? (freshScene.cartoon.pro ? 'fresh_illustration_pro' : 'fresh_illustration') : style3dScene ? (style3dScene.cartoon.realistic ? (style3dScene.cartoon.pro ? 'blender_style_realistic_pro' : 'blender_style_realistic') : (style3dScene.cartoon.pro ? '3d_style_pro' : '3d_style')) : emotionalScene ? (emotionalScene.cartoon.pro ? 'emotional_pro' : 'emotional') : cartoonScene ? (cartoonScene.cartoon.pro ? 'cartoon_pro' : 'cartoon') : (first ? 'stock' : 'gradient'), cartoonTheme: cartoonScene ? cartoonScene.cartoon.theme : null, fps: FPS, width: W, height: H,
         preset: profile.preset, crf: profile.crf,
         qualityTier, audioBitrate: profile.audioBitrate || '128k',
         quality: { tier: qualityTier, resolution: `${W}x${H}`, fps: FPS,
